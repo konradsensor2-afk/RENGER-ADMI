@@ -616,12 +616,37 @@ function esc(v) {
   }[c]));
 }
 
+const photoUrlCache = new Map();
+const photoUrlPending = new Set();
+
 function getPhotoUrl(row) {
   const path = row.file_path || row.photo_path || row.storage_path || row.url || row.file_name;
   if (!path) return null;
-  if (String(path).startsWith("http")) return path;
-  const { data } = db.storage.from("renger-photos").getPublicUrl(path);
-  return data?.publicUrl || null;
+  if (/^https?:\/\//i.test(String(path))) return String(path);
+
+  // The RENGER photos bucket is private: use short-lived signed URLs,
+  // never a public URL that cannot read private objects.
+  if (photoUrlCache.has(path)) return photoUrlCache.get(path);
+  if (!photoUrlPending.has(path) && db) {
+    photoUrlPending.add(path);
+    db.storage.from("renger-photos").createSignedUrl(path, 3600)
+      .then(({ data, error }) => {
+        photoUrlPending.delete(path);
+        if (error) {
+          logDiag("Nie można pobrać zdjęcia: " + error.message);
+          return;
+        }
+        if (data?.signedUrl) {
+          photoUrlCache.set(path, data.signedUrl);
+          if (activeTab === "photos") render();
+        }
+      })
+      .catch(error => {
+        photoUrlPending.delete(path);
+        logDiag("Błąd pobierania zdjęcia: " + error.message);
+      });
+  }
+  return null;
 }
 
 async function sessionCheck() {
