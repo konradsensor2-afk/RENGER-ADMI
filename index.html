@@ -136,6 +136,9 @@ tr:hover td{background:#0f212080}
    <label>Hasło</label><input id="password" type="password" autocomplete="current-password" required placeholder="••••••••">
    <button class="primary" type="submit">Zaloguj e-mailem</button>
   </form>
+  <div style="margin-top:9px;text-align:center">
+   <a href="#" id="forgotPasswordLink" style="color:var(--blue);font-size:13px;text-decoration:none">Nie pamiętam hasła — wyślij link odzyskiwania</a>
+  </div>
   <div style="margin-top:10px;text-align:center">
    <span class="sub">Nie masz jeszcze konta? </span>
    <a href="#" id="goToRegisterLink" style="color:var(--green);font-weight:700;text-decoration:none">Załóż konto do RENGER →</a>
@@ -165,7 +168,22 @@ tr:hover td{background:#0f212080}
   </div>
  </div>
 
- <div class="divider">— LUB PRZEZ GOOGLE (BEZ SYNCHRONIZACJI) —</div>
+ <!-- ODZYSKIWANIE HASŁA -->
+ <div id="resetPasswordBox" class="hidden">
+  <h1 style="margin-top:17px">Ustaw nowe hasło</h1>
+  <p class="sub">Link odzyskiwania został potwierdzony. Wpisz nowe hasło do konta RENGER.</p>
+  <form id="resetPasswordForm">
+   <label>Nowe hasło (minimum 8 znaków)</label>
+   <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Wpisz nowe hasło">
+   <label>Powtórz nowe hasło</label>
+   <input id="newPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Powtórz nowe hasło">
+   <button class="primary" type="submit">Zapisz nowe hasło</button>
+  </form>
+  <div style="margin-top:10px;text-align:center">
+   <a href="#" id="cancelPasswordReset" style="color:var(--green);font-weight:700;text-decoration:none">← Wróć do logowania</a>
+  </div>
+ </div>
+ <div class="divider" id="authDivider">— LUB PRZEZ GOOGLE (BEZ SYNCHRONIZACJI) —</div>
  <button id="googleOAuthLogin" class="google" type="button">G  Kontynuuj przez Konto Google (OAuth)</button>
  <button id="openSimpleGoogleMailBtnLogin" class="ghost" type="button" style="width:100%;margin-top:10px;border-color:#2c5b84;color:#93d5ff">✉ Zwykła wysyłka przez Gmail (bez synchronizacji)</button>
  <p class="sub" id="loginMsg" style="margin-top:14px"></p>
@@ -497,8 +515,11 @@ $("goToLoginLink")?.addEventListener("click", e => { e.preventDefault(); setAuth
 
 const SUPABASE_URL = "https://asuczudczefjjrubjxzh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85";
+let passwordRecoveryMode = new URLSearchParams((window.location.hash || "").replace(/^#/, "")).get("type") === "recovery";
 const db = window.supabase?.createClient
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+    })
   : null;
 if (!db) {
   const msg = $("loginMsg");
@@ -651,20 +672,47 @@ function getPhotoUrl(row) {
 
 async function sessionCheck() {
   if (!db) { showLogin(); return; }
-  let { data: { session } } = await db.auth.getSession();
-  if (session) {
-    showApp(session.user);
-    await loadAll(false);
-    startAutoSyncTimers();
-  } else {
+  try {
+    const { data: { session }, error } = await db.auth.getSession();
+    if (error) throw error;
+    if (passwordRecoveryMode) { showPasswordReset(); return; }
+    if (session) {
+      showApp(session.user);
+      await loadAll(false);
+      startAutoSyncTimers();
+    } else showLogin();
+  } catch (error) {
     showLogin();
+    const msg = $("loginMsg");
+    if (msg) { msg.style.color = "var(--red)"; msg.textContent = "Nie udało się odczytać sesji: " + (error.message || "spróbuj ponownie"); }
   }
+}
+
+function showPasswordReset() {
+  $("loginView").classList.remove("hidden");
+  $("appView").classList.add("hidden");
+  $("logout").classList.add("hidden");
+  $("loginBox").classList.add("hidden");
+  $("registerBox").classList.add("hidden");
+  $("resetPasswordBox").classList.remove("hidden");
+  $("authDivider").classList.add("hidden");
+  $("googleOAuthLogin").classList.add("hidden");
+  $("openSimpleGoogleMailBtnLogin").classList.add("hidden");
+  $("conn").textContent = "USTAW NOWE HASŁO";
+  $("connDot").classList.add("off");
 }
 
 function showLogin() {
   $("loginView").classList.remove("hidden");
   $("appView").classList.add("hidden");
   $("logout").classList.add("hidden");
+  if (!passwordRecoveryMode) {
+    $("resetPasswordBox")?.classList.add("hidden");
+    $("authDivider")?.classList.remove("hidden");
+    $("googleOAuthLogin")?.classList.remove("hidden");
+    $("openSimpleGoogleMailBtnLogin")?.classList.remove("hidden");
+    setAuthMode("login");
+  }
   $("conn").textContent = "NIEZALOGOWANO";
   $("connDot").classList.add("off");
 }
@@ -682,6 +730,78 @@ function showApp(user) {
 }
 
 /* LOGIN & REGISTER HANDLERS */
+// Supabase password recovery: send email and safely handle the recovery session.
+$("forgotPasswordLink")?.addEventListener("click", async e => {
+  e.preventDefault();
+  const msg = $("loginMsg");
+  const email = $("email").value.trim().toLowerCase();
+  if (!db) { msg.style.color = "var(--red)"; msg.textContent = "Brak połączenia z Supabase."; return; }
+  if (!email || !$("email").checkValidity()) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Najpierw wpisz poprawny adres e-mail konta.";
+    $("email").focus();
+    return;
+  }
+  const link = $("forgotPasswordLink");
+  link.style.pointerEvents = "none";
+  msg.style.color = "var(--muted)";
+  msg.textContent = "Wysyłanie wiadomości odzyskiwania hasła…";
+  try {
+    const options = /^https?:$/.test(window.location.protocol)
+      ? { redirectTo: window.location.href.split("#")[0].split("?")[0] }
+      : undefined;
+    const { error } = await db.auth.resetPasswordForEmail(email, options);
+    if (error) throw error;
+    msg.style.color = "var(--green)";
+    msg.textContent = "Wysłano prośbę o odzyskanie hasła. Sprawdź pocztę oraz folder SPAM.";
+    toast("Wysłano link odzyskiwania hasła.");
+  } catch (error) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Nie udało się wysłać linku: " + (error.message || "Nieznany błąd");
+  } finally { link.style.pointerEvents = ""; }
+});
+
+$("cancelPasswordReset")?.addEventListener("click", async e => {
+  e.preventDefault();
+  passwordRecoveryMode = false;
+  try { await db?.auth.signOut(); } catch (_) {}
+  try { history.replaceState({}, document.title, window.location.pathname + window.location.search); } catch (_) {}
+  showLogin();
+  $("loginMsg").textContent = "Możesz teraz zalogować się do RENGER.";
+});
+
+$("resetPasswordForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("loginMsg");
+  const button = $("resetPasswordForm").querySelector('button[type="submit"]');
+  const password = $("newPassword").value;
+  if (password.length < 8) { msg.style.color = "var(--red)"; msg.textContent = "Hasło musi mieć co najmniej 8 znaków."; return; }
+  if (password !== $("newPasswordConfirm").value) { msg.style.color = "var(--red)"; msg.textContent = "Wpisane hasła nie są identyczne."; return; }
+  button.disabled = true;
+  button.textContent = "Zapisywanie…";
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) throw new Error("Link odzyskiwania jest nieaktywny lub wygasł. Wyślij nowy link.");
+    const { error } = await db.auth.updateUser({ password });
+    if (error) throw error;
+    passwordRecoveryMode = false;
+    $("newPassword").value = "";
+    $("newPasswordConfirm").value = "";
+    try { await db.auth.signOut(); } catch (_) {}
+    try { history.replaceState({}, document.title, window.location.pathname + window.location.search); } catch (_) {}
+    showLogin();
+    msg.style.color = "var(--green)";
+    msg.textContent = "Hasło zostało zmienione. Zaloguj się nowym hasłem.";
+    toast("Hasło RENGER zostało zmienione.");
+  } catch (error) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Nie udało się zmienić hasła: " + (error.message || "Nieznany błąd") + ". Jeśli link wygasł, wyślij nowy.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Zapisz nowe hasło";
+  }
+});
+
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   const msg = $("loginMsg");
@@ -809,12 +929,20 @@ $("logout").onclick = async () => {
   showLogin();
 };
 
-if (db) db.auth.onAuthStateChange((_event, session) => {
+if (db) db.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    passwordRecoveryMode = true;
+    showPasswordReset();
+    return;
+  }
   if (session && session.provider_token) {
     googleAccessToken = session.provider_token;
     setGoogleConnected(true, session.user?.email || "Konto Google");
   }
-  if (!session) showLogin();
+  if (!session && event === "SIGNED_OUT") {
+    passwordRecoveryMode = false;
+    showLogin();
+  }
 });
 
 /* DATA FETCH & NEW ITEM DETECTION */
