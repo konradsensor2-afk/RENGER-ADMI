@@ -153,10 +153,10 @@ tr:hover td{background:#0f212080}
    <input id="regCompany" type="text" placeholder="np. Ochrona Obiektu Centrum">
    <label>Adres e-mail *</label>
    <input id="regEmail" type="email" autocomplete="email" required placeholder="adres@email.pl">
-   <label>Hasło (min. 6 znaków) *</label>
-   <input id="regPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••••">
+   <label>Hasło (minimum 8 znaków) *</label>
+   <input id="regPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minimum 8 znaków">
    <label>Powtórz hasło *</label>
-   <input id="regPasswordConfirm" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••••">
+   <input id="regPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Wpisz hasło ponownie">
    <button class="primary" type="submit">Utwórz konto RENGER</button>
   </form>
   <div style="margin-top:10px;text-align:center">
@@ -625,6 +625,7 @@ function getPhotoUrl(row) {
 }
 
 async function sessionCheck() {
+  if (!db) { showLogin(); return; }
   let { data: { session } } = await db.auth.getSession();
   if (session) {
     showApp(session.user);
@@ -658,79 +659,120 @@ function showApp(user) {
 /* LOGIN & REGISTER HANDLERS */
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
-  $("loginMsg").textContent = "Logowanie…";
-  let { data, error } = await db.auth.signInWithPassword({
-    email: $("email").value,
-    password: $("password").value
-  });
-  if (error) {
-    $("loginMsg").textContent = error.message;
+  const msg = $("loginMsg");
+  const button = $("loginForm").querySelector('button[type="submit"]');
+  if (!db) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Brak połączenia z modułem Supabase. Sprawdź internet i odśwież program.";
     return;
   }
-  showApp(data.user);
-  await loadAll(false);
-  startAutoSyncTimers();
+  button.disabled = true;
+  msg.style.color = "var(--muted)";
+  msg.textContent = "Logowanie…";
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email: $("email").value.trim(),
+      password: $("password").value
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error("Nie otrzymano danych użytkownika.");
+    showApp(data.user);
+    await loadAll(false);
+    startAutoSyncTimers();
+  } catch (error) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Nie udało się zalogować: " + (error.message || "Nieznany błąd");
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $("registerForm").addEventListener("submit", async e => {
   e.preventDefault();
+  const form = $("registerForm");
+  const button = form.querySelector('button[type="submit"]');
+  const msg = $("loginMsg");
   const name = $("regName").value.trim();
   const company = $("regCompany").value.trim();
-  const email = $("regEmail").value.trim();
+  const email = $("regEmail").value.trim().toLowerCase();
   const pass = $("regPassword").value;
   const passConfirm = $("regPasswordConfirm").value;
 
-  if (pass !== passConfirm) {
-    $("loginMsg").style.color = "var(--red)";
-    $("loginMsg").textContent = "Hasła nie są identyczne!";
+  msg.style.color = "var(--red)";
+  if (!db) {
+    msg.textContent = "Nie można połączyć z Supabase. Sprawdź internet i uruchom program ponownie.";
     return;
   }
+  if (!name) { msg.textContent = "Wpisz imię i nazwisko lub nazwę operatora."; $("regName").focus(); return; }
+  if (!email || !$("regEmail").checkValidity()) { msg.textContent = "Wpisz prawidłowy adres e-mail."; $("regEmail").focus(); return; }
+  if (pass.length < 8) { msg.textContent = "Hasło musi mieć co najmniej 8 znaków."; $("regPassword").focus(); return; }
+  if (pass !== passConfirm) { msg.textContent = "Hasła nie są identyczne. Sprawdź oba pola."; $("regPasswordConfirm").focus(); return; }
 
-  $("loginMsg").style.color = "var(--muted)";
-  $("loginMsg").textContent = "Tworzenie konta RENGER…";
-
-  const { data, error } = await db.auth.signUp({
-    email,
-    password: pass,
-    options: {
-      data: {
-        full_name: name,
-        company: company,
-        role: "operator"
+  button.disabled = true;
+  button.textContent = "Tworzenie konta…";
+  msg.style.color = "var(--muted)";
+  msg.textContent = "Łączenie z Supabase i tworzenie konta…";
+  try {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password: pass,
+      options: {
+        data: {
+          full_name: name,
+          company
+        }
       }
-    }
-  });
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error("Supabase nie zwrócił utworzonego użytkownika.");
 
-  if (error) {
-    $("loginMsg").style.color = "var(--red)";
-    $("loginMsg").textContent = "Błąd rejestracji: " + error.message;
-    return;
-  }
-
-  if (data.session && data.user) {
-    toast("Konto RENGER utworzone! Zalogowano automatycznie.");
-    showApp(data.user);
-    await loadAll(false);
-    startAutoSyncTimers();
-  } else {
-    $("loginMsg").style.color = "var(--green)";
-    $("loginMsg").textContent = "✔ Konto RENGER zostało utworzone! Sprawdź skrzynkę e-mail (jeśli wymagane jest potwierdzenie) lub zaloguj się powyżej.";
     $("email").value = email;
-    toast("Konto RENGER utworzone!");
+    $("password").value = "";
+    $("regPassword").value = "";
+    $("regPasswordConfirm").value = "";
+
+    if (data.session) {
+      msg.style.color = "var(--green)";
+      msg.textContent = "Konto zostało utworzone i zalogowano Cię. Otwieram panel RENGER…";
+      showApp(data.user);
+      await loadAll(false);
+      startAutoSyncTimers();
+      toast("Konto RENGER utworzone.");
+    } else {
+      msg.style.color = "var(--green)";
+      msg.textContent = "Konto zostało utworzone. Sprawdź pocztę i potwierdź adres e-mail, a następnie zaloguj się. Jeśli wiadomość nie dotarła, sprawdź SPAM.";
+      toast("Konto utworzone — wymagane potwierdzenie e-mail.");
+    }
+  } catch (error) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Błąd rejestracji: " + (error.message || "Nieznany błąd");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Utwórz konto RENGER";
   }
 });
 
 $("googleOAuthLogin").onclick = async () => {
-  $("loginMsg").textContent = "Przekierowanie do logowania Google…";
-  const { error } = await db.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      scopes: "https://www.googleapis.com/auth/drive.file",
-      redirectTo: window.location.href
-    }
-  });
-  if (error) {
-    $("loginMsg").textContent = "Błąd Google OAuth: " + error.message;
+  const msg = $("loginMsg");
+  if (!db) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Moduł Supabase nie został załadowany. Sprawdź internet.";
+    return;
+  }
+  msg.style.color = "var(--muted)";
+  msg.textContent = "Przekierowanie do logowania Google…";
+  try {
+    const { error } = await db.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        scopes: "https://www.googleapis.com/auth/drive.file",
+        redirectTo: window.location.href
+      }
+    });
+    if (error) throw error;
+  } catch (error) {
+    msg.style.color = "var(--red)";
+    msg.textContent = "Błąd Google OAuth: " + error.message;
   }
 };
 
@@ -742,7 +784,7 @@ $("logout").onclick = async () => {
   showLogin();
 };
 
-db.auth.onAuthStateChange((_event, session) => {
+if (db) db.auth.onAuthStateChange((_event, session) => {
   if (session && session.provider_token) {
     googleAccessToken = session.provider_token;
     setGoogleConnected(true, session.user?.email || "Konto Google");
