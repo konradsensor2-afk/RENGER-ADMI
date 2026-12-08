@@ -1290,8 +1290,10 @@ async function deleteRow(table, id) {
 }
 
 /* TABS & FILTERS */
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+// Only dashboard navigation tabs have data-tab. Keep login/register tabs
+// independent so they cannot overwrite the dashboard's activeTab state.
+document.querySelectorAll("button.tab[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("button.tab[data-tab]").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
   activeTab = b.dataset.tab;
   if (activeTab === "advanced") {
