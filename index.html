@@ -1699,5 +1699,142 @@ applyCorpServerUI();
 loadPhoneConfig();
 sessionCheck();
 </script>
+
+<!-- RENGER RESCUE AUTH BOOTSTRAP: keeps core auth controls usable if an earlier script fails -->
+<script>
+(function () {
+  "use strict";
+  // The main application sets this flag only after its full script has initialized.
+  if (window.__RENGER_MAIN_READY) return;
+  const byId = id => document.getElementById(id);
+  const showMessage = (message, isError) => {
+    const node = byId("loginMsg");
+    if (node) { node.textContent = message; node.style.color = isError ? "#ff6b6b" : "#00e68a"; }
+  };
+  const setMode = mode => {
+    const login = byId("loginBox"), register = byId("registerBox");
+    if (!login || !register) return;
+    login.classList.toggle("hidden", mode !== "login");
+    register.classList.toggle("hidden", mode !== "register");
+    byId("switchToLoginTab")?.classList.toggle("active", mode === "login");
+    byId("switchToRegisterTab")?.classList.toggle("active", mode === "register");
+    showMessage("", false);
+  };
+  let clientPromise;
+  const getClient = () => {
+    if (window.supabase?.createClient) return Promise.resolve(window.supabase.createClient(
+      "https://asuczudczefjjrubjxzh.supabase.co",
+      "sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85",
+      { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+    ));
+    if (!clientPromise) clientPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-renger-supabase]');
+      const script = existing || document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      script.dataset.rengerSupabase = "1";
+      script.onload = () => window.supabase?.createClient
+        ? resolve(window.supabase.createClient("https://asuczudczefjjrubjxzh.supabase.co","sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}))
+        : reject(new Error("Biblioteka Supabase nie udostępniła createClient."));
+      script.onerror = () => reject(new Error("Nie udało się pobrać biblioteki Supabase. Sprawdź internet."));
+      if (!existing) document.head.appendChild(script);
+    });
+    return clientPromise;
+  };
+  document.addEventListener("click", async event => {
+    const target = event.target.closest("button,a");
+    if (!target) return;
+    const id = target.id;
+    if (id === "switchToLoginTab" || id === "goToLoginLink") {
+      event.preventDefault(); setMode("login"); return;
+    }
+    if (id === "switchToRegisterTab" || id === "goToRegisterLink") {
+      event.preventDefault(); setMode("register"); return;
+    }
+    if (id === "googleOAuthLogin") {
+      event.preventDefault();
+      target.disabled = true;
+      try {
+        showMessage("Łączenie z Supabase i przekierowanie do Google…", false);
+        const db = await getClient();
+        const { error } = await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.href}});
+        if (error) throw error;
+      } catch (error) { showMessage("Logowanie Google nie powiodło się: " + (error.message || error), true); }
+      finally { target.disabled = false; }
+      return;
+    }
+    if (id === "openSimpleGoogleMailBtnLogin" || id === "openSimpleGoogleMailBtnTop" || id === "modalSendGmailBtn" || id === "sendViaGmailWebBtn") {
+      event.preventDefault();
+      let to = byId("modalGmailTo")?.value || byId("simpleGmailTo")?.value || "";
+      let subject = byId("modalGmailSubject")?.value || byId("simpleGmailSubject")?.value || "Wiadomość RENGER";
+      let body = byId("modalGmailBody")?.value || byId("simpleGmailBody")?.value || "";
+      if (id === "openSimpleGoogleMailBtnLogin" || id === "openSimpleGoogleMailBtnTop") {
+        to = window.prompt("Adres e-mail odbiorcy:", to || "") || "";
+        if (!to) return;
+        subject = window.prompt("Temat wiadomości:", subject) || subject;
+        body = window.prompt("Treść wiadomości:", body) || body;
+      }
+      if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { showMessage("Wpisz poprawny adres odbiorcy e-mail.", true); return; }
+      const url = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to) + "&su=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      const opened = window.open(url, "_blank");
+      if (!opened) { window.location.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body); }
+      showMessage("Otwieram przygotowaną wiadomość w Gmail. Naciśnij Wyślij w Gmailu.", false);
+      return;
+    }
+  }, true);
+  document.addEventListener("submit", async event => {
+    const form = event.target;
+    if (form.id !== "registerForm" && form.id !== "loginForm") return;
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      const db = await getClient();
+      if (form.id === "registerForm") {
+        const name = byId("regName").value.trim();
+        const company = byId("regCompany").value.trim();
+        const email = byId("regEmail").value.trim().toLowerCase();
+        const password = byId("regPassword").value;
+        const confirm = byId("regPasswordConfirm").value;
+        if (!name) throw new Error("Wpisz imię i nazwisko lub nazwę operatora.");
+        if (!email || !byId("regEmail").checkValidity()) throw new Error("Wpisz poprawny adres e-mail.");
+        if (password.length < 8) throw new Error("Hasło musi mieć co najmniej 8 znaków.");
+        if (password !== confirm) throw new Error("Hasła nie są identyczne.");
+        showMessage("Tworzenie konta w Supabase…", false);
+        const {data,error} = await db.auth.signUp({email,password,options:{data:{full_name:name,company}}});
+        if (error) throw error;
+        if (!data.user) throw new Error("Supabase nie zwrócił danych utworzonego konta.");
+        byId("email").value = email;
+        byId("regPassword").value = "";
+        byId("regPasswordConfirm").value = "";
+        showMessage(data.session ? "Konto utworzone. Możesz korzystać z RENGER." : "Konto utworzone. Potwierdź adres e-mail z wiadomości, a następnie się zaloguj.", false);
+        setMode("login");
+      } else {
+        const email = byId("email").value.trim().toLowerCase();
+        const password = byId("password").value;
+        if (!email || !password) throw new Error("Wpisz e-mail i hasło.");
+        showMessage("Logowanie…", false);
+        const {data,error} = await db.auth.signInWithPassword({email,password});
+        if (error) throw error;
+        if (!data.user) throw new Error("Nie otrzymano danych użytkownika.");
+        showMessage("Zalogowano: " + (data.user.email || email) + ". Jeśli panel nie otworzył się automatycznie, odśwież aplikację.", false);
+        if (byId("loginView")) byId("loginView").classList.add("hidden");
+        if (byId("appView")) byId("appView").classList.remove("hidden");
+        if (byId("logout")) byId("logout").classList.remove("hidden");
+        if (byId("conn")) byId("conn").textContent = "POŁĄCZONO";
+        if (byId("userEmail")) byId("userEmail").textContent = data.user.email || email;
+      }
+    } catch (error) {
+      showMessage((form.id === "registerForm" ? "Błąd rejestracji: " : "Błąd logowania: ") + (error.message || error), true);
+    } finally { if (button) button.disabled = false; }
+  }, true);
+  window.addEventListener("error", event => {
+    if (!window.__RENGER_MAIN_READY) showMessage("Błąd uruchamiania modułu: " + (event.message || "sprawdź połączenie i ponownie uruchom program"), true);
+  });
+  window.addEventListener("unhandledrejection", event => {
+    if (!window.__RENGER_MAIN_READY) showMessage("Błąd modułu: " + (event.reason?.message || event.reason || "nieznany błąd"), true);
+  });
+})();
+</script>
+
 </body>
 </html>
