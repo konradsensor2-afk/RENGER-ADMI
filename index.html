@@ -1320,8 +1320,7 @@ $("exportCsv").onclick = () => {
   const keys = c.cols.map(x => x[0]).filter(k => k !== "preview");
   const headers = c.cols.filter(x => x[0] !== "preview").map(x => x[1]);
   const csvLines = [headers.join(";"), ...rows.map(r => keys.map(k => `"${String(r[k] ?? "").replace(/"/g, '""')}"`).join(";"))];
-  downloadBlob(new Blob(["﻿" + csvLines.join("
-")], { type: "text/csv;charset=utf-8;" }), `renger_${activeTab}_${new Date().toISOString().slice(0,10)}.csv`);
+  downloadBlob(new Blob(["﻿" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" }), `renger_${activeTab}_${new Date().toISOString().slice(0,10)}.csv`);
   toast("Wyeksportowano CSV");
 };
 
