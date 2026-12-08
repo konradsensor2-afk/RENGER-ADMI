@@ -477,9 +477,33 @@ tr:hover td{background:#0f212080}
 </div>
 
 <script>
+// Bind the login/register switch first, so the registration screen remains usable
+// even if the remote Supabase library is temporarily unavailable.
+const $ = id => document.getElementById(id);
+function setAuthMode(mode) {
+  const loginBox = $("loginBox"), registerBox = $("registerBox");
+  if (!loginBox || !registerBox) return;
+  if ($("loginMsg")) $("loginMsg").textContent = "";
+  const registering = mode === "register";
+  loginBox.classList.toggle("hidden", registering);
+  registerBox.classList.toggle("hidden", !registering);
+  $("switchToLoginTab")?.classList.toggle("active", !registering);
+  $("switchToRegisterTab")?.classList.toggle("active", registering);
+}
+$("switchToLoginTab")?.addEventListener("click", () => setAuthMode("login"));
+$("switchToRegisterTab")?.addEventListener("click", () => setAuthMode("register"));
+$("goToRegisterLink")?.addEventListener("click", e => { e.preventDefault(); setAuthMode("register"); });
+$("goToLoginLink")?.addEventListener("click", e => { e.preventDefault(); setAuthMode("login"); });
+
 const SUPABASE_URL = "https://asuczudczefjjrubjxzh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = window.supabase?.createClient
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+if (!db) {
+  const msg = $("loginMsg");
+  if (msg) msg.textContent = "Nie można załadować modułu logowania. Sprawdź połączenie z internetem i uruchom program ponownie.";
+}
 
 let activeTab = "patrols";
 let cache = {};
@@ -508,8 +532,6 @@ let googleCfg = Object.assign({
   webhookUrl: "",
   autoSync: false
 }, JSON.parse(localStorage.getItem(GOOGLE_CFG_KEY) || "{}"));
-
-const $ = id => document.getElementById(id);
 
 const configs = {
   patrols: {
@@ -632,27 +654,6 @@ function showApp(user) {
   }
   applySettingsToUI();
 }
-
-/* AUTH MODE SWITCHER (LOGOWANIE / ZAŁÓŻ KONTO) */
-function setAuthMode(mode) {
-  $("loginMsg").textContent = "";
-  if (mode === "register") {
-    $("loginBox").classList.add("hidden");
-    $("registerBox").classList.remove("hidden");
-    $("switchToLoginTab").classList.remove("active");
-    $("switchToRegisterTab").classList.add("active");
-  } else {
-    $("registerBox").classList.add("hidden");
-    $("loginBox").classList.remove("hidden");
-    $("switchToRegisterTab").classList.remove("active");
-    $("switchToLoginTab").classList.add("active");
-  }
-}
-
-$("switchToLoginTab").onclick = () => setAuthMode("login");
-$("switchToRegisterTab").onclick = () => setAuthMode("register");
-$("goToRegisterLink").onclick = e => { e.preventDefault(); setAuthMode("register"); };
-$("goToLoginLink").onclick = e => { e.preventDefault(); setAuthMode("login"); };
 
 /* LOGIN & REGISTER HANDLERS */
 $("loginForm").addEventListener("submit", async e => {
