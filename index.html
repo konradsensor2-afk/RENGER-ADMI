@@ -747,9 +747,11 @@ $("forgotPasswordLink")?.addEventListener("click", async e => {
   msg.style.color = "var(--muted)";
   msg.textContent = "Wysyłanie wiadomości odzyskiwania hasła…";
   try {
-    const options = /^https?:$/.test(window.location.protocol)
-      ? { redirectTo: window.location.href.split("#")[0].split("?")[0] }
-      : undefined;
+    // Password recovery must always return to the public HTTPS Manager URL.
+    // Never use localhost:3000: on a phone that points back to the phone itself.
+    const options = {
+      redirectTo: new URL("/", "https://renger-manager.vercel.app").href
+    };
     const { error } = await db.auth.resetPasswordForEmail(email, options);
     if (error) throw error;
     msg.style.color = "var(--green)";
