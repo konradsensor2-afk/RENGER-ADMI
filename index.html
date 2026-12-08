@@ -907,14 +907,16 @@ $("googleOAuthLogin").onclick = async () => {
   msg.style.color = "var(--muted)";
   msg.textContent = "Przekierowanie do logowania Google…";
   try {
-    const { error } = await db.auth.signInWithOAuth({
+    const { data, error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
         scopes: "https://www.googleapis.com/auth/drive.file",
-        redirectTo: window.location.href
+        skipBrowserRedirect: true
       }
     });
     if (error) throw error;
+    if (!data?.url) throw new Error("Supabase nie zwrócił adresu logowania Google.");
+    window.open(data.url, "_blank");
   } catch (error) {
     msg.style.color = "var(--red)";
     msg.textContent = "Błąd Google OAuth: " + error.message;
@@ -1757,8 +1759,10 @@ window.__RENGER_MAIN_READY = true;
       try {
         showMessage("Łączenie z Supabase i przekierowanie do Google…", false);
         const db = await getClient();
-        const { error } = await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.href}});
+        const {data,error} = await db.auth.signInWithOAuth({provider:"google",options:{skipBrowserRedirect:true}});
         if (error) throw error;
+        if (!data?.url) throw new Error("Supabase nie zwrócił adresu logowania Google.");
+        window.open(data.url, "_blank");
       } catch (error) { showMessage("Logowanie Google nie powiodło się: " + (error.message || error), true); }
       finally { target.disabled = false; }
       return;
@@ -1807,8 +1811,8 @@ window.__RENGER_MAIN_READY = true;
         byId("email").value = email;
         byId("regPassword").value = "";
         byId("regPasswordConfirm").value = "";
-        showMessage(data.session ? "Konto utworzone. Możesz korzystać z RENGER." : "Konto utworzone. Potwierdź adres e-mail z wiadomości, a następnie się zaloguj.", false);
         setMode("login");
+        showMessage(data.session ? "Konto utworzone. Możesz korzystać z RENGER." : "Konto utworzone. Potwierdź adres e-mail z wiadomości, a następnie się zaloguj.", false);
       } else {
         const email = byId("email").value.trim().toLowerCase();
         const password = byId("password").value;
