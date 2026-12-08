@@ -217,6 +217,7 @@ tr:hover td{background:#0f212080}
   <button class="tab" data-tab="photos">Zdjęcia</button>
   <button class="tab" data-tab="reports">Raporty</button>
   <button class="tab hidden" data-tab="licenses" id="licenseAdminTab">Firmy i licencje</button>
+  <button class="tab hidden" data-tab="users" id="tenantUsersTab">Użytkownicy</button>
   <button class="tab adv-tab" data-tab="advanced">⚙ Opcje zaawansowane & Chmura Google</button>
  </nav>
 
@@ -510,6 +511,44 @@ tr:hover td{background:#0f212080}
  </div>
 </section>
 
+<!-- PANEL ZARZĄDZANIA UŻYTKOWNIKAMI FIRMY -->
+<section class="panel hidden" id="usersPanel">
+ <div class="panelhead">
+  <div>
+   <h2>Użytkownicy firmy</h2>
+   <div class="sub">Twórz konta pracowników i kierowników oraz zarządzaj ich dostępem do danych tej firmy.</div>
+  </div>
+  <div class="tools" id="userTenantSelectWrap">
+   <select id="userTenantSelect"><option value="">Wybierz firmę…</option></select>
+  </div>
+ </div>
+ <div class="adv-grid">
+  <div class="adv-card">
+   <h3>Dodaj użytkownika</h3>
+   <form id="tenantUserCreateForm">
+    <label>Imię i nazwisko</label>
+    <input id="tenantUserName" maxlength="100" placeholder="np. Jan Kowalski">
+    <label>E-mail użytkownika *</label>
+    <input id="tenantUserEmail" type="email" required placeholder="pracownik@firma.pl">
+    <label>Hasło początkowe *</label>
+    <input id="tenantUserPassword" type="password" minlength="10" required autocomplete="new-password" placeholder="Minimum 10 znaków">
+    <label>Rola w firmie</label>
+    <select id="tenantUserRole">
+     <option value="staff">Pracownik</option>
+     <option value="manager">Kierownik</option>
+    </select>
+    <div class="btn-row">
+     <button class="primary" type="submit" id="createTenantUserBtn">Utwórz konto</button>
+    </div>
+   </form>
+  </div>
+  <div class="adv-card">
+   <h3>Lista użytkowników</h3>
+   <div id="tenantUsersList" class="tablewrap"><div class="empty">Wybierz firmę, aby pobrać użytkowników.</div></div>
+  </div>
+ </div>
+</section>
+
 <!-- MODAL: SZCZEGÓŁY REKORDU / PODGLĄD ZDJĘCIA -->
 <div id="detailModal" class="modal-backdrop">
  <div class="modalbox">
@@ -772,22 +811,50 @@ function showApp(user) {
   checkPlatformAdminTools().catch(error => logDiag("Nie można sprawdzić uprawnień platformy: " + error.message));
 }
 
+let rengerPlatformAdmin = false;
+let rengerUserMemberships = [];
+
 async function checkPlatformAdminTools() {
   if (!db) return;
   const { data: authData } = await db.auth.getUser();
   const user = authData?.user;
   if (!user) return;
-  const { data, error } = await db.from("profiles").select("role,is_active").eq("id", user.id).maybeSingle();
-  const allowed = !error && data?.role === "super_admin" && data?.is_active === true;
-  $("licenseAdminTab")?.classList.toggle("hidden", !allowed);
-  if (!allowed && activeTab === "licenses") {
-    $("licenseAdminTab")?.classList.add("hidden");
+  const { data: profile, error: profileError } = await db.from("profiles")
+    .select("role,is_active").eq("id", user.id).maybeSingle();
+  rengerPlatformAdmin = !profileError && profile?.role === "super_admin" && profile?.is_active === true;
+
+  const { data: memberships, error: membershipError } = await db.from("renger_tenant_members")
+    .select("tenant_id,role").eq("user_id", user.id);
+  rengerUserMemberships = membershipError ? [] : (memberships ?? []);
+
+  const canManageUsers = rengerPlatformAdmin || rengerUserMemberships.some(m => ["tenant_admin","manager"].includes(m.role));
+  $("licenseAdminTab")?.classList.toggle("hidden", !rengerPlatformAdmin);
+  $("tenantUsersTab")?.classList.toggle("hidden", !canManageUsers);
+  $("userTenantSelectWrap")?.classList.toggle("hidden", !rengerPlatformAdmin);
+
+  const roleSelect = $("tenantUserRole");
+  if (roleSelect) {
+    const canCreateManager = rengerPlatformAdmin || rengerUserMemberships.some(m => m.role === "tenant_admin");
+    roleSelect.innerHTML = canCreateManager
+      ? '<option value="staff">Pracownik</option><option value="manager">Kierownik</option>'
+      : '<option value="staff">Pracownik</option>';
+  }
+
+  if (rengerPlatformAdmin) {
+    const { data: tenants, error } = await db.from("renger_tenants")
+      .select("id,name,status").order("created_at", { ascending: false });
+    if (!error && tenants) {
+      $("userTenantSelect").innerHTML = '<option value="">Wybierz firmę…</option>' +
+        tenants.map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + (t.status === "active" ? "" : " (zawieszona)") + '</option>').join("");
+    }
+  }
+
+  if (!canManageUsers && activeTab === "users") {
+    $("usersPanel")?.classList.add("hidden");
     $("contentPanel")?.classList.remove("hidden");
-    $("licensesPanel")?.classList.add("hidden");
     activeTab = "patrols";
   }
 }
-
 /* LOGIN & REGISTER HANDLERS */
 // Supabase password recovery: send email and safely handle the recovery session.
 $("forgotPasswordLink")?.addEventListener("click", async e => {
@@ -1036,6 +1103,108 @@ $("customerCreateForm")?.addEventListener("submit", async e => {
   }
 });
 
+async function loadTenantUsers() {
+  const box = $("tenantUsersList");
+  if (!box) return;
+  const tenantId = rengerPlatformAdmin ? $("userTenantSelect").value : undefined;
+  if (rengerPlatformAdmin && !tenantId) {
+    box.innerHTML = '<div class="empty">Wybierz firmę z listy powyżej.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="empty">Pobieranie użytkowników…</div>';
+  try {
+    const { data, error } = await db.functions.invoke("renger-tenant-users", {
+      body: { action: "list", ...(tenantId ? { tenant_id: tenantId } : {}) }
+    });
+    if (error) throw new Error(error.message || "Nie udało się pobrać użytkowników.");
+    if (!data?.ok) throw new Error(data?.error || "Serwer nie zwrócił listy użytkowników.");
+    const users = data.users ?? [];
+    if (!users.length) {
+      box.innerHTML = '<div class="empty">Ta firma nie ma jeszcze dodatkowych użytkowników.</div>';
+      return;
+    }
+    const canManage = rengerPlatformAdmin || rengerUserMemberships.some(m => ["tenant_admin","manager"].includes(m.role));
+    box.innerHTML = '<table style="min-width:520px"><thead><tr><th>Użytkownik</th><th>Rola</th><th>Akcje</th></tr></thead><tbody>' +
+      users.map(u => {
+        const profile = u.profile ?? {};
+        const role = u.role || "staff";
+        const protectedAdmin = role === "tenant_admin";
+        const label = profile.display_name || profile.email || u.user_id;
+        const email = profile.email || "";
+        const controls = !canManage || protectedAdmin ? "—" :
+          '<div class="row-actions">' +
+          '<button class="ghost sm" data-user-role="staff" data-user-id="' + esc(u.user_id) + '">Pracownik</button>' +
+          (rengerPlatformAdmin || rengerUserMemberships.some(m => m.role === "tenant_admin")
+            ? '<button class="ghost sm" data-user-role="manager" data-user-id="' + esc(u.user_id) + '">Kierownik</button>' : '') +
+          '<button class="danger sm" data-user-remove="' + esc(u.user_id) + '">Usuń</button></div>';
+        return '<tr><td><strong>' + esc(label) + '</strong><br><span class="sub">' + esc(email) + '</span></td><td>' + esc(role) + '</td><td>' + controls + '</td></tr>';
+      }).join("") + '</tbody></table>';
+    box.querySelectorAll("[data-user-role]").forEach(button => button.addEventListener("click", async () => {
+      await updateTenantUser({ action: "set_role", user_id: button.dataset.userId, role: button.dataset.userRole });
+    }));
+    box.querySelectorAll("[data-user-remove]").forEach(button => button.addEventListener("click", async () => {
+      if (confirm("Usunąć dostęp tego użytkownika do firmy? Konto logowania pozostanie aktywne.")) {
+        await updateTenantUser({ action: "remove", user_id: button.dataset.userRemove });
+      }
+    }));
+  } catch (error) {
+    box.innerHTML = '<div class="tag crit">' + esc(error.message || "Błąd pobierania listy.") + '</div>';
+  }
+}
+
+async function updateTenantUser(payload) {
+  const tenantId = rengerPlatformAdmin ? $("userTenantSelect").value : undefined;
+  try {
+    const { data, error } = await db.functions.invoke("renger-tenant-users", {
+      body: { ...payload, ...(tenantId ? { tenant_id: tenantId } : {}) }
+    });
+    if (error) throw new Error(error.message || "Operacja nie powiodła się.");
+    if (!data?.ok) throw new Error(data?.error || "Serwer odrzucił operację.");
+    toast("Zaktualizowano dostęp użytkownika.");
+    await loadTenantUsers();
+  } catch (error) {
+    toast("Błąd: " + (error.message || "Nieznany błąd"));
+  }
+}
+
+$("tenantUserCreateForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const button = $("createTenantUserBtn");
+  const tenantId = rengerPlatformAdmin ? $("userTenantSelect").value : undefined;
+  if (rengerPlatformAdmin && !tenantId) {
+    toast("Najpierw wybierz firmę.");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Tworzenie…";
+  try {
+    const { data, error } = await db.functions.invoke("renger-tenant-users", {
+      body: {
+        action: "create",
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+        display_name: $("tenantUserName").value.trim(),
+        email: $("tenantUserEmail").value.trim().toLowerCase(),
+        password: $("tenantUserPassword").value,
+        role: $("tenantUserRole").value
+      }
+    });
+    if (error) throw new Error(error.message || "Nie udało się utworzyć użytkownika.");
+    if (!data?.ok) throw new Error(data?.error || "Serwer nie potwierdził utworzenia konta.");
+    $("tenantUserName").value = "";
+    $("tenantUserEmail").value = "";
+    $("tenantUserPassword").value = "";
+    toast("Utworzono konto użytkownika.");
+    await loadTenantUsers();
+  } catch (error) {
+    toast("Błąd: " + (error.message || "Nieznany błąd"));
+  } finally {
+    button.disabled = false;
+    button.textContent = "Utwórz konto";
+  }
+});
+
+$("userTenantSelect")?.addEventListener("change", loadTenantUsers);
+
 $("logout").onclick = async () => {
   if (channel) await db.removeChannel(channel);
   if (pollTimer) clearInterval(pollTimer);
@@ -1100,7 +1269,7 @@ async function loadAll(notifyNew = true) {
   $("cacheCount").textContent = totalCached;
   $("lastSyncTime").textContent = new Date().toLocaleTimeString("pl-PL");
   renderStats();
-  if (activeTab !== "advanced" && activeTab !== "licenses") render();
+  if (activeTab !== "advanced" && activeTab !== "licenses" && activeTab !== "users") render();
 
   if (newlyArrived.length > 0) {
     playBeep();
@@ -1414,8 +1583,16 @@ document.querySelectorAll("button.tab[data-tab]").forEach(b => b.onclick = () =>
   } else if (activeTab === "licenses") {
     $("contentPanel").classList.add("hidden");
     $("advancedPanel").classList.add("hidden");
+    $("usersPanel").classList.add("hidden");
     $("licensesPanel").classList.remove("hidden");
+  } else if (activeTab === "users") {
+    $("contentPanel").classList.add("hidden");
+    $("advancedPanel").classList.add("hidden");
+    $("licensesPanel").classList.add("hidden");
+    $("usersPanel").classList.remove("hidden");
+    loadTenantUsers();
   } else {
+    $("usersPanel").classList.add("hidden");
     $("licensesPanel").classList.add("hidden");
     $("advancedPanel").classList.add("hidden");
     $("contentPanel").classList.remove("hidden");
