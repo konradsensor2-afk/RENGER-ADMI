@@ -1,4 +1,4 @@
-name: Build RENGER ADMIN Windows installer
+name: Build RENGER MANAGER single Windows installer
 
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
       - name: Upload EXE files
         uses: actions/upload-artifact@v4
         with:
-          name: RENGER-ADMIN-WINDOWS
+          name: RENGER-MANAGER-INSTALLER
           path: |
             dist/*.exe
           if-no-files-found: error
