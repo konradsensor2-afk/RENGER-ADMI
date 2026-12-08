@@ -1,12 +1,12 @@
 {
   "name": "renger-manager",
   "productName": "RENGER MANAGER",
-  "version": "1.0.1",
-  "description": "RENGER MANAGER — Chmura Google, Live Sync 15s & Serwer Firmowy",
+  "version": "1.0.2",
+  "description": "RENGER MANAGER — instalator Windows, rejestracja i synchronizacja",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis portable --publish never"
+    "dist:win": "electron-builder --win nsis --publish never"
   },
   "author": "KonradszewcCTVG",
   "license": "MIT",
@@ -30,11 +30,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
-        },
-        {
-          "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
