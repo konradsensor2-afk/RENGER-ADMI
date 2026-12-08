@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RENGER MANAGER — Chmura Google & Live Sync 15s</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#050a0b;--panel:#0b1718;--panel2:#102224;--line:#1d3836;--green:#00e676;--muted:#91aaa4;--text:#e9f5ef;--red:#ff6464;--amber:#ffb74d;--blue:#38bdf8}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 75% -20%,#123b2c 0,transparent 35%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid #285445;background:#103325;color:#dfffee;border-radius:10px;padding:10px 14px;font-weight:700;transition:.15s}
+button:hover{border-color:var(--green)}
+button.primary{background:var(--green);color:#001b0d;border:0}
+button.google{background:#122536;border-color:#2c5b84;color:#d8eeff}
+button.google:hover{border-color:var(--blue)}
+button.ghost{background:#102020}
+button.danger{background:#381b1b;border-color:#633232;color:#ffcccc}
+button.danger:hover{border-color:var(--red)}
+button.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+input,select,textarea{width:100%;background:#071111;border:1px solid #29403b;color:var(--text);border-radius:9px;padding:11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 6px}
+.top{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#06100fe8;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:1.6px}
+.logo{width:38px;height:38px;border:2px solid var(--green);border-radius:11px;display:grid;place-items:center;color:var(--green);font-weight:900;box-shadow:0 0 20px #00e67630}
+.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:2px}
+.wrap{max-width:1450px;margin:auto;padding:24px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:25px;margin:0 0 5px}
+h2{font-size:16px;margin:0 0 14px}
+h3{font-size:14px;margin:0 0 10px;color:#cde4dc}
+.sub{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #285344;background:#0d281d;color:#9bffc5;padding:7px 10px;border-radius:30px;font-size:12px}
+.pill.g-pill{border-color:#264c6e;background:#0c1f30;color:#93d5ff}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green)}
+.dot.off{background:var(--red);box-shadow:0 0 9px var(--red)}
+.dot.blue{background:var(--blue);box-shadow:0 0 9px var(--blue)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0}
+.stat,.panel{background:linear-gradient(145deg,#0d1d1d,#091313);border:1px solid var(--line);border-radius:15px;padding:17px}
+.stat span{color:var(--muted);font-size:12px}
+.stat strong{display:block;font-size:27px;margin-top:8px}
+.stat em{font-style:normal;color:var(--green);font-size:11px}
+.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}
+.tab{white-space:nowrap;background:#0a1515;border-color:#1d3331;color:#9db4ad}
+.tab.active{background:#123222;color:var(--green);border-color:#237d4e}
+.tab.adv-tab{border-color:#2b4f45;color:#7ee8b2}
+.tab.adv-tab.active{background:#163d2b;color:var(--green);border-color:var(--green)}
+.panel{margin-top:8px}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools input,.tools select{width:auto;min-width:165px;padding:9px 11px}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #1a302d;font-size:13px;vertical-align:middle}
+th{color:#8da9a0;font-size:11px;text-transform:uppercase;letter-spacing:.7px}
+td{color:#d8e9e1}
+tr:hover td{background:#0f212080}
+.empty{text-align:center;color:var(--muted);padding:35px}
+.tag{font-size:11px;padding:4px 9px;border-radius:20px;background:#152a24;color:#a6f5c2;display:inline-block;font-weight:600}
+.tag.warn{background:#332712;color:#ffd180}
+.tag.crit{background:#3a1616;color:#ff8a80}
+.tag.new-badge{background:#00e676;color:#001a0d;margin-left:6px;font-weight:800}
+.login{max-width:440px;margin:7vh auto;padding:28px}
+.login h1{margin-bottom:8px}
+.login .primary,.login .google{width:100%;margin-top:14px}
+.divider{text-align:center;color:var(--muted);font-size:12px;margin:16px 0;position:relative}
+.hidden{display:none!important}
+.gridform{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.gridform .full{grid-column:1/-1}
+.toast{position:fixed;right:20px;bottom:20px;background:#10251c;border:1px solid #278650;color:#dffff0;padding:13px 17px;border-radius:12px;z-index:20;max-width:90vw;box-shadow:0 10px 30px #000a}
+.modal-backdrop{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:15px;z-index:15;backdrop-filter:blur(4px)}
+.modalbox{background:#0b1918;border:1px solid #315247;border-radius:16px;padding:22px;width:min(620px,100%);max-height:90vh;overflow:auto}
+.thumb{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid #29423a;cursor:pointer}
+.preview-img{width:100%;max-height:460px;object-fit:contain;border-radius:12px;border:1px solid #26423a;background:#040808;margin:10px 0}
+
+/* ADVANCED SECTION GRID */
+.adv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.adv-card{background:#081212;border:1px solid #1d3836;border-radius:13px;padding:18px;display:flex;flex-direction:column;justify-content:space-between}
+.adv-card.google-card{border-color:#244866;background:linear-gradient(160deg,#08141e,#081212)}
+.adv-card p{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.45}
+.switch-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #142826;font-size:13px}
+.switch-row:last-child{border-bottom:0}
+.kv-list{display:grid;gap:8px;font-size:13px}
+.kv-item{display:flex;justify-content:space-between;padding:8px 10px;background:#0c1b1b;border-radius:8px;border:1px solid #18302d;gap:10px}
+.kv-item code{color:var(--green);font-family:ui-monospace,monospace;word-break:break-all;text-align:right}
+.log-box{background:#040909;border:1px solid #18302d;border-radius:10px;padding:12px;font:12px/1.5 ui-monospace,monospace;color:#93c5b4;max-height:220px;overflow:auto}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+@media(max-width:850px){
+ .adv-grid{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:750px){
+ .wrap{padding:15px}
+ .top{padding:0 14px}
+ .brand{font-size:13px}
+ .gridform{grid-template-columns:1fr}
+ .gridform .full{grid-column:auto}
+ .stat{padding:14px}
+ .stat strong{font-size:23px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><div class="logo">R</div><div>RENGER MANAGER<small>CHMURA GOOGLE & LIVE 15S</small></div></div>
+ <div class="tools">
+  <button id="openSimpleGoogleMailBtnTop" class="google sm" type="button">✉ Wyślij przez Gmail (Prosty)</button>
+  <span class="pill hidden" id="corpPill"><i class="dot off" id="corpDot"></i><span id="corpStatus">SERWER FIRMOWY: OFF</span></span>
+  <span class="pill g-pill" id="googlePill"><i class="dot off" id="gDot"></i><span id="gStatus">GOOGLE CLOUD: NIEPOŁĄCZONO</span></span>
+  <span class="pill"><i class="dot off" id="connDot"></i><span id="conn">NIEZALOGOWANO</span></span>
+  <button id="logout" class="ghost hidden">Wyloguj</button>
+ </div>
+</header>
+
+<main class="wrap">
+<!-- LOGIN & REGISTER VIEW -->
+<section id="loginView" class="panel login">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+  <div class="pill"><i class="dot"></i> BEZPIECZNY DOSTĘP RENGER</div>
+  <div class="tools">
+   <button type="button" id="switchToLoginTab" class="tab active sm">Logowanie</button>
+   <button type="button" id="switchToRegisterTab" class="tab sm">Załóż konto</button>
+  </div>
+ </div>
+
+ <!-- FORMULARZ LOGOWANIA -->
+ <div id="loginBox">
+  <h1 style="margin-top:17px">Panel RENGER</h1>
+  <p class="sub">Zaloguj się kontem administratora (Supabase Auth lub Konto Google).</p>
+  <form id="loginForm">
+   <label>E-mail</label><input id="email" type="email" autocomplete="username" required placeholder="adres@email.pl">
+   <label>Hasło</label><input id="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+   <button class="primary" type="submit">Zaloguj e-mailem</button>
+  </form>
+  <div style="margin-top:10px;text-align:center">
+   <span class="sub">Nie masz jeszcze konta? </span>
+   <a href="#" id="goToRegisterLink" style="color:var(--green);font-weight:700;text-decoration:none">Załóż konto do RENGER →</a>
+  </div>
+ </div>
+
+ <!-- FORMULARZ REJESTRACJI (ZAŁÓŻ KONTO DO RENGER) -->
+ <div id="registerBox" class="hidden">
+  <h1 style="margin-top:17px">Załóż konto do RENGER</h1>
+  <p class="sub">Utwórz nowe konto administratora lub dyżurnego w systemie RENGER.</p>
+  <form id="registerForm">
+   <label>Imię i nazwisko / Nazwa operatora *</label>
+   <input id="regName" type="text" required placeholder="np. Jan Kowalski / Dyżurny">
+   <label>Firma / Obiekt (opcjonalnie)</label>
+   <input id="regCompany" type="text" placeholder="np. Ochrona Obiektu Centrum">
+   <label>Adres e-mail *</label>
+   <input id="regEmail" type="email" autocomplete="email" required placeholder="adres@email.pl">
+   <label>Hasło (min. 6 znaków) *</label>
+   <input id="regPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••••">
+   <label>Powtórz hasło *</label>
+   <input id="regPasswordConfirm" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••••">
+   <button class="primary" type="submit">Utwórz konto RENGER</button>
+  </form>
+  <div style="margin-top:10px;text-align:center">
+   <span class="sub">Masz już konto? </span>
+   <a href="#" id="goToLoginLink" style="color:var(--green);font-weight:700;text-decoration:none">← Wróć do logowania</a>
+  </div>
+ </div>
+
+ <div class="divider">— LUB PRZEZ GOOGLE (BEZ SYNCHRONIZACJI) —</div>
+ <button id="googleOAuthLogin" class="google" type="button">G  Kontynuuj przez Konto Google (OAuth)</button>
+ <button id="openSimpleGoogleMailBtnLogin" class="ghost" type="button" style="width:100%;margin-top:10px;border-color:#2c5b84;color:#93d5ff">✉ Zwykła wysyłka przez Gmail (bez synchronizacji)</button>
+ <p class="sub" id="loginMsg" style="margin-top:14px"></p>
+</section>
+
+<!-- APP VIEW -->
+<section id="appView" class="hidden">
+ <div class="toolbar">
+  <div>
+   <h1>Centrum dowodzenia</h1>
+   <div class="sub">Automatyczny odbiór zgłoszeń, patroli, zdjęć i samochodów z aplikacji co <strong>15 sekund</strong> + Chmura Google.</div>
+  </div>
+  <div class="tools">
+   <span class="pill hidden" id="topPhonePill"><i class="dot"></i><span id="topPhoneText">TEL: —</span></span>
+   <span class="pill"><i class="dot" id="pollDot"></i><span id="pollCountdown">SYNC ZA: 15s</span></span>
+   <span class="pill"><i class="dot"></i><span id="userEmail">—</span></span>
+  </div>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><span>Patrole NFC</span><strong id="nPatrols">—</strong><em>REJESTR OBCHODÓW</em></div>
+  <div class="stat"><span>Zgłoszenia / Zdarzenia</span><strong id="nIncidents">—</strong><em>Z APLIKACJI (LIVE)</em></div>
+  <div class="stat"><span>Samochody</span><strong id="nVehicles">—</strong><em>EWIDENCJA</em></div>
+  <div class="stat"><span>Zdjęcia</span><strong id="nPhotos">—</strong><em>ZAŁĄCZNIKI</em></div>
+ </div>
+
+ <nav class="tabs">
+  <button class="tab active" data-tab="patrols">Patrole NFC</button>
+  <button class="tab" data-tab="incidents">Zgłoszenia (Zdarzenia)</button>
+  <button class="tab" data-tab="vehicles">Samochody</button>
+  <button class="tab" data-tab="photos">Zdjęcia</button>
+  <button class="tab" data-tab="reports">Raporty</button>
+  <button class="tab adv-tab" data-tab="advanced">⚙ Opcje zaawansowane & Chmura Google</button>
+ </nav>
+
+ <!-- STANDARD DATA PANEL -->
+ <section class="panel" id="contentPanel">
+  <div class="panelhead">
+   <div>
+    <h2 id="sectionTitle">Patrole NFC</h2>
+    <div class="sub" id="sectionSub">Ostatnie zapisane obchody</div>
+   </div>
+   <div class="tools">
+    <select id="statusFilter"><option value="">Wszystkie statusy</option></select>
+    <input id="search" placeholder="Szukaj w danych…">
+    <button id="exportCsv" class="ghost">Eksport CSV</button>
+    <button id="refresh" class="ghost">Odśwież teraz</button>
+    <button id="addRecordBtn" class="primary hidden">+ Dodaj wpis</button>
+   </div>
+  </div>
+  <div class="tablewrap">
+   <table>
+    <thead id="thead"></thead>
+    <tbody id="tbody"><tr><td class="empty">Ładowanie danych…</td></tr></tbody>
+   </table>
+  </div>
+ </section>
+
+ <!-- ADVANCED OPTIONS & GOOGLE CLOUD PANEL -->
+ <section class="panel hidden" id="advancedPanel">
+  <div class="panelhead">
+   <div>
+    <h2>Opcje zaawansowane, Chmura Google i Sync 15s</h2>
+    <div class="sub">Podpięcie Google Drive / Google Cloud, automatyczna synchronizacja zgłoszeń z aplikacji co 15 sekund oraz diagnostyka.</div>
+   </div>
+   <div class="tools">
+    <button id="runDiag" class="primary sm">Testuj połączenie z serwerami</button>
+   </div>
+  </div>
+
+  <div class="adv-grid">
+   <!-- 1. CHMURA GOOGLE / GOOGLE DRIVE & SERVER -->
+   <div class="adv-card google-card">
+    <div>
+     <h3>1. Podpięcie Chmury Google (Google Drive & Serwer Google)</h3>
+     <p>Połącz konto Google, aby automatycznie wysyłać kopie zgłoszeń, raportów i zdjęć na swój Dysk Google (folder <code>RENGER_MANAGER_CLOUD</code>) lub odbierać dane z Google Apps Script.</p>
+     <label>Google OAuth Client ID (z Google Cloud Console)</label>
+     <input id="googleClientId" placeholder="np. 1234567890-abc.apps.googleusercontent.com">
+     <label>Nazwa folderu na Dysku Google (Google Drive)</label>
+     <input id="googleFolderName" value="RENGER_MANAGER_BACKUP">
+     <label>Opcjonalny Webhook Google Apps Script (Serwer Google URL)</label>
+     <input id="googleWebhookUrl" placeholder="https://script.google.com/macros/s/.../exec">
+     <div class="switch-row" style="margin-top:8px">
+      <span>Auto-zapis nowych zgłoszeń na Dysk Google</span>
+      <input type="checkbox" id="optGoogleAutoSync" style="width:auto">
+     </div>
+    </div>
+    <div class="btn-row">
+     <button id="connectGoogleBtn" class="google sm">Połącz z Dyskiem Google</button>
+     <button id="syncToGoogleNow" class="primary sm">Wyślij raporty na Dysk Google teraz</button>
+     <button id="saveGoogleCfg" class="ghost sm">Zapisz konfigurację Google</button>
+    </div>
+   </div>
+
+   <!-- 2. AUTOMATYCZNE ODŚWIEŻANIE CO 15 SEKUND -->
+   <div class="adv-card">
+    <div>
+     <h3>2. Synchronizacja na żywo (co 15 sekund)</h3>
+     <p>Gdy wartownik wyśle zgłoszenie, patrol lub zdjęcie w aplikacji <strong>Ranger Patrol</strong>, panel automatycznie pobierze nowy wpis i powiadomi dźwiękiem.</p>
+     <div class="switch-row">
+      <span>Automatyczne odświeżanie z serwera (interwał)</span>
+      <input type="checkbox" id="optAutoPoll" checked style="width:auto">
+     </div>
+     <div class="switch-row">
+      <span>Subskrypcja natychmiastowa (Realtime WebSocket)</span>
+      <input type="checkbox" id="optRealtime" checked style="width:auto">
+     </div>
+     <div class="switch-row">
+      <span>Sygnał dźwiękowy przy nowym zgłoszeniu z aplikacji</span>
+      <input type="checkbox" id="optSound" checked style="width:auto">
+     </div>
+     <label>Częstotliwość odświeżania z serwera</label>
+     <select id="optPollInterval">
+      <option value="15" selected>Co 15 sekund (Zalecane — tryb Live)</option>
+      <option value="10">Co 10 sekund</option>
+      <option value="30">Co 30 sekund</option>
+      <option value="60">Co 60 sekund</option>
+     </select>
+    </div>
+    <div class="btn-row">
+     <button id="saveAdvSettings" class="primary sm">Zapisz ustawienia sync</button>
+     <button id="resetAdvSettings" class="ghost sm">Przywróć domyślne</button>
+    </div>
+   </div>
+
+   <!-- 3. EKSPORT I KOPIE ZAPASOWE -->
+   <div class="adv-card">
+    <div>
+     <h3>3. Baza danych i kopie zapasowe</h3>
+     <p>Wszystkie zgłoszenia z aplikacji <strong>Ranger Patrol</strong> trafiają do tabel <code>renger_incidents</code>, <code>renger_patrols</code>, <code>renger_vehicles</code> i <code>renger_photos</code>.</p>
+     <div class="kv-list">
+      <div class="kv-item"><span>Buforowane rekordy w pamięci:</span><code id="cacheCount">0</code></div>
+      <div class="kv-item"><span>Ostatnie pobranie z serwera:</span><code id="lastSyncTime">—</code></div>
+      <div class="kv-item"><span>Status Chmury Google:</span><code id="googleCloudStatusText">Niepołączono</code></div>
+     </div>
+    </div>
+    <div class="btn-row">
+     <button id="exportFullJson" class="primary sm">Pobierz pełny backup (.JSON)</button>
+     <button id="clearLocalCache" class="danger sm">Wyczyść pamięć podręczną</button>
+    </div>
+   </div>
+
+   <!-- 4. NUMER ALARMOWY / KONTAKTOWY (WYBÓR: LOKALNIE LUB SUPABASE) -->
+   <div class="adv-card">
+    <div>
+     <h3>4. Numer alarmowy / kontaktowy (Wybór zapisu)</h3>
+     <p>Skonfiguruj numer telefonu dyżurnego lub centrali dla patroli. Wybierz, czy numer ma być przechowywany lokalnie w przeglądarce, czy synchronizowany z bazą Supabase.</p>
+     <label>Tryb przechowywania numeru</label>
+     <select id="phoneStorageMode">
+      <option value="local" selected>Lokalnie (tylko w tej przeglądarce — bez Supabase)</option>
+      <option value="supabase">Supabase (synchronizacja z kontem w chmurze)</option>
+     </select>
+     <label>Numer telefonu (np. +48 500 600 700)</label>
+     <input id="advPhoneNumber" type="tel" placeholder="+48 000 000 000">
+     <label>Opis / Etykieta numeru</label>
+     <input id="advPhoneLabel" placeholder="np. Dyżurny Ochrony / Centrala 24h">
+     <div class="kv-list" style="margin-top:10px">
+      <div class="kv-item"><span>Aktywny numer:</span><code id="activePhoneDisplay">Brak</code></div>
+     </div>
+    </div>
+    <div class="btn-row">
+     <button id="savePhoneBtn" class="primary sm">Zapisz numer</button>
+     <a id="callPhoneLink" href="#" class="hidden" style="text-decoration:none"><button type="button" class="google sm">📞 Zadzwoń</button></a>
+     <a id="smsPhoneLink" href="#" class="hidden" style="text-decoration:none"><button type="button" class="ghost sm">✉ SMS</button></a>
+    </div>
+   </div>
+
+   <!-- 5. PROSTA WYSYŁKA PRZEZ GOOGLE (GMAIL — BEZ SYNCHRONIZACJI) -->
+   <div class="adv-card google-card">
+    <div>
+     <h3>5. Prosta wysyłka przez Google (Gmail — bez synchronizacji)</h3>
+     <p>Jednorazowe, bezpośrednie wysłanie raportu lub zgłoszenia przez Gmail / klienta poczty Google bez łączenia z Dyskiem Google, OAuth ani bazą Supabase.</p>
+     <label>Domyślny odbiorca Gmail / Google</label>
+     <input id="simpleGmailTo" type="email" placeholder="odbiorca@gmail.com">
+     <label>Temat wiadomości</label>
+     <input id="simpleGmailSubject" value="Raport z patrolu — RENGER">
+     <label>Treść szybkiego raportu</label>
+     <textarea id="simpleGmailBody" rows="3" placeholder="Wpisz treść zgłoszenia lub raportu do wysłania przez Gmail…"></textarea>
+    </div>
+    <div class="btn-row">
+     <button id="sendViaGmailWebBtn" class="google sm">Otwórz w Gmail (Przeglądarka)</button>
+     <button id="sendViaMailtoBtn" class="ghost sm">Wyślij domyślną pocztą (mailto)</button>
+     <button id="saveSimpleGmailBtn" class="primary sm">Zapamiętaj e-mail</button>
+    </div>
+   </div>
+
+   <!-- 6. SYNCHRONIZACJA Z FIRMOWYM SERWEREM (API / LAN / NAS) -->
+   <div class="adv-card">
+    <div>
+     <h3>6. Synchronizacja z firmowym serwerem (REST API / LAN)</h3>
+     <p>Połącz panel z własnym serwerem firmowym (HTTP/HTTPS, lokalny serwer w sieci firmy lub własny backend), aby wysyłać i odbierać zgłoszenia oraz patrole.</p>
+     <label>Adres URL serwera firmowego (Endpoint API)</label>
+     <input id="corpServerUrl" placeholder="np. https://serwer.twojafirma.pl/api/renger lub http://192.168.1.50:8080/api">
+     <label>Klucz autoryzacji / Token firmowy (X-API-Key / Bearer)</label>
+     <input id="corpServerToken" type="password" placeholder="Opcjonalny token serwera firmowego…">
+     <div class="switch-row" style="margin-top:8px">
+      <span>Automatyczna synchronizacja z serwerem firmowym</span>
+      <input type="checkbox" id="optCorpAutoSync" style="width:auto">
+     </div>
+     <div class="kv-list" style="margin-top:8px">
+      <div class="kv-item"><span>Status serwera firmowego:</span><code id="corpServerStatusText">Nieaktywny</code></div>
+     </div>
+    </div>
+    <div class="btn-row">
+     <button id="saveCorpServerBtn" class="primary sm">Zapisz serwer firmowy</button>
+     <button id="testCorpServerBtn" class="ghost sm">Testuj połączenie (Ping)</button>
+     <button id="syncCorpServerNowBtn" class="google sm">Synchronizuj dane teraz</button>
+    </div>
+   </div>
+
+   <!-- 7. DIAGNOSTYKA & KONSOLA ZDARZEŃ -->
+   <div class="adv-card" style="grid-column:1/-1">
+    <div>
+     <h3>7. Konsola połączeń i logi serwera</h3>
+     <p>Podgląd ruchu przychodzącego z aplikacji mobilnej, serwera firmowego oraz komunikacji z Chmurą Google.</p>
+     <div class="log-box" id="diagLog">System gotowy. Oczekiwanie na dane z aplikacji…</div>
+    </div>
+    <div class="btn-row">
+     <button id="clearDiagLog" class="ghost sm">Wyczyść logi</button>
+     <button id="copyTokenBtn" class="ghost sm">Kopiuj JWT sesji</button>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <p class="sub" style="margin:14px 2px">Połączenie z serwerem Supabase + Chmura Google Drive. Odświeżanie aktywne co 15 sekund.</p>
+</section>
+</main>
+
+<!-- MODAL: DODAWANIE SAMOCHODU -->
+<div id="vehicleModal" class="modal-backdrop">
+ <div class="modalbox">
+  <div class="panelhead"><h2>Dodaj samochód</h2><button type="button" class="ghost sm" onclick="closeModals()">✕</button></div>
+  <form id="vehicleForm" class="gridform">
+   <div><label>Numer rejestracyjny *</label><input name="registration" required maxlength="20"></div>
+   <div><label>Pracownik</label><input name="employee"></div>
+   <div><label>Marka</label><input name="make"></div>
+   <div><label>Model</label><input name="model"></div>
+   <div><label>Kolor</label><input name="color"></div>
+   <div><label>Obiekt / lokalizacja</label><input name="location"></div>
+   <div><label>Status</label>
+    <select name="status">
+     <option value="recorded">Zarejestrowany</option>
+     <option value="checked">Sprawdzony</option>
+     <option value="flagged">Do wyjaśnienia</option>
+     <option value="cleared">Zamknięty</option>
+    </select>
+   </div>
+   <div><label>Zdjęcie pojazdu</label><input name="photo" type="file" accept="image/*"></div>
+   <div class="full"><label>Uwagi</label><textarea name="notes" rows="3"></textarea></div>
+   <div class="full" style="margin-top:12px"><button class="primary" type="submit">Zapisz na serwerze</button></div>
+  </form>
+ </div>
+</div>
+
+<!-- MODAL: DODAWANIE ZGŁOSZENIA -->
+<div id="incidentModal" class="modal-backdrop">
+ <div class="modalbox">
+  <div class="panelhead"><h2>Nowe zgłoszenie / zdarzenie</h2><button type="button" class="ghost sm" onclick="closeModals()">✕</button></div>
+  <form id="incidentForm" class="gridform">
+   <div><label>Pracownik *</label><input name="employee" required></div>
+   <div><label>Kategoria *</label><input name="category" required placeholder="np. Awaria, Zgłoszenie, Alarm"></div>
+   <div><label>Lokalizacja / Obiekt</label><input name="location"></div>
+   <div><label>Priorytet</label>
+    <select name="priority">
+     <option value="low">Niski</option>
+     <option value="medium" selected>Średni</option>
+     <option value="high">Wysoki</option>
+     <option value="critical">Krytyczny</option>
+    </select>
+   </div>
+   <div><label>Status</label>
+    <select name="status">
+     <option value="open">Otwarte</option>
+     <option value="in_progress">W trakcie</option>
+     <option value="resolved">Zamknięte</option>
+    </select>
+   </div>
+   <div class="full"><label>Opis zgłoszenia *</label><textarea name="description" rows="3" required></textarea></div>
+   <div class="full" style="margin-top:12px"><button class="primary" type="submit">Zapisz zgłoszenie</button></div>
+  </form>
+ </div>
+</div>
+
+<!-- MODAL: SZCZEGÓŁY REKORDU / PODGLĄD ZDJĘCIA -->
+<div id="detailModal" class="modal-backdrop">
+ <div class="modalbox">
+  <div class="panelhead"><h2 id="detailTitle">Szczegóły wpisu</h2><button type="button" class="ghost sm" onclick="closeModals()">✕</button></div>
+  <div id="detailBody"></div>
+ </div>
+</div>
+
+<!-- MODAL: PROSTA WYSYŁKA PRZEZ GOOGLE (BEZ SYNCHRONIZACJI) -->
+<div id="simpleGoogleModal" class="modal-backdrop">
+ <div class="modalbox">
+  <div class="panelhead"><h2>✉ Prosta wysyłka przez Google (bez synchronizacji)</h2><button type="button" class="ghost sm" onclick="closeModals()">✕</button></div>
+  <p class="sub" style="margin-bottom:12px">Wiadomość jest wysyłana bezpośrednio przez Twoje konto Gmail / program pocztowy — nic nie jest zapisywane w chmurze ani synchronizowane z bazą.</p>
+  <label>Adres e-mail odbiorcy *</label>
+  <input id="modalGmailTo" type="email" placeholder="np. dyzurny@gmail.com">
+  <label>Temat</label>
+  <input id="modalGmailSubject" value="Raport RENGER">
+  <label>Treść raportu / zgłoszenia *</label>
+  <textarea id="modalGmailBody" rows="5" placeholder="Opisz zdarzenie, patrol lub przekaż informację…"></textarea>
+  <div class="btn-row" style="margin-top:14px">
+   <button type="button" id="modalSendGmailBtn" class="primary">Otwórz gotowego maila w Gmail</button>
+   <button type="button" id="modalSendMailtoBtn" class="ghost">Otwórz w aplikacji pocztowej (mailto)</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://asuczudczefjjrubjxzh.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let activeTab = "patrols";
+let cache = {};
+let knownIds = new Set();
+let isFirstLoad = true;
+let channel = null;
+let pollTimer = null;
+let countdownTimer = null;
+let secondsLeft = 15;
+let googleAccessToken = null;
+
+const ADV_STORAGE_KEY = "renger_adv_settings_v2";
+const GOOGLE_CFG_KEY = "renger_google_cloud_cfg_v1";
+
+let advSettings = Object.assign({
+  realtime: true,
+  sound: true,
+  autoPoll: true,
+  pollInterval: 15,
+  limit: 300
+}, JSON.parse(localStorage.getItem(ADV_STORAGE_KEY) || "{}"));
+
+let googleCfg = Object.assign({
+  clientId: "",
+  folderName: "RENGER_MANAGER_BACKUP",
+  webhookUrl: "",
+  autoSync: false
+}, JSON.parse(localStorage.getItem(GOOGLE_CFG_KEY) || "{}"));
+
+const $ = id => document.getElementById(id);
+
+const configs = {
+  patrols: {
+    table: "renger_patrols",
+    title: "Patrole NFC",
+    sub: "Historia patroli i obchodów z aplikacji",
+    orderCol: "created_at",
+    cols: [["employee","Pracownik"],["object_name","Obiekt"],["started_at","Rozpoczęcie"],["finished_at","Zakończenie"],["scanned_points","Skanowane punkty"],["status","Status"]]
+  },
+  incidents: {
+    table: "renger_incidents",
+    title: "Zgłoszenia (Zdarzenia)",
+    sub: "Zgłoszenia przesłane bezpośrednio z aplikacji Ranger Patrol (odświeżane co 15s)",
+    orderCol: "created_at",
+    canAdd: true,
+    addLabel: "+ Dodaj zgłoszenie",
+    cols: [["employee","Pracownik"],["category","Kategoria"],["location","Lokalizacja"],["priority","Priorytet"],["description","Opis"],["occurred_at","Data"],["status","Status"]]
+  },
+  vehicles: {
+    table: "renger_vehicles",
+    title: "Samochody",
+    sub: "Ewidencja pojazdów i kontroli",
+    orderCol: "observed_at",
+    canAdd: true,
+    addLabel: "+ Dodaj samochód",
+    cols: [["registration","Rejestracja"],["make","Marka"],["model","Model"],["employee","Pracownik"],["location","Obiekt"],["status","Status"],["observed_at","Data"]]
+  },
+  photos: {
+    table: "renger_photos",
+    title: "Zdjęcia",
+    sub: "Zdjęcia powiązane z patrolami i zgłoszeniami",
+    orderCol: "created_at",
+    cols: [["preview","Podgląd"],["file_name","Plik"],["caption","Opis"],["patrol_id","Patrol"],["incident_id","Zgłoszenie"],["created_at","Dodano"]]
+  },
+  reports: {
+    table: "renger_reports",
+    title: "Raporty",
+    sub: "Raporty przesłane z aplikacji",
+    orderCol: "created_at",
+    cols: [["report_type","Typ"],["title","Tytuł"],["content","Treść"],["created_at","Data"]]
+  }
+};
+
+function logDiag(msg) {
+  const box = $("diagLog");
+  if (!box) return;
+  const ts = new Date().toLocaleTimeString("pl-PL");
+  box.innerHTML = `[${ts}] ${esc(msg)}<br>` + box.innerHTML;
+}
+
+function toast(s) {
+  let d = document.createElement("div");
+  d.className = "toast";
+  d.textContent = s;
+  document.body.append(d);
+  setTimeout(() => d.remove(), 3800);
+}
+
+function playBeep() {
+  if (!advSettings.sound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+  } catch (e) {}
+}
+
+function date(v) {
+  if (!v) return "—";
+  let d = new Date(v);
+  return isNaN(d) ? "—" : d.toLocaleString("pl-PL");
+}
+
+function esc(v) {
+  return String(v ?? "—").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function getPhotoUrl(row) {
+  const path = row.file_path || row.photo_path || row.storage_path || row.url || row.file_name;
+  if (!path) return null;
+  if (String(path).startsWith("http")) return path;
+  const { data } = db.storage.from("renger-photos").getPublicUrl(path);
+  return data?.publicUrl || null;
+}
+
+async function sessionCheck() {
+  let { data: { session } } = await db.auth.getSession();
+  if (session) {
+    showApp(session.user);
+    await loadAll(false);
+    startAutoSyncTimers();
+  } else {
+    showLogin();
+  }
+}
+
+function showLogin() {
+  $("loginView").classList.remove("hidden");
+  $("appView").classList.add("hidden");
+  $("logout").classList.add("hidden");
+  $("conn").textContent = "NIEZALOGOWANO";
+  $("connDot").classList.add("off");
+}
+
+function showApp(user) {
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+  $("conn").textContent = "POŁĄCZONO";
+  $("connDot").classList.remove("off");
+  if (user) {
+    $("userEmail").textContent = user.email || "Administrator";
+  }
+  applySettingsToUI();
+}
+
+/* AUTH MODE SWITCHER (LOGOWANIE / ZAŁÓŻ KONTO) */
+function setAuthMode(mode) {
+  $("loginMsg").textContent = "";
+  if (mode === "register") {
+    $("loginBox").classList.add("hidden");
+    $("registerBox").classList.remove("hidden");
+    $("switchToLoginTab").classList.remove("active");
+    $("switchToRegisterTab").classList.add("active");
+  } else {
+    $("registerBox").classList.add("hidden");
+    $("loginBox").classList.remove("hidden");
+    $("switchToRegisterTab").classList.remove("active");
+    $("switchToLoginTab").classList.add("active");
+  }
+}
+
+$("switchToLoginTab").onclick = () => setAuthMode("login");
+$("switchToRegisterTab").onclick = () => setAuthMode("register");
+$("goToRegisterLink").onclick = e => { e.preventDefault(); setAuthMode("register"); };
+$("goToLoginLink").onclick = e => { e.preventDefault(); setAuthMode("login"); };
+
+/* LOGIN & REGISTER HANDLERS */
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginMsg").textContent = "Logowanie…";
+  let { data, error } = await db.auth.signInWithPassword({
+    email: $("email").value,
+    password: $("password").value
+  });
+  if (error) {
+    $("loginMsg").textContent = error.message;
+    return;
+  }
+  showApp(data.user);
+  await loadAll(false);
+  startAutoSyncTimers();
+});
+
+$("registerForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("regName").value.trim();
+  const company = $("regCompany").value.trim();
+  const email = $("regEmail").value.trim();
+  const pass = $("regPassword").value;
+  const passConfirm = $("regPasswordConfirm").value;
+
+  if (pass !== passConfirm) {
+    $("loginMsg").style.color = "var(--red)";
+    $("loginMsg").textContent = "Hasła nie są identyczne!";
+    return;
+  }
+
+  $("loginMsg").style.color = "var(--muted)";
+  $("loginMsg").textContent = "Tworzenie konta RENGER…";
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password: pass,
+    options: {
+      data: {
+        full_name: name,
+        company: company,
+        role: "operator"
+      }
+    }
+  });
+
+  if (error) {
+    $("loginMsg").style.color = "var(--red)";
+    $("loginMsg").textContent = "Błąd rejestracji: " + error.message;
+    return;
+  }
+
+  if (data.session && data.user) {
+    toast("Konto RENGER utworzone! Zalogowano automatycznie.");
+    showApp(data.user);
+    await loadAll(false);
+    startAutoSyncTimers();
+  } else {
+    $("loginMsg").style.color = "var(--green)";
+    $("loginMsg").textContent = "✔ Konto RENGER zostało utworzone! Sprawdź skrzynkę e-mail (jeśli wymagane jest potwierdzenie) lub zaloguj się powyżej.";
+    $("email").value = email;
+    toast("Konto RENGER utworzone!");
+  }
+});
+
+$("googleOAuthLogin").onclick = async () => {
+  $("loginMsg").textContent = "Przekierowanie do logowania Google…";
+  const { error } = await db.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      scopes: "https://www.googleapis.com/auth/drive.file",
+      redirectTo: window.location.href
+    }
+  });
+  if (error) {
+    $("loginMsg").textContent = "Błąd Google OAuth: " + error.message;
+  }
+};
+
+$("logout").onclick = async () => {
+  if (channel) await db.removeChannel(channel);
+  if (pollTimer) clearInterval(pollTimer);
+  if (countdownTimer) clearInterval(countdownTimer);
+  await db.auth.signOut();
+  showLogin();
+};
+
+db.auth.onAuthStateChange((_event, session) => {
+  if (session && session.provider_token) {
+    googleAccessToken = session.provider_token;
+    setGoogleConnected(true, session.user?.email || "Konto Google");
+  }
+  if (!session) showLogin();
+});
+
+/* DATA FETCH & NEW ITEM DETECTION */
+async function fetchTable(cfg) {
+  let { data, error } = await db
+    .from(cfg.table)
+    .select("*")
+    .order(cfg.orderCol || "created_at", { ascending: false })
+    .limit(Number(advSettings.limit) || 300);
+  if (error) throw error;
+  return data || [];
+}
+
+async function loadAll(notifyNew = true) {
+  let totalCached = 0;
+  let newlyArrived = [];
+
+  for (let [k, c] of Object.entries(configs)) {
+    try {
+      const rows = await fetchTable(c);
+      cache[k] = rows;
+      totalCached += rows.length;
+
+      rows.forEach(r => {
+        const uid = `${k}:${r.id ?? JSON.stringify(r)}`;
+        if (!knownIds.has(uid)) {
+          knownIds.add(uid);
+          if (!isFirstLoad && notifyNew) {
+            newlyArrived.push({ tab: k, title: c.title, row: r });
+          }
+        }
+      });
+    } catch (e) {
+      cache[k] = cache[k] || [];
+      logDiag(`Błąd odczytu ${c.table}: ${e.message}`);
+    }
+  }
+
+  isFirstLoad = false;
+  $("cacheCount").textContent = totalCached;
+  $("lastSyncTime").textContent = new Date().toLocaleTimeString("pl-PL");
+  renderStats();
+  if (activeTab !== "advanced") render();
+
+  if (newlyArrived.length > 0) {
+    playBeep();
+    const first = newlyArrived[0];
+    toast(`Nowy wpis w: ${first.title} (+${newlyArrived.length})`);
+    logDiag(`Odebrano z aplikacji (${newlyArrived.length} nowych): ${first.title}`);
+    if (googleCfg.autoSync && googleAccessToken) {
+      uploadBackupToGoogleDrive(true);
+    }
+    if (googleCfg.webhookUrl) {
+      sendToGoogleWebhook(newlyArrived);
+    }
+    if (corpCfg.autoSync && corpCfg.url) {
+      syncWithCompanyServer(true);
+    }
+  }
+}
+
+function renderStats() {
+  $("nPatrols").textContent = (cache.patrols || []).length;
+  $("nIncidents").textContent = (cache.incidents || []).length;
+  $("nVehicles").textContent = (cache.vehicles || []).length;
+  $("nPhotos").textContent = (cache.photos || []).length;
+}
+
+function updateStatusFilterOptions(rows) {
+  const sel = $("statusFilter");
+  const current = sel.value;
+  const statuses = [...new Set(rows.map(r => r.status).filter(Boolean))];
+  sel.innerHTML = `<option value="">Wszystkie statusy (${statuses.length})</option>` +
+    statuses.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  if (statuses.includes(current)) sel.value = current;
+}
+
+function render() {
+  if (activeTab === "advanced") return;
+  let c = configs[activeTab];
+  let rows = cache[activeTab] || [];
+  let q = $("search").value.toLowerCase();
+
+  $("sectionTitle").textContent = c.title;
+  $("sectionSub").textContent = c.sub;
+
+  const addBtn = $("addRecordBtn");
+  if (c.canAdd) {
+    addBtn.classList.remove("hidden");
+    addBtn.textContent = c.addLabel;
+  } else {
+    addBtn.classList.add("hidden");
+  }
+
+  updateStatusFilterOptions(rows);
+  const stFilter = $("statusFilter").value;
+
+  rows = rows.filter(r => {
+    const matchText = JSON.stringify(r).toLowerCase().includes(q);
+    const matchStatus = !stFilter || r.status === stFilter;
+    return matchText && matchStatus;
+  });
+
+  $("thead").innerHTML = "<tr>" + c.cols.map(x => `<th>${x[1]}</th>`).join("") + "<th>Akcje</th></tr>";
+
+  $("tbody").innerHTML = rows.length ? rows.map((r, idx) => {
+    const cells = c.cols.map(([key]) => {
+      if (key === "preview") {
+        const url = getPhotoUrl(r);
+        return url
+          ? `<td><img class="thumb" src="${esc(url)}" alt="foto" onclick="openDetail('${activeTab}', ${idx})"></td>`
+          : `<td class="muted">—</td>`;
+      }
+      let v = r[key];
+      if (key.includes("_at")) v = date(v);
+      if (key === "status") {
+        const cls = ["flagged","high","critical","open"].includes(String(v).toLowerCase()) ? "tag crit" : "tag";
+        v = `<span class="${cls}">${esc(v)}</span>`;
+      } else if (key === "priority") {
+        const cls = ["high","critical"].includes(String(v).toLowerCase()) ? "tag crit" : "tag warn";
+        v = `<span class="${cls}">${esc(v)}</span>`;
+      } else {
+        v = esc(v);
+      }
+      return `<td>${v}</td>`;
+    }).join("");
+
+    const actionBtns = `
+      <td>
+        <div class="row-actions">
+          <button class="ghost sm" onclick="openDetail('${activeTab}', ${idx})">Szczegóły</button>
+          ${r.id ? `<button class="danger sm" onclick="deleteRow('${c.table}', '${r.id}')">Usuń</button>` : ""}
+        </div>
+      </td>`;
+    return `<tr>${cells}${actionBtns}</tr>`;
+  }).join("") : `<tr><td colspan="${c.cols.length + 1}" class="empty">Brak danych do wyświetlenia</td></tr>`;
+
+  window._filteredRows = rows;
+}
+
+/* 15-SECOND AUTO-REFRESH & REALTIME ENGINE */
+function startAutoSyncTimers() {
+  if (channel) {
+    db.removeChannel(channel);
+    channel = null;
+  }
+  if (pollTimer) clearInterval(pollTimer);
+  if (countdownTimer) clearInterval(countdownTimer);
+
+  if (advSettings.realtime) {
+    channel = db.channel("renger-manager-live");
+    Object.values(configs).forEach(c => {
+      channel.on("postgres_changes", { event: "*", schema: "public", table: c.table }, payload => {
+        logDiag(`Realtime [${payload.eventType}] w ${c.table}`);
+        loadAll(true);
+      });
+    });
+    channel.subscribe();
+  }
+
+  const intervalSec = Number(advSettings.pollInterval) || 15;
+  secondsLeft = intervalSec;
+
+  if (advSettings.autoPoll) {
+    $("pollDot").classList.remove("off");
+    $("pollCountdown").textContent = `SYNC ZA: ${secondsLeft}s`;
+
+    countdownTimer = setInterval(() => {
+      secondsLeft--;
+      if (secondsLeft <= 0) {
+        secondsLeft = intervalSec;
+        $("pollCountdown").textContent = `POBIERANIE…`;
+        loadAll(true);
+      } else {
+        $("pollCountdown").textContent = `SYNC ZA: ${secondsLeft}s`;
+      }
+    }, 1000);
+  } else {
+    $("pollDot").classList.add("off");
+    $("pollCountdown").textContent = "AUTO-SYNC: WYŁĄCZONY";
+  }
+}
+
+/* GOOGLE CLOUD / GOOGLE DRIVE INTEGRATION */
+function setGoogleConnected(connected, label = "Połączono z Google Drive") {
+  if (connected) {
+    $("gDot").classList.remove("off");
+    $("gDot").classList.add("blue");
+    $("gStatus").textContent = `GOOGLE CLOUD: ${label.toUpperCase()}`;
+    $("googleCloudStatusText").textContent = label;
+  } else {
+    $("gDot").classList.add("off");
+    $("gDot").classList.remove("blue");
+    $("gStatus").textContent = "GOOGLE CLOUD: NIEPOŁĄCZONO";
+    $("googleCloudStatusText").textContent = "Niepołączono";
+  }
+}
+
+$("connectGoogleBtn").onclick = () => {
+  const clientId = $("googleClientId").value.trim() || googleCfg.clientId;
+  if (!clientId) {
+    toast("Wpisz Google OAuth Client ID z Google Cloud Console");
+    return;
+  }
+  if (!window.google || !google.accounts || !google.accounts.oauth2) {
+    toast("Biblioteka Google Identity jeszcze się ładuje — spróbuj za sekundę");
+    return;
+  }
+  const tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: "https://www.googleapis.com/auth/drive.file",
+    callback: (resp) => {
+      if (resp.error) {
+        toast("Błąd autoryzacji Google: " + resp.error);
+        logDiag("Błąd Google Drive OAuth: " + resp.error);
+        return;
+      }
+      googleAccessToken = resp.access_token;
+      setGoogleConnected(true, "Google Drive Aktywny");
+      toast("Połączono z Chmurą Google Drive!");
+      logDiag("Uzyskano token dostępu do Google Drive");
+    }
+  });
+  tokenClient.requestAccessToken();
+};
+
+async function getOrCreateGoogleFolder(folderName) {
+  const q = encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+    headers: { Authorization: `Bearer ${googleAccessToken}` }
+  });
+  const searchData = await searchRes.json();
+  if (searchData.files && searchData.files.length > 0) {
+    return searchData.files[0].id;
+  }
+  const createRes = await fetch("https://www.googleapis.com/drive/v3/files", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${googleAccessToken}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      name: folderName,
+      mimeType: "application/vnd.google-apps.folder"
+    })
+  });
+  const created = await createRes.json();
+  return created.id;
+}
+
+async function uploadBackupToGoogleDrive(silent = false) {
+  if (!googleAccessToken) {
+    if (!silent) toast("Najpierw kliknij 'Połącz z Dyskiem Google'");
+    return;
+  }
+  try {
+    const folderName = $("googleFolderName").value.trim() || googleCfg.folderName || "RENGER_MANAGER_BACKUP";
+    const folderId = await getOrCreateGoogleFolder(folderName);
+    const fileName = `RENGER_RAPORT_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    const payload = JSON.stringify({
+      exported_at: new Date().toISOString(),
+      source: "RENGER_MANAGER",
+      data: cache
+    }, null, 2);
+
+    const metadata = { name: fileName, parents: [folderId] };
+    const form = new FormData();
+    form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+    form.append("file", new Blob([payload], { type: "application/json" }));
+
+    const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${googleAccessToken}` },
+      body: form
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    logDiag(`Wysłano plik ${fileName} na Dysk Google (${folderName})`);
+    if (!silent) toast("Zapisano raporty na Dysku Google!");
+  } catch (err) {
+    logDiag("Błąd wysyłki na Dysk Google: " + err.message);
+    if (!silent) toast("Błąd Dysku Google: " + err.message);
+  }
+}
+
+async function sendToGoogleWebhook(items) {
+  if (!googleCfg.webhookUrl) return;
+  try {
+    await fetch(googleCfg.webhookUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ timestamp: new Date().toISOString(), items })
+    });
+    logDiag(`Przekazano ${items.length} nowych wpisów do Google Apps Script`);
+  } catch (e) {
+    logDiag("Błąd Google Webhook: " + e.message);
+  }
+}
+
+$("syncToGoogleNow").onclick = () => uploadBackupToGoogleDrive(false);
+
+$("saveGoogleCfg").onclick = () => {
+  googleCfg = {
+    clientId: $("googleClientId").value.trim(),
+    folderName: $("googleFolderName").value.trim() || "RENGER_MANAGER_BACKUP",
+    webhookUrl: $("googleWebhookUrl").value.trim(),
+    autoSync: $("optGoogleAutoSync").checked
+  };
+  localStorage.setItem(GOOGLE_CFG_KEY, JSON.stringify(googleCfg));
+  toast("Zapisano konfigurację Chmury Google");
+  logDiag("Zapisano ustawienia Google Cloud / Drive");
+};
+
+/* DETAILS & CRUD */
+function openDetail(tabKey, filteredIdx) {
+  const row = (window._filteredRows || [])[filteredIdx];
+  if (!row) return;
+  $("detailTitle").textContent = `Szczegóły — ${configs[tabKey].title}`;
+  let html = "";
+  const photoUrl = getPhotoUrl(row);
+  if (photoUrl) {
+    html += `<img class="preview-img" src="${esc(photoUrl)}" alt="Załącznik">`;
+  }
+  html += `<div class="kv-list">` + Object.entries(row).map(([k, v]) => {
+    const val = k.includes("_at") ? date(v) : (typeof v === "object" && v !== null ? JSON.stringify(v) : String(v ?? "—"));
+    return `<div class="kv-item"><span class="muted">${esc(k)}</span><code>${esc(val)}</code></div>`;
+  }).join("") + `</div>`;
+  $("detailBody").innerHTML = html;
+  $("detailModal").style.display = "flex";
+}
+
+async function deleteRow(table, id) {
+  if (!confirm("Czy na pewno usunąć ten rekord z serwera?")) return;
+  const { error } = await db.from(table).delete().eq("id", id);
+  if (error) {
+    toast("Błąd usuwania: " + error.message);
+    return;
+  }
+  toast("Rekord usunięty");
+  await loadAll(false);
+}
+
+/* TABS & FILTERS */
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  activeTab = b.dataset.tab;
+  if (activeTab === "advanced") {
+    $("contentPanel").classList.add("hidden");
+    $("advancedPanel").classList.remove("hidden");
+  } else {
+    $("advancedPanel").classList.add("hidden");
+    $("contentPanel").classList.remove("hidden");
+    $("statusFilter").value = "";
+    render();
+  }
+});
+
+$("search").oninput = render;
+$("statusFilter").onchange = render;
+$("refresh").onclick = async () => {
+  secondsLeft = Number(advSettings.pollInterval) || 15;
+  await loadAll(true);
+  toast("Zsynchronizowano z serwerem");
+};
+
+$("exportCsv").onclick = () => {
+  const c = configs[activeTab];
+  const rows = window._filteredRows || [];
+  if (!rows.length) { toast("Brak danych do eksportu"); return; }
+  const keys = c.cols.map(x => x[0]).filter(k => k !== "preview");
+  const headers = c.cols.filter(x => x[0] !== "preview").map(x => x[1]);
+  const csvLines = [headers.join(";"), ...rows.map(r => keys.map(k => `"${String(r[k] ?? "").replace(/"/g, '""')}"`).join(";"))];
+  downloadBlob(new Blob(["﻿" + csvLines.join("
+")], { type: "text/csv;charset=utf-8;" }), `renger_${activeTab}_${new Date().toISOString().slice(0,10)}.csv`);
+  toast("Wyeksportowano CSV");
+};
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* MODALS */
+function closeModals() {
+  document.querySelectorAll(".modal-backdrop").forEach(m => m.style.display = "none");
+}
+
+$("addRecordBtn").onclick = () => {
+  if (activeTab === "vehicles") $("vehicleModal").style.display = "flex";
+  if (activeTab === "incidents") $("incidentModal").style.display = "flex";
+};
+
+$("vehicleForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  let f = e.currentTarget, fd = new FormData(f);
+  let { data: { user } } = await db.auth.getUser();
+  if (!user) { toast("Sesja wygasła"); return; }
+  let id = crypto.randomUUID(), photo = fd.get("photo"), path = null;
+  try {
+    if (photo && photo.size) {
+      path = `${user.id}/${id}/${photo.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      let up = await db.storage.from("renger-photos").upload(path, photo, { upsert: false, contentType: photo.type });
+      if (up.error) throw up.error;
+    }
+    let row = {
+      id, user_id: user.id,
+      registration: fd.get("registration").trim().toUpperCase(),
+      employee: fd.get("employee") || null, make: fd.get("make") || null,
+      model: fd.get("model") || null, color: fd.get("color") || null,
+      location: fd.get("location") || null, status: fd.get("status"),
+      notes: fd.get("notes") || null, photo_path: path, observed_at: new Date().toISOString()
+    };
+    let ins = await db.from("renger_vehicles").insert(row);
+    if (ins.error) throw ins.error;
+    closeModals(); f.reset(); toast("Samochód zapisany");
+    await loadAll(false);
+  } catch (err) { toast("Nie zapisano: " + err.message); }
+});
+
+$("incidentForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  let f = e.currentTarget, fd = new FormData(f);
+  let { data: { user } } = await db.auth.getUser();
+  if (!user) { toast("Sesja wygasła"); return; }
+  try {
+    let row = {
+      id: crypto.randomUUID(), user_id: user.id,
+      employee: fd.get("employee").trim(), category: fd.get("category").trim(),
+      location: fd.get("location") || null, priority: fd.get("priority"),
+      status: fd.get("status"), description: fd.get("description").trim(),
+      occurred_at: new Date().toISOString()
+    };
+    let ins = await db.from("renger_incidents").insert(row);
+    if (ins.error) throw ins.error;
+    closeModals(); f.reset(); toast("Zgłoszenie zapisane");
+    await loadAll(false);
+  } catch (err) { toast("Błąd zapisu: " + err.message); }
+});
+
+/* SETTINGS UI BINDING */
+function applySettingsToUI() {
+  $("optRealtime").checked = !!advSettings.realtime;
+  $("optSound").checked = !!advSettings.sound;
+  $("optAutoPoll").checked = !!advSettings.autoPoll;
+  $("optPollInterval").value = String(advSettings.pollInterval || 15);
+
+  $("googleClientId").value = googleCfg.clientId || "";
+  $("googleFolderName").value = googleCfg.folderName || "RENGER_MANAGER_BACKUP";
+  $("googleWebhookUrl").value = googleCfg.webhookUrl || "";
+  $("optGoogleAutoSync").checked = !!googleCfg.autoSync;
+}
+
+$("saveAdvSettings").onclick = () => {
+  advSettings = {
+    realtime: $("optRealtime").checked,
+    sound: $("optSound").checked,
+    autoPoll: $("optAutoPoll").checked,
+    pollInterval: Number($("optPollInterval").value) || 15,
+    limit: 300
+  };
+  localStorage.setItem(ADV_STORAGE_KEY, JSON.stringify(advSettings));
+  toast(`Zapisano ustawienia (odświeżanie co ${advSettings.pollInterval}s)`);
+  logDiag(`Zmieniono interwał odświeżania na ${advSettings.pollInterval}s`);
+  startAutoSyncTimers();
+};
+
+$("resetAdvSettings").onclick = () => {
+  localStorage.removeItem(ADV_STORAGE_KEY);
+  advSettings = { realtime: true, sound: true, autoPoll: true, pollInterval: 15, limit: 300 };
+  applySettingsToUI();
+  toast("Przywrócono domyślne (15s)");
+  startAutoSyncTimers();
+};
+
+$("exportFullJson").onclick = () => {
+  const dump = { exported_at: new Date().toISOString(), tables: cache };
+  downloadBlob(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }), `renger_backup_${new Date().toISOString().slice(0,10)}.json`);
+  toast("Pobrano pełną kopię JSON");
+};
+
+$("clearLocalCache").onclick = () => {
+  cache = {}; knownIds.clear(); isFirstLoad = true;
+  renderStats(); $("cacheCount").textContent = "0";
+  toast("Wyczyszczono pamięć podręczną");
+};
+
+$("copyTokenBtn").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session?.access_token) { toast("Brak tokena"); return; }
+  await navigator.clipboard.writeText(session.access_token);
+  toast("Skopiowano JWT sesji");
+};
+
+$("runDiag").onclick = async () => {
+  logDiag("Testowanie połączenia z tabelami...");
+  for (const [k, c] of Object.entries(configs)) {
+    const t0 = performance.now();
+    const { count, error } = await db.from(c.table).select("*", { count: "exact", head: true });
+    const ms = Math.round(performance.now() - t0);
+    logDiag(error ? `✖ ${c.table}: ${error.message}` : `✔ ${c.table}: OK (${count ?? 0} wpisów, ${ms} ms)`);
+  }
+};
+
+$("clearDiagLog").onclick = () => { $("diagLog").innerHTML = "Logi wyczyszczone."; };
+
+/* PHONE NUMBER CONFIGURATION (LOCAL VS SUPABASE CHOICE) */
+const PHONE_STORAGE_KEY = "renger_adv_phone_v1";
+
+function renderPhoneUI(cfg) {
+  const num = (cfg?.number || "").trim();
+  const label = (cfg?.label || "").trim();
+  const mode = cfg?.mode || "local";
+
+  $("phoneStorageMode").value = mode;
+  $("advPhoneNumber").value = num;
+  $("advPhoneLabel").value = label;
+
+  if (num) {
+    const cleanTel = num.replace(/[^+0-9]/g, "");
+    const display = label ? `${num} (${label}) [${mode === "supabase" ? "Supabase" : "Lokalnie"}]` : `${num} [${mode === "supabase" ? "Supabase" : "Lokalnie"}]`;
+    $("activePhoneDisplay").textContent = display;
+    $("callPhoneLink").href = `tel:${cleanTel}`;
+    $("smsPhoneLink").href = `sms:${cleanTel}`;
+    $("callPhoneLink").classList.remove("hidden");
+    $("smsPhoneLink").classList.remove("hidden");
+    $("topPhonePill").classList.remove("hidden");
+    $("topPhoneText").textContent = `TEL: ${num}`;
+  } else {
+    $("activePhoneDisplay").textContent = "Brak";
+    $("callPhoneLink").classList.add("hidden");
+    $("smsPhoneLink").classList.add("hidden");
+    $("topPhonePill").classList.add("hidden");
+  }
+}
+
+async function loadPhoneConfig() {
+  let localCfg = JSON.parse(localStorage.getItem(PHONE_STORAGE_KEY) || "null");
+  if (localCfg) renderPhoneUI(localCfg);
+
+  if (!localCfg || localCfg.mode === "supabase") {
+    try {
+      const { data: { user } } = await db.auth.getUser();
+      if (user?.user_metadata?.renger_phone) {
+        const sbCfg = {
+          mode: "supabase",
+          number: user.user_metadata.renger_phone,
+          label: user.user_metadata.renger_phone_label || ""
+        };
+        localStorage.setItem(PHONE_STORAGE_KEY, JSON.stringify(sbCfg));
+        renderPhoneUI(sbCfg);
+      }
+    } catch (e) {}
+  }
+}
+
+$("savePhoneBtn").onclick = async () => {
+  const mode = $("phoneStorageMode").value;
+  const number = $("advPhoneNumber").value.trim();
+  const label = $("advPhoneLabel").value.trim();
+  const cfg = { mode, number, label };
+
+  localStorage.setItem(PHONE_STORAGE_KEY, JSON.stringify(cfg));
+  renderPhoneUI(cfg);
+
+  if (mode === "supabase") {
+    const { error } = await db.auth.updateUser({
+      data: {
+        renger_phone: number,
+        renger_phone_label: label
+      }
+    });
+    if (error) {
+      toast("Zapisano lokalnie, błąd Supabase: " + error.message);
+      logDiag("Błąd zapisu numeru w Supabase: " + error.message);
+      return;
+    }
+    toast("Numer zapisany i zsynchronizowany z Supabase!");
+    logDiag(`Zapisano numer (${number || "brak"}) w Supabase`);
+  } else {
+    toast("Numer zapisany lokalnie (bez Supabase)");
+    logDiag(`Zapisano numer (${number || "brak"}) lokalnie w przeglądarce`);
+  }
+};
+
+/* SIMPLE STANDALONE GOOGLE MAIL (NO SYNC) */
+const SIMPLE_GMAIL_KEY = "renger_simple_gmail_to_v1";
+
+function openSimpleGmailModal() {
+  const savedTo = localStorage.getItem(SIMPLE_GMAIL_KEY) || $("simpleGmailTo")?.value || "";
+  $("modalGmailTo").value = savedTo;
+  if ($("simpleGmailSubject")?.value) $("modalGmailSubject").value = $("simpleGmailSubject").value;
+  if ($("simpleGmailBody")?.value) $("modalGmailBody").value = $("simpleGmailBody").value;
+  $("simpleGoogleModal").style.display = "flex";
+}
+
+function triggerGmailCompose(to, subject, body, useWebGmail = true) {
+  const cleanTo = (to || "").trim();
+  const cleanSub = (subject || "Raport RENGER").trim();
+  const cleanBody = (body || "").trim();
+  if (!cleanTo) {
+    toast("Podaj adres e-mail odbiorcy");
+    return;
+  }
+  localStorage.setItem(SIMPLE_GMAIL_KEY, cleanTo);
+  if ($("simpleGmailTo")) $("simpleGmailTo").value = cleanTo;
+
+  if (useWebGmail) {
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cleanTo)}&su=${encodeURIComponent(cleanSub)}&body=${encodeURIComponent(cleanBody)}`;
+    window.open(gmailUrl, "_blank", "noopener");
+    toast("Otwarto okno wysyłki Gmail (bez synchronizacji)");
+  } else {
+    window.location.href = `mailto:${encodeURIComponent(cleanTo)}?subject=${encodeURIComponent(cleanSub)}&body=${encodeURIComponent(cleanBody)}`;
+  }
+  logDiag(`Prosta wysyłka e-mail (bez synchronizacji) do: ${cleanTo}`);
+}
+
+$("openSimpleGoogleMailBtnLogin").onclick = openSimpleGmailModal;
+$("openSimpleGoogleMailBtnTop").onclick = openSimpleGmailModal;
+
+$("modalSendGmailBtn").onclick = () => {
+  triggerGmailCompose($("modalGmailTo").value, $("modalGmailSubject").value, $("modalGmailBody").value, true);
+  closeModals();
+};
+$("modalSendMailtoBtn").onclick = () => {
+  triggerGmailCompose($("modalGmailTo").value, $("modalGmailSubject").value, $("modalGmailBody").value, false);
+  closeModals();
+};
+
+$("sendViaGmailWebBtn").onclick = () => {
+  triggerGmailCompose($("simpleGmailTo").value, $("simpleGmailSubject").value, $("simpleGmailBody").value, true);
+};
+$("sendViaMailtoBtn").onclick = () => {
+  triggerGmailCompose($("simpleGmailTo").value, $("simpleGmailSubject").value, $("simpleGmailBody").value, false);
+};
+$("saveSimpleGmailBtn").onclick = () => {
+  const val = $("simpleGmailTo").value.trim();
+  localStorage.setItem(SIMPLE_GMAIL_KEY, val);
+  toast("Zapamiętano domyślny adres Gmail");
+};
+
+/* COMPANY SERVER SYNCHRONIZATION (SERWER FIRMOWY) */
+const CORP_SERVER_KEY = "renger_corp_server_cfg_v1";
+let corpCfg = Object.assign({
+  url: "",
+  token: "",
+  autoSync: false
+}, JSON.parse(localStorage.getItem(CORP_SERVER_KEY) || "{}"));
+
+function applyCorpServerUI() {
+  $("corpServerUrl").value = corpCfg.url || "";
+  $("corpServerToken").value = corpCfg.token || "";
+  $("optCorpAutoSync").checked = !!corpCfg.autoSync;
+  if (corpCfg.url) {
+    $("corpPill").classList.remove("hidden");
+    $("corpDot").classList.remove("off");
+    $("corpStatus").textContent = "SERWER FIRMOWY: SKONFIGUROWANO";
+    $("corpServerStatusText").textContent = corpCfg.url;
+  } else {
+    $("corpPill").classList.add("hidden");
+    $("corpServerStatusText").textContent = "Nieaktywny";
+  }
+}
+
+$("saveCorpServerBtn").onclick = () => {
+  corpCfg = {
+    url: $("corpServerUrl").value.trim(),
+    token: $("corpServerToken").value.trim(),
+    autoSync: $("optCorpAutoSync").checked
+  };
+  localStorage.setItem(CORP_SERVER_KEY, JSON.stringify(corpCfg));
+  applyCorpServerUI();
+  toast("Zapisano ustawienia serwera firmowego");
+  logDiag(`Zapisano serwer firmowy: ${corpCfg.url || "brak"}`);
+};
+
+$("testCorpServerBtn").onclick = async () => {
+  const url = $("corpServerUrl").value.trim() || corpCfg.url;
+  const token = $("corpServerToken").value.trim() || corpCfg.token;
+  if (!url) {
+    toast("Wpisz adres URL serwera firmowego");
+    return;
+  }
+  logDiag(`Testowanie połączenia z serwerem firmowym: ${url}...`);
+  try {
+    const t0 = performance.now();
+    const headers = { "Accept": "application/json" };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const res = await fetch(url, { method: "GET", headers });
+    const ms = Math.round(performance.now() - t0);
+    $("corpDot").classList.remove("off");
+    $("corpStatus").textContent = `SERWER FIRMOWY: ONLINE (${ms}ms)`;
+    $("corpServerStatusText").textContent = `Połączono (HTTP ${res.status}, ${ms} ms)`;
+    logDiag(`✔ Serwer firmowy odpowiedział: HTTP ${res.status} (${ms} ms)`);
+    toast(`Serwer firmowy odpowiada (${ms} ms)`);
+  } catch (err) {
+    $("corpDot").classList.add("off");
+    $("corpStatus").textContent = "SERWER FIRMOWY: BŁĄD";
+    $("corpServerStatusText").textContent = `Błąd połączenia: ${err.message}`;
+    logDiag(`✖ Błąd serwera firmowego: ${err.message}`);
+    toast("Nie udało się połączyć z serwerem firmowym");
+  }
+};
+
+async function syncWithCompanyServer(silent = false) {
+  const url = $("corpServerUrl").value.trim() || corpCfg.url;
+  const token = $("corpServerToken").value.trim() || corpCfg.token;
+  if (!url) {
+    if (!silent) toast("Najpierw podaj adres URL serwera firmowego");
+    return;
+  }
+  try {
+    const headers = { "Content-Type": "application/json" };
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+      headers["X-API-Key"] = token;
+    }
+    const payload = {
+      source: "RENGER_MANAGER",
+      synced_at: new Date().toISOString(),
+      stats: {
+        patrols: (cache.patrols || []).length,
+        incidents: (cache.incidents || []).length,
+        vehicles: (cache.vehicles || []).length,
+        photos: (cache.photos || []).length
+      },
+      data: cache
+    };
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    $("corpDot").classList.remove("off");
+    $("corpStatus").textContent = "SERWER FIRMOWY: ZSYNCHRONIZOWANO";
+    $("corpServerStatusText").textContent = `Ostatni sync: ${new Date().toLocaleTimeString("pl-PL")}`;
+    logDiag(`✔ Zsynchronizowano dane z serwerem firmowym (${url})`);
+    if (!silent) toast("Zsynchronizowano z serwerem firmowym!");
+  } catch (err) {
+    logDiag(`✖ Błąd synchronizacji z serwerem firmowym: ${err.message}`);
+    if (!silent) toast("Błąd synchronizacji z serwerem firmowym: " + err.message);
+  }
+}
+
+$("syncCorpServerNowBtn").onclick = () => syncWithCompanyServer(false);
+
+$("simpleGmailTo").value = localStorage.getItem(SIMPLE_GMAIL_KEY) || "";
+applyCorpServerUI();
+loadPhoneConfig();
+sessionCheck();
+</script>
+</body>
+</html>

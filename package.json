@@ -1,0 +1,49 @@
+{
+  "name": "renger-manager",
+  "productName": "RENGER MANAGER",
+  "version": "1.0.0",
+  "description": "RENGER MANAGER — Chmura Google, Live Sync 15s & Serwer Firmowy",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "author": "KonradszewcCTVG",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.konradszewcctvg.rengermanager",
+    "productName": "RENGER MANAGER",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RENGER MANAGER"
+    }
+  }
+}
