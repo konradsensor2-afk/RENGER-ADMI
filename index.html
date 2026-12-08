@@ -216,6 +216,7 @@ tr:hover td{background:#0f212080}
   <button class="tab" data-tab="vehicles">Samochody</button>
   <button class="tab" data-tab="photos">Zdjęcia</button>
   <button class="tab" data-tab="reports">Raporty</button>
+  <button class="tab hidden" data-tab="licenses" id="licenseAdminTab">Firmy i licencje</button>
   <button class="tab adv-tab" data-tab="advanced">⚙ Opcje zaawansowane & Chmura Google</button>
  </nav>
 
@@ -467,6 +468,47 @@ tr:hover td{background:#0f212080}
   </form>
  </div>
 </div>
+
+<!-- PANEL SUPER ADMIN: FIRMY I LICENCJE -->
+<section class="panel hidden" id="licensesPanel">
+ <div class="panelhead">
+  <div>
+   <h2>Firmy i licencje RENGER</h2>
+   <div class="sub">Twórz konto administratora klienta i generuj klucze na 12 miesięcy. Każdy klucz aktywuje jeden telefon.</div>
+  </div>
+ </div>
+ <div class="adv-grid">
+  <div class="adv-card">
+   <h3>Nowy klient</h3>
+   <form id="customerCreateForm">
+    <label>Nazwa firmy *</label>
+    <input id="customerCompanyName" required maxlength="120" placeholder="np. Ochrona ABC">
+    <label>Imię i nazwisko administratora</label>
+    <input id="customerAdminName" maxlength="100" placeholder="np. Jan Kowalski">
+    <label>E-mail administratora *</label>
+    <input id="customerAdminEmail" type="email" required placeholder="admin@firma.pl">
+    <label>Hasło początkowe administratora *</label>
+    <input id="customerAdminPassword" type="password" minlength="10" required autocomplete="new-password" placeholder="Minimum 10 znaków">
+    <label>Liczba telefonów / kluczy</label>
+    <select id="customerLicenseCount">
+     <option value="1">1 telefon</option>
+     <option value="2">2 telefony</option>
+     <option value="3">3 telefony</option>
+     <option value="5">5 telefonów</option>
+     <option value="10">10 telefonów</option>
+    </select>
+    <div class="btn-row">
+     <button class="primary" type="submit" id="createCustomerBtn">Utwórz firmę i licencje</button>
+    </div>
+   </form>
+  </div>
+  <div class="adv-card">
+   <h3>Wygenerowane klucze</h3>
+   <p>Klucze są wyświetlane tylko raz po utworzeniu. Skopiuj je i przekaż klientowi bezpiecznym kanałem.</p>
+   <div id="licenseResult" class="kv-list"><div class="empty">Nie wygenerowano jeszcze licencji.</div></div>
+  </div>
+ </div>
+</section>
 
 <!-- MODAL: SZCZEGÓŁY REKORDU / PODGLĄD ZDJĘCIA -->
 <div id="detailModal" class="modal-backdrop">
@@ -727,6 +769,23 @@ function showApp(user) {
     $("userEmail").textContent = user.email || "Administrator";
   }
   applySettingsToUI();
+  checkPlatformAdminTools().catch(error => logDiag("Nie można sprawdzić uprawnień platformy: " + error.message));
+}
+
+async function checkPlatformAdminTools() {
+  if (!db) return;
+  const { data: authData } = await db.auth.getUser();
+  const user = authData?.user;
+  if (!user) return;
+  const { data, error } = await db.from("profiles").select("role,is_active").eq("id", user.id).maybeSingle();
+  const allowed = !error && data?.role === "super_admin" && data?.is_active === true;
+  $("licenseAdminTab")?.classList.toggle("hidden", !allowed);
+  if (!allowed && activeTab === "licenses") {
+    $("licenseAdminTab")?.classList.add("hidden");
+    $("contentPanel")?.classList.remove("hidden");
+    $("licensesPanel")?.classList.add("hidden");
+    activeTab = "patrols";
+  }
 }
 
 /* LOGIN & REGISTER HANDLERS */
@@ -925,6 +984,58 @@ $("googleOAuthLogin").onclick = async () => {
   }
 };
 
+$("customerCreateForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const button = $("createCustomerBtn");
+  const result = $("licenseResult");
+  const payload = {
+    company_name: $("customerCompanyName").value.trim(),
+    admin_name: $("customerAdminName").value.trim(),
+    admin_email: $("customerAdminEmail").value.trim().toLowerCase(),
+    admin_password: $("customerAdminPassword").value,
+    license_count: Number($("customerLicenseCount").value || 1)
+  };
+  if (!payload.company_name || !payload.admin_email || payload.admin_password.length < 10) {
+    toast("Uzupełnij nazwę firmy, e-mail i hasło administratora (minimum 10 znaków).");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Tworzenie…";
+  result.innerHTML = '<div class="empty">Tworzenie firmy i licencji…</div>';
+  try {
+    const { data, error } = await db.functions.invoke("renger-provision-customer", { body: payload });
+    if (error) throw new Error(error.message || "Nie udało się utworzyć firmy.");
+    if (!data?.ok) throw new Error(data?.error || "Serwer nie potwierdził utworzenia firmy.");
+    result.innerHTML =
+      '<div class="kv-item"><span>Firma</span><code>' + esc(data.tenant.name) + '</code></div>' +
+      '<div class="kv-item"><span>Administrator</span><code>' + esc(data.administrator.email) + '</code></div>' +
+      '<div class="kv-item"><span>Licencji</span><code>' + String(data.licenses.length) + '</code></div>' +
+      data.licenses.map((license, i) =>
+        '<div class="kv-item" style="align-items:center;flex-wrap:wrap"><span>CD-KEY ' + (i + 1) + '</span><code style="flex:1">' + esc(license.key) + '</code><button type="button" class="ghost sm" data-copy-license="' + esc(license.key) + '">Kopiuj</button><small style="width:100%;color:var(--muted)">Ważny do: ' + date(license.expires_at) + '</small></div>'
+      ).join("") +
+      '<p class="sub">Zapisz klucze teraz — później nie będzie można odczytać ich ponownie.</p>';
+    result.querySelectorAll("[data-copy-license]").forEach(copyButton => {
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(copyButton.getAttribute("data-copy-license"));
+          toast("Skopiowano CD-KEY.");
+        } catch (_) {
+          toast("Nie udało się skopiować klucza. Zaznacz go i skopiuj ręcznie.");
+        }
+      });
+    });
+    $("customerAdminPassword").value = "";
+    toast("Utworzono firmę i licencje RENGER.");
+    logDiag("Utworzono nowego klienta RENGER: " + data.tenant.name);
+  } catch (error) {
+    result.innerHTML = '<div class="tag crit">' + esc(error.message || "Błąd tworzenia firmy.") + '</div>';
+    toast("Błąd: " + (error.message || "Nieznany błąd"));
+  } finally {
+    button.disabled = false;
+    button.textContent = "Utwórz firmę i licencje";
+  }
+});
+
 $("logout").onclick = async () => {
   if (channel) await db.removeChannel(channel);
   if (pollTimer) clearInterval(pollTimer);
@@ -989,7 +1100,7 @@ async function loadAll(notifyNew = true) {
   $("cacheCount").textContent = totalCached;
   $("lastSyncTime").textContent = new Date().toLocaleTimeString("pl-PL");
   renderStats();
-  if (activeTab !== "advanced") render();
+  if (activeTab !== "advanced" && activeTab !== "licenses") render();
 
   if (newlyArrived.length > 0) {
     playBeep();
@@ -1298,8 +1409,14 @@ document.querySelectorAll("button.tab[data-tab]").forEach(b => b.onclick = () =>
   activeTab = b.dataset.tab;
   if (activeTab === "advanced") {
     $("contentPanel").classList.add("hidden");
+    $("licensesPanel").classList.add("hidden");
     $("advancedPanel").classList.remove("hidden");
+  } else if (activeTab === "licenses") {
+    $("contentPanel").classList.add("hidden");
+    $("advancedPanel").classList.add("hidden");
+    $("licensesPanel").classList.remove("hidden");
   } else {
+    $("licensesPanel").classList.add("hidden");
     $("advancedPanel").classList.add("hidden");
     $("contentPanel").classList.remove("hidden");
     $("statusFilter").value = "";
