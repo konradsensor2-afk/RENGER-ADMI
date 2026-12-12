@@ -932,7 +932,8 @@ async function checkPlatformAdminTools() {
   if (roleSelect) {
     const canCreateManager = rengerPlatformAdmin || rengerUserMemberships.some(m => m.role === "tenant_admin");
     roleSelect.innerHTML = canCreateManager
-      ? '<option value="staff">Pracownik</option><option value="manager">Kierownik</option>'
+      ? '<option value="staff">Pracownik</option><option value="manager">Kierownik</option>' +
+        (rengerPlatformAdmin ? '<option value="tenant_admin">Administrator firmy</option>' : '')
       : '<option value="staff">Pracownik</option>';
   }
 
@@ -1282,9 +1283,9 @@ async function loadTenantUsers() {
     const canManage = rengerPlatformAdmin || rengerUserMemberships.some(m => ["tenant_admin","manager"].includes(m.role));
     const canMakeManager = rengerPlatformAdmin || rengerUserMemberships.some(m => m.role === "tenant_admin");
     const roleNames = { staff: "Pracownik", manager: "Kierownik", tenant_admin: "Administrator firmy" };
-    const roleBadge = u => u.super_admin
-      ? '<span class="tag" style="background:rgba(255,196,0,.15);color:#ffc400">👑 Super Admin</span>'
-      : '<span class="tag">' + esc(roleNames[u.role] || u.role || "Pracownik") + '</span>';
+    const roleBadge = u => (u.super_admin
+      ? '<span class="tag" style="background:rgba(255,196,0,.15);color:#ffc400">👑 Super Admin</span><br>'
+      : '') + '<span class="tag">' + esc(roleNames[u.role] || u.role || "Pracownik") + '</span>';
     const licenseCell = u => {
       const l = u.license;
       if (!l) return '<span class="sub">Brak licencji</span>';
@@ -1296,7 +1297,8 @@ async function loadTenantUsers() {
       users.map(u => {
         const profile = u.profile ?? {};
         const role = u.role || "staff";
-        const locked = role === "tenant_admin" || u.super_admin;
+        const isSelf = u.is_self || u.user_id === accountId;
+        const locked = isSelf || (!rengerPlatformAdmin && (role === "tenant_admin" || u.super_admin));
         const label = profile.display_name || profile.email || u.user_id;
         const email = profile.email || "";
         const id = esc(u.user_id);
@@ -1304,7 +1306,13 @@ async function loadTenantUsers() {
         if (canManage && !locked) {
           controls +=
             '<button class="ghost sm' + (role === "staff" ? ' active' : '') + '" data-user-role="staff" data-user-id="' + id + '">Pracownik</button>' +
-            (canMakeManager ? '<button class="ghost sm' + (role === "manager" ? ' active' : '') + '" data-user-role="manager" data-user-id="' + id + '">Kierownik</button>' : '');
+            (canMakeManager ? '<button class="ghost sm' + (role === "manager" ? ' active' : '') + '" data-user-role="manager" data-user-id="' + id + '">Kierownik</button>' : '') +
+            (rengerPlatformAdmin ? '<button class="ghost sm' + (role === "tenant_admin" ? ' active' : '') + '" data-user-role="tenant_admin" data-user-id="' + id + '">Admin firmy</button>' : '');
+        }
+        if (rengerPlatformAdmin && !isSelf) {
+          controls += u.super_admin
+            ? '<button class="ghost sm" data-super-admin="off" data-user-id="' + id + '">Odbierz Super Admin</button>'
+            : '<button class="ghost sm" style="color:#ffc400;border-color:#ffc400" data-super-admin="on" data-user-id="' + id + '">👑 Nadaj Super Admin</button>';
         }
         if (rengerPlatformAdmin) {
           controls += '<button class="primary sm" data-license-issue="' + id + '">' + (u.license ? 'Nowa licencja' : 'Nadaj licencję') + '</button>';
@@ -1316,6 +1324,15 @@ async function loadTenantUsers() {
       }).join("") + '</tbody></table><div id="issuedLicenseBox"></div>';
     box.querySelectorAll("[data-user-role]").forEach(button => button.addEventListener("click", async () => {
       await updateTenantUser({ action: "set_role", user_id: button.dataset.userId, role: button.dataset.userRole });
+    }));
+    box.querySelectorAll("[data-super-admin]").forEach(button => button.addEventListener("click", async () => {
+      const on = button.dataset.superAdmin === "on";
+      const u = users.find(x => x.user_id === button.dataset.userId);
+      const who = u?.profile?.email || "tego użytkownika";
+      const msg = on
+        ? "Nadać rolę SUPER ADMIN dla " + who + "?\nTo konto dostanie pełny dostęp do wszystkich firm, licencji i ról."
+        : "Odebrać rolę Super Admin dla " + who + "?";
+      if (confirm(msg)) await updateTenantUser({ action: "set_super_admin", user_id: button.dataset.userId, enabled: on });
     }));
     box.querySelectorAll("[data-user-remove]").forEach(button => button.addEventListener("click", async () => {
       if (confirm("Usunąć dostęp tego użytkownika do firmy? Konto logowania pozostanie aktywne.")) {
