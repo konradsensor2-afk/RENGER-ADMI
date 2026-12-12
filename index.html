@@ -148,7 +148,7 @@ tr:hover td{background:#0f212080}
  <!-- FORMULARZ REJESTRACJI (ZAŁÓŻ KONTO DO RENGER) -->
  <div id="registerBox" class="hidden">
   <h1 style="margin-top:17px">Załóż konto do RENGER</h1>
-  <p class="sub">Utwórz nowe konto administratora lub dyżurnego w systemie RENGER.</p>
+  <p class="sub">Rejestracja nie nadaje dostępu do firmy. Konto musi zostać przypisane przez administratora RENGER.</p>
   <form id="registerForm">
    <label>Imię i nazwisko / Nazwa operatora *</label>
    <input id="regName" type="text" required placeholder="np. Jan Kowalski / Dyżurny">
@@ -200,6 +200,7 @@ tr:hover td{background:#0f212080}
    <span class="pill hidden" id="topPhonePill"><i class="dot"></i><span id="topPhoneText">TEL: —</span></span>
    <span class="pill"><i class="dot" id="pollDot"></i><span id="pollCountdown">SYNC ZA: 15s</span></span>
    <span class="pill"><i class="dot"></i><span id="userEmail">—</span></span>
+   <span class="pill"><i class="dot"></i><span id="activeCompanyLabel">—</span></span>
   </div>
  </div>
 
@@ -607,6 +608,15 @@ if (!db) {
   if (msg) msg.textContent = "Nie można załadować modułu logowania. Sprawdź połączenie z internetem i uruchom program ponownie.";
 }
 
+let accountId = null;
+let activeTenantId = null;
+const accountKey = key => accountId ? `${key}:${accountId}:${activeTenantId || "platform"}` : null;
+const accountStorage = {
+  getItem(key) { const k = accountKey(key); return k ? localStorage.getItem(k) : null; },
+  setItem(key, value) { const k = accountKey(key); if (k) localStorage.setItem(k, value); },
+  removeItem(key) { const k = accountKey(key); if (k) localStorage.removeItem(k); }
+};
+function readAccountConfig(key, defaults) { try { return Object.assign({}, defaults, JSON.parse(accountStorage.getItem(key) || "{}")); } catch (_) { return {...defaults}; } }
 let activeTab = "patrols";
 let cache = {};
 let knownIds = new Set();
@@ -626,14 +636,14 @@ let advSettings = Object.assign({
   autoPoll: true,
   pollInterval: 15,
   limit: 300
-}, JSON.parse(localStorage.getItem(ADV_STORAGE_KEY) || "{}"));
+}, JSON.parse(accountStorage.getItem(ADV_STORAGE_KEY) || "{}"));
 
 let googleCfg = Object.assign({
   clientId: "",
   folderName: "RENGER_MANAGER_BACKUP",
   webhookUrl: "",
   autoSync: false
-}, JSON.parse(localStorage.getItem(GOOGLE_CFG_KEY) || "{}"));
+}, JSON.parse(accountStorage.getItem(GOOGLE_CFG_KEY) || "{}"));
 
 const configs = {
   patrols: {
@@ -758,7 +768,7 @@ async function sessionCheck() {
     if (error) throw error;
     if (passwordRecoveryMode) { showPasswordReset(); return; }
     if (session) {
-      showApp(session.user);
+      await showApp(session.user);
       await loadAll(false);
       startAutoSyncTimers();
     } else showLogin();
@@ -798,7 +808,28 @@ function showLogin() {
   $("connDot").classList.add("off");
 }
 
-function showApp(user) {
+async function showApp(user) {
+  const {data: verified, error: authError} = await db.auth.getUser();
+  if (authError || !verified?.user || verified.user.id !== user?.id) throw new Error("Nie udało się potwierdzić sesji.");
+  await checkPlatformAdminTools();
+  const {data: companies, error: companyError} = await db.from("renger_tenants").select("id,name,status").eq("status","active");
+  if (companyError) throw companyError;
+  const allowed = (companies || []).filter(t => rengerUserMemberships.some(m => m.tenant_id === t.id && ["tenant_admin","manager"].includes(m.role)));
+  if (!rengerPlatformAdmin && allowed.length !== 1) {
+    await db.auth.signOut({scope:"local"});
+    throw new Error(allowed.length ? "Konto ma kilka firm. Skontaktuj się z administratorem w celu przypisania jednej firmy do panelu." : "Brak aktywnego konta firmowego z uprawnieniami Managera. Skontaktuj się z administratorem.");
+  }
+  accountId = user.id;
+  activeTenantId = allowed.length === 1 ? allowed[0].id : null;
+  $("activeCompanyLabel").textContent = rengerPlatformAdmin ? "Super Administrator • " + (allowed[0]?.name || "Platforma") : allowed[0].name;
+  cache = {}; knownIds.clear(); photoUrlCache.clear(); photoUrlPending.clear(); window._filteredRows = []; isFirstLoad = true;
+  googleAccessToken = null; setGoogleConnected(false);
+  advSettings = readAccountConfig(ADV_STORAGE_KEY,{realtime:true,sound:true,autoPoll:true,pollInterval:15,limit:300});
+  googleCfg = readAccountConfig(GOOGLE_CFG_KEY,{clientId:"",folderName:"RENGER_MANAGER_BACKUP",webhookUrl:"",autoSync:false});
+  corpCfg = readAccountConfig(CORP_SERVER_KEY,{url:"",token:"",autoSync:false});
+  $("simpleGmailTo").value = accountStorage.getItem(SIMPLE_GMAIL_KEY) || "";
+  applyCorpServerUI();
+  await loadPhoneConfig();
   $("loginView").classList.add("hidden");
   $("appView").classList.remove("hidden");
   $("logout").classList.remove("hidden");
@@ -808,7 +839,7 @@ function showApp(user) {
     $("userEmail").textContent = user.email || "Administrator";
   }
   applySettingsToUI();
-  checkPlatformAdminTools().catch(error => logDiag("Nie można sprawdzić uprawnień platformy: " + error.message));
+
 }
 
 let rengerPlatformAdmin = false;
@@ -818,14 +849,16 @@ async function checkPlatformAdminTools() {
   if (!db) return;
   const { data: authData } = await db.auth.getUser();
   const user = authData?.user;
-  if (!user) return;
+  if (!user) throw new Error("Sesja wygasła.");
   const { data: profile, error: profileError } = await db.from("profiles")
     .select("role,is_active").eq("id", user.id).maybeSingle();
-  rengerPlatformAdmin = !profileError && profile?.role === "super_admin" && profile?.is_active === true;
+  if (profileError) throw profileError;
+  rengerPlatformAdmin = profile?.role === "super_admin" && profile?.is_active === true;
 
   const { data: memberships, error: membershipError } = await db.from("renger_tenant_members")
     .select("tenant_id,role").eq("user_id", user.id);
-  rengerUserMemberships = membershipError ? [] : (memberships ?? []);
+  if (membershipError) throw membershipError;
+  rengerUserMemberships = memberships ?? [];
 
   const canManageUsers = rengerPlatformAdmin || rengerUserMemberships.some(m => ["tenant_admin","manager"].includes(m.role));
   $("licenseAdminTab")?.classList.toggle("hidden", !rengerPlatformAdmin);
@@ -949,7 +982,7 @@ $("loginForm").addEventListener("submit", async e => {
     });
     if (error) throw error;
     if (!data.user) throw new Error("Nie otrzymano danych użytkownika.");
-    showApp(data.user);
+    await showApp(data.user);
     await loadAll(false);
     startAutoSyncTimers();
   } catch (error) {
@@ -1007,7 +1040,7 @@ $("registerForm").addEventListener("submit", async e => {
     if (data.session) {
       msg.style.color = "var(--green)";
       msg.textContent = "Konto zostało utworzone i zalogowano Cię. Otwieram panel RENGER…";
-      showApp(data.user);
+      await showApp(data.user);
       await loadAll(false);
       startAutoSyncTimers();
       toast("Konto RENGER utworzone.");
@@ -1044,7 +1077,7 @@ $("googleOAuthLogin").onclick = async () => {
     });
     if (error) throw error;
     if (!data?.url) throw new Error("Supabase nie zwrócił adresu logowania Google.");
-    window.open(data.url, "_blank");
+    if (location.protocol === "https:") location.assign(data.url); else window.open(data.url, "_blank");
   } catch (error) {
     msg.style.color = "var(--red)";
     msg.textContent = "Błąd Google OAuth: " + error.message;
@@ -1209,8 +1242,9 @@ $("logout").onclick = async () => {
   if (channel) await db.removeChannel(channel);
   if (pollTimer) clearInterval(pollTimer);
   if (countdownTimer) clearInterval(countdownTimer);
-  await db.auth.signOut();
-  showLogin();
+  const {error} = await db.auth.signOut({scope:"local"});
+  if (error) { toast("Wylogowanie nie powiodło się: " + error.message); return; }
+  window.location.reload();
 };
 
 if (db) db.auth.onAuthStateChange((event, session) => {
@@ -1225,15 +1259,18 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   }
   if (!session && event === "SIGNED_OUT") {
     passwordRecoveryMode = false;
+    if (accountId) { $("appView").classList.add("hidden"); window.location.reload(); return; }
     showLogin();
   }
+  if (session?.user && accountId && session.user.id !== accountId) { $("appView").classList.add("hidden"); window.location.reload(); }
 });
 
 /* DATA FETCH & NEW ITEM DETECTION */
 async function fetchTable(cfg) {
-  let { data, error } = await db
-    .from(cfg.table)
-    .select("*")
+  if (!accountId) throw new Error("Brak aktywnego konta");
+  let query = db.from(cfg.table).select("*");
+  if (activeTenantId) query = query.eq("tenant_id",activeTenantId);
+  let { data, error } = await query
     .order(cfg.orderCol || "created_at", { ascending: false })
     .limit(Number(advSettings.limit) || 300);
   if (error) throw error;
@@ -1260,7 +1297,7 @@ async function loadAll(notifyNew = true) {
         }
       });
     } catch (e) {
-      cache[k] = cache[k] || [];
+      cache[k] = [];
       logDiag(`Błąd odczytu ${c.table}: ${e.message}`);
     }
   }
@@ -1535,7 +1572,7 @@ $("saveGoogleCfg").onclick = () => {
     webhookUrl: $("googleWebhookUrl").value.trim(),
     autoSync: $("optGoogleAutoSync").checked
   };
-  localStorage.setItem(GOOGLE_CFG_KEY, JSON.stringify(googleCfg));
+  accountStorage.setItem(GOOGLE_CFG_KEY, JSON.stringify(googleCfg));
   toast("Zapisano konfigurację Chmury Google");
   logDiag("Zapisano ustawienia Google Cloud / Drive");
 };
@@ -1647,12 +1684,13 @@ $("vehicleForm").addEventListener("submit", async e => {
   let id = crypto.randomUUID(), photo = fd.get("photo"), path = null;
   try {
     if (photo && photo.size) {
-      path = `${user.id}/${id}/${photo.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      if (!activeTenantId) throw new Error("Brak przypisanej firmy.");
+      path = `${activeTenantId}/${user.id}/${id}/${photo.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
       let up = await db.storage.from("renger-photos").upload(path, photo, { upsert: false, contentType: photo.type });
       if (up.error) throw up.error;
     }
     let row = {
-      id, user_id: user.id,
+      id, user_id: user.id, ...(activeTenantId ? {tenant_id: activeTenantId} : {}),
       registration: fd.get("registration").trim().toUpperCase(),
       employee: fd.get("employee") || null, make: fd.get("make") || null,
       model: fd.get("model") || null, color: fd.get("color") || null,
@@ -1673,7 +1711,7 @@ $("incidentForm").addEventListener("submit", async e => {
   if (!user) { toast("Sesja wygasła"); return; }
   try {
     let row = {
-      id: crypto.randomUUID(), user_id: user.id,
+      id: crypto.randomUUID(), user_id: user.id, ...(activeTenantId ? {tenant_id: activeTenantId} : {}),
       employee: fd.get("employee").trim(), category: fd.get("category").trim(),
       location: fd.get("location") || null, priority: fd.get("priority"),
       status: fd.get("status"), description: fd.get("description").trim(),
@@ -1707,14 +1745,14 @@ $("saveAdvSettings").onclick = () => {
     pollInterval: Number($("optPollInterval").value) || 15,
     limit: 300
   };
-  localStorage.setItem(ADV_STORAGE_KEY, JSON.stringify(advSettings));
+  accountStorage.setItem(ADV_STORAGE_KEY, JSON.stringify(advSettings));
   toast(`Zapisano ustawienia (odświeżanie co ${advSettings.pollInterval}s)`);
   logDiag(`Zmieniono interwał odświeżania na ${advSettings.pollInterval}s`);
   startAutoSyncTimers();
 };
 
 $("resetAdvSettings").onclick = () => {
-  localStorage.removeItem(ADV_STORAGE_KEY);
+  accountStorage.removeItem(ADV_STORAGE_KEY);
   advSettings = { realtime: true, sound: true, autoPoll: true, pollInterval: 15, limit: 300 };
   applySettingsToUI();
   toast("Przywrócono domyślne (15s)");
@@ -1783,7 +1821,7 @@ function renderPhoneUI(cfg) {
 }
 
 async function loadPhoneConfig() {
-  let localCfg = JSON.parse(localStorage.getItem(PHONE_STORAGE_KEY) || "null");
+  let localCfg = JSON.parse(accountStorage.getItem(PHONE_STORAGE_KEY) || "null");
   if (localCfg) renderPhoneUI(localCfg);
 
   if (!localCfg || localCfg.mode === "supabase") {
@@ -1795,7 +1833,7 @@ async function loadPhoneConfig() {
           number: user.user_metadata.renger_phone,
           label: user.user_metadata.renger_phone_label || ""
         };
-        localStorage.setItem(PHONE_STORAGE_KEY, JSON.stringify(sbCfg));
+        accountStorage.setItem(PHONE_STORAGE_KEY, JSON.stringify(sbCfg));
         renderPhoneUI(sbCfg);
       }
     } catch (e) {}
@@ -1808,7 +1846,7 @@ $("savePhoneBtn").onclick = async () => {
   const label = $("advPhoneLabel").value.trim();
   const cfg = { mode, number, label };
 
-  localStorage.setItem(PHONE_STORAGE_KEY, JSON.stringify(cfg));
+  accountStorage.setItem(PHONE_STORAGE_KEY, JSON.stringify(cfg));
   renderPhoneUI(cfg);
 
   if (mode === "supabase") {
@@ -1835,7 +1873,7 @@ $("savePhoneBtn").onclick = async () => {
 const SIMPLE_GMAIL_KEY = "renger_simple_gmail_to_v1";
 
 function openSimpleGmailModal() {
-  const savedTo = localStorage.getItem(SIMPLE_GMAIL_KEY) || $("simpleGmailTo")?.value || "";
+  const savedTo = accountStorage.getItem(SIMPLE_GMAIL_KEY) || $("simpleGmailTo")?.value || "";
   $("modalGmailTo").value = savedTo;
   if ($("simpleGmailSubject")?.value) $("modalGmailSubject").value = $("simpleGmailSubject").value;
   if ($("simpleGmailBody")?.value) $("modalGmailBody").value = $("simpleGmailBody").value;
@@ -1850,7 +1888,7 @@ function triggerGmailCompose(to, subject, body, useWebGmail = true) {
     toast("Podaj adres e-mail odbiorcy");
     return;
   }
-  localStorage.setItem(SIMPLE_GMAIL_KEY, cleanTo);
+  accountStorage.setItem(SIMPLE_GMAIL_KEY, cleanTo);
   if ($("simpleGmailTo")) $("simpleGmailTo").value = cleanTo;
 
   if (useWebGmail) {
@@ -1883,7 +1921,7 @@ $("sendViaMailtoBtn").onclick = () => {
 };
 $("saveSimpleGmailBtn").onclick = () => {
   const val = $("simpleGmailTo").value.trim();
-  localStorage.setItem(SIMPLE_GMAIL_KEY, val);
+  accountStorage.setItem(SIMPLE_GMAIL_KEY, val);
   toast("Zapamiętano domyślny adres Gmail");
 };
 
@@ -1893,7 +1931,7 @@ let corpCfg = Object.assign({
   url: "",
   token: "",
   autoSync: false
-}, JSON.parse(localStorage.getItem(CORP_SERVER_KEY) || "{}"));
+}, JSON.parse(accountStorage.getItem(CORP_SERVER_KEY) || "{}"));
 
 function applyCorpServerUI() {
   $("corpServerUrl").value = corpCfg.url || "";
@@ -1916,7 +1954,7 @@ $("saveCorpServerBtn").onclick = () => {
     token: $("corpServerToken").value.trim(),
     autoSync: $("optCorpAutoSync").checked
   };
-  localStorage.setItem(CORP_SERVER_KEY, JSON.stringify(corpCfg));
+  accountStorage.setItem(CORP_SERVER_KEY, JSON.stringify(corpCfg));
   applyCorpServerUI();
   toast("Zapisano ustawienia serwera firmowego");
   logDiag(`Zapisano serwer firmowy: ${corpCfg.url || "brak"}`);
@@ -1993,150 +2031,15 @@ async function syncWithCompanyServer(silent = false) {
 
 $("syncCorpServerNowBtn").onclick = () => syncWithCompanyServer(false);
 
-$("simpleGmailTo").value = localStorage.getItem(SIMPLE_GMAIL_KEY) || "";
+$("simpleGmailTo").value = accountStorage.getItem(SIMPLE_GMAIL_KEY) || "";
 applyCorpServerUI();
 loadPhoneConfig();
 sessionCheck();
 window.__RENGER_MAIN_READY = true;
 </script>
 
-<!-- RENGER RESCUE AUTH BOOTSTRAP: keeps core auth controls usable if an earlier script fails -->
-<script>
-(function () {
-  "use strict";
-  // The main application sets this flag only after its full script has initialized.
-  if (window.__RENGER_MAIN_READY) return;
-  const byId = id => document.getElementById(id);
-  const showMessage = (message, isError) => {
-    const node = byId("loginMsg");
-    if (node) { node.textContent = message; node.style.color = isError ? "#ff6b6b" : "#00e68a"; }
-  };
-  const setMode = mode => {
-    const login = byId("loginBox"), register = byId("registerBox");
-    if (!login || !register) return;
-    login.classList.toggle("hidden", mode !== "login");
-    register.classList.toggle("hidden", mode !== "register");
-    byId("switchToLoginTab")?.classList.toggle("active", mode === "login");
-    byId("switchToRegisterTab")?.classList.toggle("active", mode === "register");
-    showMessage("", false);
-  };
-  let clientPromise;
-  const getClient = () => {
-    if (window.supabase?.createClient) return Promise.resolve(window.supabase.createClient(
-      "https://asuczudczefjjrubjxzh.supabase.co",
-      "sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85",
-      { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
-    ));
-    if (!clientPromise) clientPromise = new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[data-renger-supabase]');
-      const script = existing || document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-      script.dataset.rengerSupabase = "1";
-      script.onload = () => window.supabase?.createClient
-        ? resolve(window.supabase.createClient("https://asuczudczefjjrubjxzh.supabase.co","sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}))
-        : reject(new Error("Biblioteka Supabase nie udostępniła createClient."));
-      script.onerror = () => reject(new Error("Nie udało się pobrać biblioteki Supabase. Sprawdź internet."));
-      if (!existing) document.head.appendChild(script);
-    });
-    return clientPromise;
-  };
-  document.addEventListener("click", async event => {
-    const target = event.target.closest("button,a");
-    if (!target) return;
-    const id = target.id;
-    if (id === "switchToLoginTab" || id === "goToLoginLink") {
-      event.preventDefault(); setMode("login"); return;
-    }
-    if (id === "switchToRegisterTab" || id === "goToRegisterLink") {
-      event.preventDefault(); setMode("register"); return;
-    }
-    if (id === "googleOAuthLogin") {
-      event.preventDefault();
-      target.disabled = true;
-      try {
-        showMessage("Łączenie z Supabase i przekierowanie do Google…", false);
-        const db = await getClient();
-        const {data,error} = await db.auth.signInWithOAuth({provider:"google",options:{skipBrowserRedirect:true}});
-        if (error) throw error;
-        if (!data?.url) throw new Error("Supabase nie zwrócił adresu logowania Google.");
-        window.open(data.url, "_blank");
-      } catch (error) { showMessage("Logowanie Google nie powiodło się: " + (error.message || error), true); }
-      finally { target.disabled = false; }
-      return;
-    }
-    if (id === "openSimpleGoogleMailBtnLogin" || id === "openSimpleGoogleMailBtnTop" || id === "modalSendGmailBtn" || id === "sendViaGmailWebBtn") {
-      event.preventDefault();
-      let to = byId("modalGmailTo")?.value || byId("simpleGmailTo")?.value || "";
-      let subject = byId("modalGmailSubject")?.value || byId("simpleGmailSubject")?.value || "Wiadomość RENGER";
-      let body = byId("modalGmailBody")?.value || byId("simpleGmailBody")?.value || "";
-      if (id === "openSimpleGoogleMailBtnLogin" || id === "openSimpleGoogleMailBtnTop") {
-        to = window.prompt("Adres e-mail odbiorcy:", to || "") || "";
-        if (!to) return;
-        subject = window.prompt("Temat wiadomości:", subject) || subject;
-        body = window.prompt("Treść wiadomości:", body) || body;
-      }
-      if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { showMessage("Wpisz poprawny adres odbiorcy e-mail.", true); return; }
-      const url = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to) + "&su=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
-      const opened = window.open(url, "_blank");
-      if (!opened) { window.location.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body); }
-      showMessage("Otwieram przygotowaną wiadomość w Gmail. Naciśnij Wyślij w Gmailu.", false);
-      return;
-    }
-  }, true);
-  document.addEventListener("submit", async event => {
-    const form = event.target;
-    if (form.id !== "registerForm" && form.id !== "loginForm") return;
-    event.preventDefault();
-    const button = form.querySelector('button[type="submit"]');
-    if (button) button.disabled = true;
-    try {
-      const db = await getClient();
-      if (form.id === "registerForm") {
-        const name = byId("regName").value.trim();
-        const company = byId("regCompany").value.trim();
-        const email = byId("regEmail").value.trim().toLowerCase();
-        const password = byId("regPassword").value;
-        const confirm = byId("regPasswordConfirm").value;
-        if (!name) throw new Error("Wpisz imię i nazwisko lub nazwę operatora.");
-        if (!email || !byId("regEmail").checkValidity()) throw new Error("Wpisz poprawny adres e-mail.");
-        if (password.length < 8) throw new Error("Hasło musi mieć co najmniej 8 znaków.");
-        if (password !== confirm) throw new Error("Hasła nie są identyczne.");
-        showMessage("Tworzenie konta w Supabase…", false);
-        const {data,error} = await db.auth.signUp({email,password,options:{data:{full_name:name,company}}});
-        if (error) throw error;
-        if (!data.user) throw new Error("Supabase nie zwrócił danych utworzonego konta.");
-        byId("email").value = email;
-        byId("regPassword").value = "";
-        byId("regPasswordConfirm").value = "";
-        setMode("login");
-        showMessage(data.session ? "Konto utworzone. Możesz korzystać z RENGER." : "Konto utworzone. Potwierdź adres e-mail z wiadomości, a następnie się zaloguj.", false);
-      } else {
-        const email = byId("email").value.trim().toLowerCase();
-        const password = byId("password").value;
-        if (!email || !password) throw new Error("Wpisz e-mail i hasło.");
-        showMessage("Logowanie…", false);
-        const {data,error} = await db.auth.signInWithPassword({email,password});
-        if (error) throw error;
-        if (!data.user) throw new Error("Nie otrzymano danych użytkownika.");
-        showMessage("Zalogowano: " + (data.user.email || email) + ". Jeśli panel nie otworzył się automatycznie, odśwież aplikację.", false);
-        if (byId("loginView")) byId("loginView").classList.add("hidden");
-        if (byId("appView")) byId("appView").classList.remove("hidden");
-        if (byId("logout")) byId("logout").classList.remove("hidden");
-        if (byId("conn")) byId("conn").textContent = "POŁĄCZONO";
-        if (byId("userEmail")) byId("userEmail").textContent = data.user.email || email;
-      }
-    } catch (error) {
-      showMessage((form.id === "registerForm" ? "Błąd rejestracji: " : "Błąd logowania: ") + (error.message || error), true);
-    } finally { if (button) button.disabled = false; }
-  }, true);
-  window.addEventListener("error", event => {
-    if (!window.__RENGER_MAIN_READY) showMessage("Błąd uruchamiania modułu: " + (event.message || "sprawdź połączenie i ponownie uruchom program"), true);
-  });
-  window.addEventListener("unhandledrejection", event => {
-    if (!window.__RENGER_MAIN_READY) showMessage("Błąd modułu: " + (event.reason?.message || event.reason || "nieznany błąd"), true);
-  });
-})();
-</script>
+<script>if (!window.__RENGER_MAIN_READY) { const m=document.getElementById("loginMsg"); if(m)m.textContent="Moduł logowania nie uruchomił się. Odśwież stronę; dostęp do danych jest zablokowany."; }</script>
+
 
 </body>
 </html>
