@@ -148,7 +148,7 @@ tr:hover td{background:#0f212080}
  <!-- FORMULARZ REJESTRACJI (ZAŁÓŻ KONTO DO RENGER) -->
  <div id="registerBox" class="hidden">
   <h1 style="margin-top:17px">Załóż konto do RENGER</h1>
-  <p class="sub">Rejestracja nie nadaje dostępu do firmy. Konto musi zostać przypisane przez administratora RENGER.</p>
+  <p class="sub">Po zakupie załóż konto na adres e-mail podany przy zamówieniu. Po potwierdzeniu adresu otrzymasz dostęp do panelu swojej firmy.</p>
   <form id="registerForm">
    <label>Imię i nazwisko / Nazwa operatora *</label>
    <input id="regName" type="text" required placeholder="np. Jan Kowalski / Dyżurny">
@@ -476,7 +476,7 @@ tr:hover td{background:#0f212080}
  <div class="panelhead">
   <div>
    <h2>Firmy i licencje RENGER</h2>
-   <div class="sub">Twórz konto administratora klienta i generuj klucze na 12 miesięcy. Każdy klucz aktywuje jeden telefon.</div>
+   <div class="sub">Po potwierdzeniu zakupu zarejestruj firmę i e-mail kupującego oraz wygeneruj klucze na 12 miesięcy. Klient sam ustawi hasło. Każdy klucz aktywuje jeden telefon.</div>
   </div>
  </div>
  <div class="adv-grid">
@@ -489,8 +489,7 @@ tr:hover td{background:#0f212080}
     <input id="customerAdminName" maxlength="100" placeholder="np. Jan Kowalski">
     <label>E-mail administratora *</label>
     <input id="customerAdminEmail" type="email" required placeholder="admin@firma.pl">
-    <label>Hasło początkowe administratora *</label>
-    <input id="customerAdminPassword" type="password" minlength="10" required autocomplete="new-password" placeholder="Minimum 10 znaków">
+    <p class="sub">Klient sam zakłada konto na podany e-mail i potwierdza adres. Nie ustawiasz jego hasła.</p>
     <label>Liczba telefonów / kluczy</label>
     <select id="customerLicenseCount">
      <option value="1">1 telefon</option>
@@ -812,12 +811,17 @@ async function showApp(user) {
   const {data: verified, error: authError} = await db.auth.getUser();
   if (authError || !verified?.user || verified.user.id !== user?.id) throw new Error("Nie udało się potwierdzić sesji.");
   await checkPlatformAdminTools();
+  if (!rengerPlatformAdmin && rengerUserMemberships.length === 0) {
+    const {data: access, error: accessError} = await db.functions.invoke("renger-buyer-access", {body:{action:"claim"}});
+    if (accessError || !access?.ok) throw new Error("Nie udało się sprawdzić dostępu zakupionego konta. Spróbuj ponownie.");
+    if (access.claimed) await checkPlatformAdminTools();
+  }
   const {data: companies, error: companyError} = await db.from("renger_tenants").select("id,name,status").eq("status","active");
   if (companyError) throw companyError;
   const allowed = (companies || []).filter(t => rengerUserMemberships.some(m => m.tenant_id === t.id && ["tenant_admin","manager"].includes(m.role)));
   if (!rengerPlatformAdmin && allowed.length !== 1) {
     await db.auth.signOut({scope:"local"});
-    throw new Error(allowed.length ? "Konto ma kilka firm. Skontaktuj się z administratorem w celu przypisania jednej firmy do panelu." : "Brak aktywnego konta firmowego z uprawnieniami Managera. Skontaktuj się z administratorem.");
+    throw new Error(allowed.length ? "Konto ma kilka firm. Skontaktuj się z administratorem w celu przypisania jednej firmy do panelu." : "Brak aktywnego dostępu firmowego. Użyj e-maila podanego przy zakupie lub skontaktuj się z administratorem.");
   }
   accountId = user.id;
   activeTenantId = allowed.length === 1 ? allowed[0].id : null;
@@ -1092,23 +1096,23 @@ $("customerCreateForm")?.addEventListener("submit", async e => {
     company_name: $("customerCompanyName").value.trim(),
     admin_name: $("customerAdminName").value.trim(),
     admin_email: $("customerAdminEmail").value.trim().toLowerCase(),
-    admin_password: $("customerAdminPassword").value,
+    action: "issue",
     license_count: Number($("customerLicenseCount").value || 1)
   };
-  if (!payload.company_name || !payload.admin_email || payload.admin_password.length < 10) {
-    toast("Uzupełnij nazwę firmy, e-mail i hasło administratora (minimum 10 znaków).");
+  if (!payload.company_name || !payload.admin_email) {
+    toast("Uzupełnij nazwę firmy i e-mail kupującego.");
     return;
   }
   button.disabled = true;
   button.textContent = "Tworzenie…";
   result.innerHTML = '<div class="empty">Tworzenie firmy i licencji…</div>';
   try {
-    const { data, error } = await db.functions.invoke("renger-provision-customer", { body: payload });
+    const { data, error } = await db.functions.invoke("renger-buyer-access", { body: payload });
     if (error) throw new Error(error.message || "Nie udało się utworzyć firmy.");
     if (!data?.ok) throw new Error(data?.error || "Serwer nie potwierdził utworzenia firmy.");
     result.innerHTML =
       '<div class="kv-item"><span>Firma</span><code>' + esc(data.tenant.name) + '</code></div>' +
-      '<div class="kv-item"><span>Administrator</span><code>' + esc(data.administrator.email) + '</code></div>' +
+      '<div class="kv-item"><span>E-mail kupującego (sam ustala hasło)</span><code>' + esc(data.administrator.email) + '</code></div>' +
       '<div class="kv-item"><span>Licencji</span><code>' + String(data.licenses.length) + '</code></div>' +
       data.licenses.map((license, i) =>
         '<div class="kv-item" style="align-items:center;flex-wrap:wrap"><span>CD-KEY ' + (i + 1) + '</span><code style="flex:1">' + esc(license.key) + '</code><button type="button" class="ghost sm" data-copy-license="' + esc(license.key) + '">Kopiuj</button><small style="width:100%;color:var(--muted)">Ważny do: ' + date(license.expires_at) + '</small></div>'
@@ -1124,7 +1128,7 @@ $("customerCreateForm")?.addEventListener("submit", async e => {
         }
       });
     });
-    $("customerAdminPassword").value = "";
+    $("customerAdminEmail").value = "";
     toast("Utworzono firmę i licencje RENGER.");
     logDiag("Utworzono nowego klienta RENGER: " + data.tenant.name);
   } catch (error) {
