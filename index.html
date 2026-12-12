@@ -651,6 +651,28 @@ let pollTimer = null;
 let countdownTimer = null;
 let secondsLeft = 15;
 let googleAccessToken = null;
+let googleTokenClient = null;
+// WPISZ TU swój Google OAuth Client ID (Google Cloud Console → Dane logowania).
+// Dzięki temu kupujący nie musi niczego wpisywać — wystarczy „Połącz z Dyskiem Google”.
+const DEFAULT_GOOGLE_CLIENT_ID = "";
+const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const GOOGLE_TOKEN_KEY = "renger_google_token_v1";
+const APP_PUBLIC_URL = "https://renger-manager.vercel.app/";
+function saveGoogleToken(token, expiresInSec) {
+  googleAccessToken = token;
+  try { sessionStorage.setItem(GOOGLE_TOKEN_KEY, JSON.stringify({ token, exp: Date.now() + (Number(expiresInSec) || 3500) * 1000 })); } catch (_) {}
+}
+function restoreGoogleToken() {
+  try {
+    const t = JSON.parse(sessionStorage.getItem(GOOGLE_TOKEN_KEY) || "null");
+    if (t && t.token && t.exp > Date.now() + 60000) { googleAccessToken = t.token; return true; }
+  } catch (_) {}
+  return false;
+}
+function clearGoogleToken() {
+  googleAccessToken = null;
+  try { sessionStorage.removeItem(GOOGLE_TOKEN_KEY); } catch (_) {}
+}
 
 const ADV_STORAGE_KEY = "renger_adv_settings_v2";
 const GOOGLE_CFG_KEY = "renger_google_cloud_cfg_v1";
@@ -861,7 +883,8 @@ async function showApp(user) {
   activeTenantId = allowed.length === 1 ? allowed[0].id : null;
   $("activeCompanyLabel").textContent = rengerPlatformAdmin ? "Super Administrator • " + (allowed[0]?.name || "Platforma") : allowed[0].name;
   cache = {}; knownIds.clear(); photoUrlCache.clear(); photoUrlPending.clear(); window._filteredRows = []; isFirstLoad = true;
-  googleAccessToken = null; setGoogleConnected(false);
+  googleAccessToken = null;
+  if (restoreGoogleToken()) setGoogleConnected(true, "Google Drive aktywny"); else setGoogleConnected(false);
   advSettings = readAccountConfig(ADV_STORAGE_KEY,{realtime:true,sound:true,autoPoll:true,pollInterval:15,limit:300});
   googleCfg = readAccountConfig(GOOGLE_CFG_KEY,{clientId:"",folderName:"RENGER_MANAGER_BACKUP",webhookUrl:"",autoSync:false});
   corpCfg = readAccountConfig(CORP_SERVER_KEY,{url:"",token:"",autoSync:false});
@@ -1151,12 +1174,23 @@ $("googleOAuthLogin").onclick = async () => {
     return;
   }
   msg.style.color = "var(--muted)";
-  msg.textContent = "Przekierowanie do logowania Google…";
+  msg.textContent = "Sprawdzanie logowania Google…";
   try {
+    try {
+      const st = await fetch(SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: SUPABASE_ANON_KEY } }).then(r => r.json());
+      if (st && st.external && st.external.google === false) {
+        throw new Error("Logowanie przez Google nie jest jeszcze włączone przez administratora RENGER. Zaloguj się e-mailem i hasłem.");
+      }
+    } catch (checkErr) {
+      if (/nie jest jeszcze włączone/.test(checkErr.message)) throw checkErr;
+    }
+    msg.textContent = "Przekierowanie do logowania Google…";
     const { data, error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
-        scopes: "https://www.googleapis.com/auth/drive.file",
+        scopes: GOOGLE_DRIVE_SCOPE,
+        redirectTo: location.protocol === "https:" ? location.origin + "/" : APP_PUBLIC_URL,
+        queryParams: { access_type: "offline", prompt: "consent" },
         skipBrowserRedirect: true
       }
     });
@@ -1165,7 +1199,9 @@ $("googleOAuthLogin").onclick = async () => {
     if (location.protocol === "https:") location.assign(data.url); else window.open(data.url, "_blank");
   } catch (error) {
     msg.style.color = "var(--red)";
-    msg.textContent = "Błąd Google OAuth: " + error.message;
+    msg.textContent = /provider is not enabled/i.test(error.message || "")
+      ? "Logowanie przez Google nie jest jeszcze włączone przez administratora RENGER. Zaloguj się e-mailem i hasłem."
+      : "Błąd logowania Google: " + error.message;
   }
 };
 
@@ -1327,6 +1363,7 @@ $("logout").onclick = async () => {
   if (channel) await db.removeChannel(channel);
   if (pollTimer) clearInterval(pollTimer);
   if (countdownTimer) clearInterval(countdownTimer);
+  clearGoogleToken();
   const {error} = await db.auth.signOut({scope:"local"});
   if (error) { toast("Wylogowanie nie powiodło się: " + error.message); return; }
   window.location.reload();
@@ -1339,8 +1376,8 @@ if (db) db.auth.onAuthStateChange((event, session) => {
     return;
   }
   if (session && session.provider_token) {
-    googleAccessToken = session.provider_token;
-    setGoogleConnected(true, session.user?.email || "Konto Google");
+    saveGoogleToken(session.provider_token, 3500);
+    setGoogleConnected(true, "Dysk Google: " + (session.user?.email || "konto Google"));
   }
   if (!session && event === "SIGNED_OUT") {
     passwordRecoveryMode = false;
@@ -1398,7 +1435,7 @@ async function loadAll(notifyNew = true) {
     const first = newlyArrived[0];
     toast(`Nowy wpis w: ${first.title} (+${newlyArrived.length})`);
     logDiag(`Odebrano z aplikacji (${newlyArrived.length} nowych): ${first.title}`);
-    if (googleCfg.autoSync && googleAccessToken) {
+    if (googleCfg.autoSync && (googleAccessToken || restoreGoogleToken())) {
       uploadBackupToGoogleDrive(true);
     }
     if (googleCfg.webhookUrl) {
@@ -1547,61 +1584,84 @@ function setGoogleConnected(connected, label = "Połączono z Google Drive") {
   }
 }
 
-$("connectGoogleBtn").onclick = () => {
-  const clientId = $("googleClientId").value.trim() || googleCfg.clientId;
-  if (!clientId) {
-    toast("Wpisz Google OAuth Client ID z Google Cloud Console");
-    return;
-  }
-  if (!window.google || !google.accounts || !google.accounts.oauth2) {
-    toast("Biblioteka Google Identity jeszcze się ładuje — spróbuj za sekundę");
-    return;
-  }
-  const tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: clientId,
-    scope: "https://www.googleapis.com/auth/drive.file",
-    callback: (resp) => {
-      if (resp.error) {
-        toast("Błąd autoryzacji Google: " + resp.error);
-        logDiag("Błąd Google Drive OAuth: " + resp.error);
-        return;
-      }
-      googleAccessToken = resp.access_token;
-      setGoogleConnected(true, "Google Drive Aktywny");
-      toast("Połączono z Chmurą Google Drive!");
-      logDiag("Uzyskano token dostępu do Google Drive");
+function googleClientIdValue() {
+  return ($("googleClientId")?.value || "").trim() || googleCfg.clientId || DEFAULT_GOOGLE_CLIENT_ID;
+}
+function requestGoogleDriveToken(silent = false) {
+  return new Promise((resolve, reject) => {
+    const clientId = googleClientIdValue();
+    if (!clientId) { reject(new Error("Brak Google Client ID — administrator RENGER musi go ustawić w programie (Opcje zaawansowane → Chmura Google).")); return; }
+    if (!window.google || !google.accounts || !google.accounts.oauth2) { reject(new Error("Moduł Google jeszcze się ładuje — spróbuj ponownie za kilka sekund.")); return; }
+    if (!googleTokenClient || googleTokenClient._cid !== clientId) {
+      googleTokenClient = google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: GOOGLE_DRIVE_SCOPE, callback: () => {} });
+      googleTokenClient._cid = clientId;
     }
+    googleTokenClient.callback = resp => {
+      if (resp.error) { reject(new Error(resp.error_description || resp.error)); return; }
+      saveGoogleToken(resp.access_token, resp.expires_in);
+      setGoogleConnected(true, "Google Drive aktywny");
+      resolve(resp.access_token);
+    };
+    googleTokenClient.error_callback = err => reject(new Error(err?.message || err?.type || "Okno Google zostało zamknięte"));
+    googleTokenClient.requestAccessToken({ prompt: silent ? "" : "consent" });
   });
-  tokenClient.requestAccessToken();
+}
+
+$("connectGoogleBtn").onclick = async () => {
+  try {
+    await requestGoogleDriveToken(false);
+    toast("Połączono z Dyskiem Google!");
+    logDiag("Uzyskano dostęp do Dysku Google");
+    if (!googleCfg.clientId && $("googleClientId").value.trim()) $("saveGoogleCfg").click();
+  } catch (err) {
+    toast("Google: " + err.message);
+    logDiag("Błąd połączenia z Google: " + err.message);
+  }
 };
 
+async function googleFetch(url, options = {}, retried = false) {
+  if (!googleAccessToken) restoreGoogleToken();
+  if (!googleAccessToken) throw new Error("Najpierw kliknij „Połącz z Dyskiem Google”.");
+  const res = await fetch(url, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${googleAccessToken}` } });
+  if (res.status === 401 && !retried) {
+    clearGoogleToken();
+    setGoogleConnected(false);
+    await requestGoogleDriveToken(true); // ciche odświeżenie tokenu
+    return googleFetch(url, options, true);
+  }
+  if (!res.ok) {
+    let detail = "";
+    try { detail = (await res.json())?.error?.message || ""; } catch (_) {}
+    throw new Error("Google HTTP " + res.status + (detail ? " — " + detail : ""));
+  }
+  return res;
+}
+
 async function getOrCreateGoogleFolder(folderName) {
-  const q = encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-  const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
-    headers: { Authorization: `Bearer ${googleAccessToken}` }
-  });
+  const safeName = String(folderName).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const q = encodeURIComponent(`name='${safeName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const searchRes = await googleFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`);
   const searchData = await searchRes.json();
   if (searchData.files && searchData.files.length > 0) {
     return searchData.files[0].id;
   }
-  const createRes = await fetch("https://www.googleapis.com/drive/v3/files", {
+  const createRes = await googleFetch("https://www.googleapis.com/drive/v3/files", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${googleAccessToken}`,
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       name: folderName,
       mimeType: "application/vnd.google-apps.folder"
     })
   });
   const created = await createRes.json();
+  if (!created.id) throw new Error("Nie udało się utworzyć folderu na Dysku Google");
   return created.id;
 }
 
 async function uploadBackupToGoogleDrive(silent = false) {
+  if (!googleAccessToken) restoreGoogleToken();
   if (!googleAccessToken) {
-    if (!silent) toast("Najpierw kliknij 'Połącz z Dyskiem Google'");
+    if (!silent) toast("Najpierw kliknij „Połącz z Dyskiem Google”");
     return;
   }
   try {
@@ -1619,12 +1679,10 @@ async function uploadBackupToGoogleDrive(silent = false) {
     form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
     form.append("file", new Blob([payload], { type: "application/json" }));
 
-    const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {
+    await googleFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {
       method: "POST",
-      headers: { Authorization: `Bearer ${googleAccessToken}` },
       body: form
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
     logDiag(`Wysłano plik ${fileName} na Dysk Google (${folderName})`);
     if (!silent) toast("Zapisano raporty na Dysku Google!");
   } catch (err) {
@@ -1639,7 +1697,7 @@ async function sendToGoogleWebhook(items) {
     await fetch(googleCfg.webhookUrl, {
       method: "POST",
       mode: "no-cors",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ timestamp: new Date().toISOString(), items })
     });
     logDiag(`Przekazano ${items.length} nowych wpisów do Google Apps Script`);
