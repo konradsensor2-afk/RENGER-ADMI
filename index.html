@@ -139,6 +139,18 @@ tr:hover td{background:#0f212080}
   <div style="margin-top:9px;text-align:center">
    <a href="#" id="forgotPasswordLink" style="color:var(--blue);font-size:13px;text-decoration:none">Nie pamiętam hasła — wyślij link odzyskiwania</a>
   </div>
+  <div id="recoveryCodeBox" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #2c5b84;border-radius:12px">
+   <p class="sub" style="margin:0 0 6px">Sprawdź e-mail (także SPAM). Kliknij link w wiadomości <b>albo</b> wpisz poniżej kod z wiadomości i ustaw nowe hasło.</p>
+   <form id="recoveryCodeForm">
+    <label>Kod z e-maila</label>
+    <input id="recoveryCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="np. 123456">
+    <label>Nowe hasło (minimum 8 znaków)</label>
+    <input id="recoveryNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Nowe hasło">
+    <label>Powtórz nowe hasło</label>
+    <input id="recoveryNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Powtórz nowe hasło">
+    <button class="primary" type="submit">Zmień hasło kodem</button>
+   </form>
+  </div>
   <div style="margin-top:10px;text-align:center">
    <span class="sub">Nie masz jeszcze konta? </span>
    <a href="#" id="goToRegisterLink" style="color:var(--green);font-weight:700;text-decoration:none">Załóż konto do RENGER →</a>
@@ -596,7 +608,21 @@ $("goToLoginLink")?.addEventListener("click", e => { e.preventDefault(); setAuth
 
 const SUPABASE_URL = "https://asuczudczefjjrubjxzh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85";
-let passwordRecoveryMode = new URLSearchParams((window.location.hash || "").replace(/^#/, "")).get("type") === "recovery";
+const authHashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+const authQueryParams = new URLSearchParams(window.location.search || "");
+let passwordRecoveryMode = authHashParams.get("type") === "recovery";
+// Błąd z linku e-mail (np. link wygasł albo został już użyty)
+const authLinkError = authHashParams.get("error_code") || authQueryParams.get("error_code") || authHashParams.get("error") || authQueryParams.get("error");
+function authErrorPL(message) {
+  const m = String(message || "");
+  if (/invalid login credentials/i.test(m)) return "Błędny e-mail lub hasło. Jeśli nie pamiętasz hasła, kliknij „Nie pamiętam hasła” poniżej.";
+  if (/email not confirmed/i.test(m)) return "Adres e-mail nie został jeszcze potwierdzony. Kliknij link w wiadomości od RENGER (sprawdź SPAM).";
+  if (/rate limit|too many|security purposes/i.test(m)) return "Za dużo prób w krótkim czasie. Odczekaj kilka minut i spróbuj ponownie.";
+  if (/otp_expired|expired|invalid|token/i.test(m)) return "Kod lub link wygasł albo został już użyty. Wyślij nowy link odzyskiwania.";
+  if (/user already registered/i.test(m)) return "Konto z tym adresem już istnieje. Zaloguj się lub użyj „Nie pamiętam hasła”.";
+  if (/password should be|weak/i.test(m)) return "Hasło jest za słabe — użyj co najmniej 8 znaków, w tym cyfry i litery.";
+  return m || "Nieznany błąd";
+}
 const db = window.supabase?.createClient
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
@@ -770,7 +796,15 @@ async function sessionCheck() {
       await showApp(session.user);
       await loadAll(false);
       startAutoSyncTimers();
-    } else showLogin();
+    } else {
+      showLogin();
+      if (authLinkError) {
+        const msg = $("loginMsg");
+        msg.style.color = "var(--red)";
+        msg.textContent = "Link z e-maila wygasł albo został już użyty (każdy link działa tylko raz i przez ograniczony czas). Wpisz e-mail i kliknij „Nie pamiętam hasła”, aby dostać nowy.";
+        try { history.replaceState({}, document.title, window.location.pathname); } catch (_) {}
+      }
+    }
   } catch (error) {
     showLogin();
     const msg = $("loginMsg");
@@ -918,11 +952,12 @@ $("forgotPasswordLink")?.addEventListener("click", async e => {
     const { error } = await db.auth.resetPasswordForEmail(email, options);
     if (error) throw error;
     msg.style.color = "var(--green)";
-    msg.textContent = "Wysłano prośbę o odzyskanie hasła. Sprawdź pocztę oraz folder SPAM.";
+    msg.textContent = "Wysłano wiadomość do " + email + ". Kliknij link w e-mailu (najnowszy — starsze przestają działać) albo wpisz kod poniżej. Sprawdź też SPAM.";
+    $("recoveryCodeBox")?.classList.remove("hidden");
     toast("Wysłano link odzyskiwania hasła.");
   } catch (error) {
     msg.style.color = "var(--red)";
-    msg.textContent = "Nie udało się wysłać linku: " + (error.message || "Nieznany błąd");
+    msg.textContent = "Nie udało się wysłać linku: " + authErrorPL(error.message);
   } finally { link.style.pointerEvents = ""; }
 });
 
@@ -967,6 +1002,44 @@ $("resetPasswordForm")?.addEventListener("submit", async e => {
   }
 });
 
+$("recoveryCodeForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("loginMsg");
+  const button = $("recoveryCodeForm").querySelector('button[type="submit"]');
+  const email = $("email").value.trim().toLowerCase();
+  const token = $("recoveryCode").value.replace(/\s+/g, "");
+  const password = $("recoveryNewPassword").value;
+  msg.style.color = "var(--red)";
+  if (!db) { msg.textContent = "Brak połączenia z Supabase."; return; }
+  if (!email) { msg.textContent = "Wpisz adres e-mail konta w polu E-mail powyżej."; $("email").focus(); return; }
+  if (!/^\d{6,10}$/.test(token)) { msg.textContent = "Wpisz kod z e-maila (same cyfry)."; $("recoveryCode").focus(); return; }
+  if (password.length < 8) { msg.textContent = "Hasło musi mieć co najmniej 8 znaków."; return; }
+  if (password !== $("recoveryNewPasswordConfirm").value) { msg.textContent = "Wpisane hasła nie są identyczne."; return; }
+  button.disabled = true; button.textContent = "Zmieniam hasło…";
+  passwordRecoveryMode = true; // nie wpuszczaj do panelu przed zmianą hasła
+  try {
+    const { error: otpError } = await db.auth.verifyOtp({ email, token, type: "recovery" });
+    if (otpError) throw otpError;
+    const { error } = await db.auth.updateUser({ password });
+    if (error) throw error;
+    passwordRecoveryMode = false;
+    try { await db.auth.signOut(); } catch (_) {}
+    $("recoveryCodeBox").classList.add("hidden");
+    $("recoveryCode").value = ""; $("recoveryNewPassword").value = ""; $("recoveryNewPasswordConfirm").value = "";
+    $("password").value = "";
+    showLogin();
+    msg.style.color = "var(--green)";
+    msg.textContent = "Hasło zostało zmienione. Zaloguj się nowym hasłem.";
+    toast("Hasło RENGER zostało zmienione.");
+  } catch (error) {
+    passwordRecoveryMode = false;
+    msg.style.color = "var(--red)";
+    msg.textContent = "Nie udało się zmienić hasła: " + authErrorPL(error.message);
+  } finally {
+    button.disabled = false; button.textContent = "Zmień hasło kodem";
+  }
+});
+
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   const msg = $("loginMsg");
@@ -991,7 +1064,7 @@ $("loginForm").addEventListener("submit", async e => {
     startAutoSyncTimers();
   } catch (error) {
     msg.style.color = "var(--red)";
-    msg.textContent = "Nie udało się zalogować: " + (error.message || "Nieznany błąd");
+    msg.textContent = "Nie udało się zalogować: " + authErrorPL(error.message);
   } finally {
     button.disabled = false;
   }
@@ -1035,6 +1108,14 @@ $("registerForm").addEventListener("submit", async e => {
     });
     if (error) throw error;
     if (!data.user) throw new Error("Supabase nie zwrócił utworzonego użytkownika.");
+    // Supabase przy istniejącym e-mailu nie zwraca błędu, tylko pustą listę identities
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      $("email").value = email;
+      setAuthMode("login");
+      msg.style.color = "var(--red)";
+      msg.textContent = "Konto z adresem " + email + " już istnieje. Zaloguj się, a jeśli nie pamiętasz hasła — kliknij „Nie pamiętam hasła”.";
+      return;
+    }
 
     $("email").value = email;
     $("password").value = "";
@@ -1055,7 +1136,7 @@ $("registerForm").addEventListener("submit", async e => {
     }
   } catch (error) {
     msg.style.color = "var(--red)";
-    msg.textContent = "Błąd rejestracji: " + (error.message || "Nieznany błąd");
+    msg.textContent = "Błąd rejestracji: " + authErrorPL(error.message);
   } finally {
     button.disabled = false;
     button.textContent = "Utwórz konto RENGER";
