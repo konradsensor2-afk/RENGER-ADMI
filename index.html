@@ -61,6 +61,8 @@ tr:hover td{background:#0f212080}
 .tag{font-size:11px;padding:4px 9px;border-radius:20px;background:#152a24;color:#a6f5c2;display:inline-block;font-weight:600}
 .tag.warn{background:#332712;color:#ffd180}
 .tag.crit{background:#3a1616;color:#ff8a80}
+.tag.ok{background:#123222;color:#00e676}
+button.sm.active{border-color:var(--green);color:var(--green);background:#123222}
 .tag.new-badge{background:#00e676;color:#001a0d;margin-left:6px;font-weight:800}
 .login{max-width:440px;margin:7vh auto;padding:28px}
 .login h1{margin-bottom:8px}
@@ -1278,21 +1280,40 @@ async function loadTenantUsers() {
       return;
     }
     const canManage = rengerPlatformAdmin || rengerUserMemberships.some(m => ["tenant_admin","manager"].includes(m.role));
-    box.innerHTML = '<table style="min-width:520px"><thead><tr><th>Użytkownik</th><th>Rola</th><th>Akcje</th></tr></thead><tbody>' +
+    const canMakeManager = rengerPlatformAdmin || rengerUserMemberships.some(m => m.role === "tenant_admin");
+    const roleNames = { staff: "Pracownik", manager: "Kierownik", tenant_admin: "Administrator firmy" };
+    const roleBadge = u => u.super_admin
+      ? '<span class="tag" style="background:rgba(255,196,0,.15);color:#ffc400">👑 Super Admin</span>'
+      : '<span class="tag">' + esc(roleNames[u.role] || u.role || "Pracownik") + '</span>';
+    const licenseCell = u => {
+      const l = u.license;
+      if (!l) return '<span class="sub">Brak licencji</span>';
+      const state = l.expired ? '<span class="tag crit">Wygasła</span>' : '<span class="tag ok">Aktywna</span>';
+      const dev = l.device ? '<br><span class="sub">📱 ' + esc(l.device.label || "telefon aktywowany") + '</span>' : '<br><span class="sub">Czeka na aktywację</span>';
+      return state + '<br><span class="sub">do ' + date(l.expires_at) + '</span>' + dev;
+    };
+    box.innerHTML = '<table style="min-width:720px"><thead><tr><th>Użytkownik</th><th>Rola</th><th>Licencja</th><th>Akcje</th></tr></thead><tbody>' +
       users.map(u => {
         const profile = u.profile ?? {};
         const role = u.role || "staff";
-        const protectedAdmin = role === "tenant_admin";
+        const locked = role === "tenant_admin" || u.super_admin;
         const label = profile.display_name || profile.email || u.user_id;
         const email = profile.email || "";
-        const controls = !canManage || protectedAdmin ? "—" :
-          '<div class="row-actions">' +
-          '<button class="ghost sm" data-user-role="staff" data-user-id="' + esc(u.user_id) + '">Pracownik</button>' +
-          (rengerPlatformAdmin || rengerUserMemberships.some(m => m.role === "tenant_admin")
-            ? '<button class="ghost sm" data-user-role="manager" data-user-id="' + esc(u.user_id) + '">Kierownik</button>' : '') +
-          '<button class="danger sm" data-user-remove="' + esc(u.user_id) + '">Usuń</button></div>';
-        return '<tr><td><strong>' + esc(label) + '</strong><br><span class="sub">' + esc(email) + '</span></td><td>' + esc(role) + '</td><td>' + controls + '</td></tr>';
-      }).join("") + '</tbody></table>';
+        const id = esc(u.user_id);
+        let controls = "";
+        if (canManage && !locked) {
+          controls +=
+            '<button class="ghost sm' + (role === "staff" ? ' active' : '') + '" data-user-role="staff" data-user-id="' + id + '">Pracownik</button>' +
+            (canMakeManager ? '<button class="ghost sm' + (role === "manager" ? ' active' : '') + '" data-user-role="manager" data-user-id="' + id + '">Kierownik</button>' : '');
+        }
+        if (rengerPlatformAdmin) {
+          controls += '<button class="primary sm" data-license-issue="' + id + '">' + (u.license ? 'Nowa licencja' : 'Nadaj licencję') + '</button>';
+          if (u.license) controls += '<button class="ghost sm" data-license-revoke="' + id + '">Cofnij licencję</button>';
+        }
+        if (canManage && !locked) controls += '<button class="danger sm" data-user-remove="' + id + '">Usuń</button>';
+        return '<tr><td><strong>' + esc(label) + '</strong><br><span class="sub">' + esc(email) + '</span></td><td>' + roleBadge(u) +
+          '</td><td>' + licenseCell(u) + '</td><td>' + (controls ? '<div class="row-actions" style="flex-wrap:wrap">' + controls + '</div>' : '—') + '</td></tr>';
+      }).join("") + '</tbody></table><div id="issuedLicenseBox"></div>';
     box.querySelectorAll("[data-user-role]").forEach(button => button.addEventListener("click", async () => {
       await updateTenantUser({ action: "set_role", user_id: button.dataset.userId, role: button.dataset.userRole });
     }));
@@ -1301,8 +1322,48 @@ async function loadTenantUsers() {
         await updateTenantUser({ action: "remove", user_id: button.dataset.userRemove });
       }
     }));
+    box.querySelectorAll("[data-license-issue]").forEach(button => button.addEventListener("click", async () => {
+      const u = users.find(x => x.user_id === button.dataset.licenseIssue);
+      const who = u?.profile?.email || "tego użytkownika";
+      const monthsTxt = prompt("Na ile miesięcy nadać licencję dla " + who + "?" + (u?.license ? "\n(Obecna licencja zostanie zastąpiona nową.)" : ""), "12");
+      if (monthsTxt === null) return;
+      const months = Number(monthsTxt);
+      if (!Number.isInteger(months) || months < 1 || months > 60) { toast("Podaj liczbę miesięcy od 1 do 60."); return; }
+      await issueUserLicense(button.dataset.licenseIssue, months, who);
+    }));
+    box.querySelectorAll("[data-license-revoke]").forEach(button => button.addEventListener("click", async () => {
+      if (confirm("Cofnąć licencję? Telefon tego użytkownika straci dostęp do aplikacji.")) {
+        await updateTenantUser({ action: "revoke_license", user_id: button.dataset.licenseRevoke });
+      }
+    }));
   } catch (error) {
     box.innerHTML = '<div class="tag crit">' + esc(error.message || "Błąd pobierania listy.") + '</div>';
+  }
+}
+
+async function issueUserLicense(userId, months, who) {
+  const tenantId = rengerPlatformAdmin ? $("userTenantSelect").value : undefined;
+  try {
+    const { data, error } = await db.functions.invoke("renger-tenant-users", {
+      body: { action: "issue_license", user_id: userId, months, ...(tenantId ? { tenant_id: tenantId } : {}) }
+    });
+    if (error) throw new Error(error.message || "Nie udało się nadać licencji.");
+    if (!data?.ok) throw new Error(data?.error || "Serwer nie nadał licencji.");
+    await loadTenantUsers();
+    const out = $("issuedLicenseBox");
+    if (out) {
+      out.innerHTML = '<div class="kv-list" style="margin-top:12px"><div class="kv-item" style="align-items:center;flex-wrap:wrap"><span>CD-KEY dla ' + esc(who) + '</span><code style="flex:1">' + esc(data.license.key) +
+        '</code><button type="button" class="ghost sm" id="copyIssuedLicense">Kopiuj</button><small style="width:100%;color:var(--muted)">Ważny do: ' + date(data.license.expires_at) +
+        ' · jeden telefon · zapisz go teraz, później nie będzie widoczny.</small></div></div>';
+      $("copyIssuedLicense").onclick = async () => {
+        try { await navigator.clipboard.writeText(data.license.key); toast("Skopiowano CD-KEY."); }
+        catch (_) { toast("Zaznacz klucz i skopiuj ręcznie."); }
+      };
+      out.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    toast("Nadano licencję.");
+  } catch (error) {
+    toast("Błąd: " + (error.message || "Nieznany błąd"));
   }
 }
 
