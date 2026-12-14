@@ -237,6 +237,7 @@ button.sm.active{border-color:var(--green);color:var(--green);background:#123222
  </nav>
 
  <!-- STANDARD DATA PANEL -->
+ <div id="driveBanner" class="hidden" style="margin:0 0 12px;padding:12px 14px;border:1px solid var(--red);border-radius:12px;color:var(--red);font-weight:600"></div>
  <section class="panel" id="contentPanel">
   <div class="panelhead">
    <div>
@@ -272,6 +273,26 @@ button.sm.active{border-color:var(--green);color:var(--green);background:#123222
   </div>
 
   <div class="adv-grid">
+   <!-- 0. GDZIE SĄ DANE FIRMY -->
+   <div class="adv-card google-card">
+    <div>
+     <h3>Gdzie są zapisywane dane firmy</h3>
+     <p>Wybierz <strong>Dysk Google firmy</strong>, aby patrole, zgłoszenia, zdjęcia i raporty były trzymane u Ciebie. Serwer RENGER służy wtedy tylko do przekazania danych z telefonu – Manager przenosi je na Twój Dysk i usuwa z serwera.</p>
+     <label>Miejsce zapisu danych</label>
+     <select id="storageProvider">
+      <option value="google_drive">Dysk Google firmy (dane u mnie)</option>
+      <option value="supabase">Serwer RENGER</option>
+     </select>
+     <p style="margin:8px 0 0">Konto Google z danymi: <strong id="storageOwner">—</strong></p>
+     <p id="storageCounts" class="muted" style="margin:4px 0 0"></p>
+     <p id="storageStatus" class="muted" style="margin:4px 0 0"></p>
+    </div>
+    <div class="btn-row">
+     <button id="saveStorageBtn" class="primary sm">Zapisz miejsce zapisu</button>
+     <button id="moveNowBtn" class="google sm">Przenieś dane na Dysk teraz</button>
+    </div>
+   </div>
+
    <!-- 1. CHMURA GOOGLE / GOOGLE DRIVE & SERVER -->
    <div class="adv-card google-card">
     <div>
@@ -781,6 +802,7 @@ const photoUrlCache = new Map();
 const photoUrlPending = new Set();
 
 function getPhotoUrl(row) {
+  if (row._drive_photo_id) return getDrivePhotoUrl(row._drive_photo_id);
   const path = row.file_path || row.photo_path || row.storage_path || row.url || row.file_name;
   if (!path) return null;
   if (/^https?:\/\//i.test(String(path))) return String(path);
@@ -893,6 +915,7 @@ async function showApp(user) {
   $("simpleGmailTo").value = accountStorage.getItem(SIMPLE_GMAIL_KEY) || "";
   applyCorpServerUI();
   await loadPhoneConfig();
+  await loadTenantStorage();
   $("loginView").classList.add("hidden");
   $("appView").classList.remove("hidden");
   $("logout").classList.remove("hidden");
@@ -1464,9 +1487,23 @@ async function loadAll(notifyNew = true) {
   let totalCached = 0;
   let newlyArrived = [];
 
+  // Tryb „Dysk Google firmy”: serwer to tylko skrzynka – przenosimy na Dysk i pokazujemy dane z Dysku.
+  let serverRows = null;
+  if (isDriveMode()) {
+    serverRows = {};
+    for (const [k, c] of Object.entries({ ...configs, ...ARCHIVE_ONLY })) {
+      try { serverRows[k] = await fetchTable(c); }
+      catch (e) { serverRows[k] = []; logDiag(`Błąd odczytu ${c.table}: ${e.message}`); }
+    }
+    await syncDriveMode(serverRows);
+    drivePending = Object.keys(DRIVE_TABS).reduce((s, k) =>
+      s + (serverRows[k] || []).filter(r => !onDrive(k, r.id)).length, 0);
+    renderStorageUI();
+  }
+
   for (let [k, c] of Object.entries(configs)) {
     try {
-      const rows = await fetchTable(c);
+      const rows = serverRows ? mergedRows(k, serverRows[k]) : await fetchTable(c);
       cache[k] = rows;
       totalCached += rows.length;
 
@@ -1673,6 +1710,8 @@ $("connectGoogleBtn").onclick = async () => {
     await requestGoogleDriveToken(false);
     toast("Połączono z Dyskiem Google!");
     logDiag("Uzyskano dostęp do Dysku Google");
+    driveReady = false;
+    if (isDriveMode()) loadAll(false);
     if (!googleCfg.clientId && $("googleClientId").value.trim()) $("saveGoogleCfg").click();
   } catch (err) {
     toast("Google: " + err.message);
@@ -1781,6 +1820,312 @@ $("saveGoogleCfg").onclick = () => {
   logDiag("Zapisano ustawienia Google Cloud / Drive");
 };
 
+/* ================================================================
+   DANE FIRMY NA DYSKU GOOGLE KLIENTA
+   Serwer RENGER (Supabase) jest tylko „skrzynką pocztową”: telefon
+   wysyła tam patrol/zdjęcie, a Manager przenosi je na Dysk Google
+   firmy i usuwa z serwera. Na stałe dane leżą tylko u klienta.
+   ================================================================ */
+let tenantStorage = { provider: "supabase", folderId: null, ownerEmail: null, moveAfterMin: 30 };
+let driveIndex = {};        // tab -> { driveFileId: rekord }
+let driveFolders = {};      // tab -> id folderu na Dysku
+let driveReady = false;
+let driveBusy = false;
+let drivePending = 0;
+const DRIVE_TABS = { scans: "Skany NFC", photos: "Zdjęcia", incidents: "Zgłoszenia", vehicles: "Samochody", reports: "Raporty", patrols: "Patrole" };
+const ARCHIVE_ONLY = { scans: { table: "renger_scans", title: "Skany NFC", orderCol: "created_at" } };
+const cfgFor = tab => configs[tab] || ARCHIVE_ONLY[tab];
+const driveCacheKey = () => `renger_drive_cache_v1:${activeTenantId}`;
+const isDriveMode = () => tenantStorage.provider === "google_drive" && !!activeTenantId;
+
+function saveDriveCache() {
+  try { localStorage.setItem(driveCacheKey(), JSON.stringify(driveIndex)); }
+  catch (_) { logDiag("Pamięć podręczna pełna – dane z Dysku będą pobierane przy każdym uruchomieniu."); }
+}
+
+function setStorageStatus(text, warn = false) {
+  const el = $("storageStatus");
+  if (el) { el.textContent = text; el.style.color = warn ? "var(--red)" : "var(--muted)"; }
+  const banner = $("driveBanner");
+  if (banner) {
+    banner.classList.toggle("hidden", !(isDriveMode() && warn));
+    banner.textContent = text;
+  }
+}
+
+function renderStorageUI() {
+  const sel = $("storageProvider");
+  if (sel) sel.value = tenantStorage.provider;
+  const owner = $("storageOwner");
+  if (owner) owner.textContent = tenantStorage.ownerEmail || "— (ustawi się przy pierwszym połączeniu)";
+  const onDrive = Object.values(driveIndex).reduce((s, t) => s + Object.keys(t || {}).length, 0);
+  const n = $("storageCounts");
+  if (n) n.textContent = isDriveMode()
+    ? `Na Dysku Google firmy: ${onDrive} wpisów • czeka na serwerze: ${drivePending}`
+    : "Dane są zapisywane na serwerze RENGER.";
+}
+
+async function loadTenantStorage() {
+  tenantStorage = { provider: "supabase", folderId: null, ownerEmail: null, moveAfterMin: 30 };
+  driveIndex = {}; driveFolders = {}; driveReady = false; drivePending = 0; window._driveIndexAt = 0;
+  if (!activeTenantId || !db) { renderStorageUI(); return; }
+  const { data, error } = await db.from("renger_tenant_settings")
+    .select("storage_provider,google_drive_folder_id,drive_owner_email")
+    .eq("tenant_id", activeTenantId).maybeSingle();
+  if (error) logDiag("Ustawienia magazynu danych: " + error.message);
+  if (data) {
+    tenantStorage.provider = data.storage_provider || "supabase";
+    tenantStorage.folderId = data.google_drive_folder_id || null;
+    tenantStorage.ownerEmail = (data.drive_owner_email || "").toLowerCase() || null;
+  }
+  try { driveIndex = JSON.parse(localStorage.getItem(driveCacheKey()) || "{}") || {}; } catch (_) { driveIndex = {}; }
+  renderStorageUI();
+  if (isDriveMode() && !googleAccessToken && !restoreGoogleToken())
+    setStorageStatus("Dane firmy są na Dysku Google. Kliknij „Połącz z Dyskiem Google”, żeby je zobaczyć i odebrać nowe wpisy z telefonów.", true);
+}
+
+async function saveTenantStorage(patch) {
+  const row = {
+    tenant_id: activeTenantId,
+    storage_provider: tenantStorage.provider,
+    google_drive_folder_id: tenantStorage.folderId,
+    drive_owner_email: tenantStorage.ownerEmail,
+    updated_by: accountId,
+    updated_at: new Date().toISOString(),
+    ...patch
+  };
+  const { error } = await db.from("renger_tenant_settings").upsert(row, { onConflict: "tenant_id" });
+  if (error) throw error;
+  tenantStorage.provider = row.storage_provider;
+  tenantStorage.folderId = row.google_drive_folder_id;
+  tenantStorage.ownerEmail = row.drive_owner_email;
+  renderStorageUI();
+}
+
+/* --- Dysk Google: narzędzia --- */
+async function driveJson(url, options) { return (await googleFetch(url, options)).json(); }
+
+async function driveAccountEmail() {
+  const d = await driveJson("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)");
+  return String(d?.user?.emailAddress || "").toLowerCase();
+}
+
+async function driveFolder(name, parentId) {
+  const safe = String(name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const q = `name='${safe}' and mimeType='application/vnd.google-apps.folder' and trashed=false` +
+            (parentId ? ` and '${parentId}' in parents` : "");
+  const found = await driveJson(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)`);
+  if (found.files && found.files.length) return found.files[0].id;
+  const made = await driveJson("https://www.googleapis.com/drive/v3/files?fields=id", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, mimeType: "application/vnd.google-apps.folder", ...(parentId ? { parents: [parentId] } : {}) })
+  });
+  if (!made.id) throw new Error("Nie udało się utworzyć folderu „" + name + "” na Dysku Google");
+  return made.id;
+}
+
+async function driveUpload(blob, metadata) {
+  const form = new FormData();
+  form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+  form.append("file", blob);
+  const d = await driveJson("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", body: form });
+  if (!d.id) throw new Error("Dysk Google nie potwierdził zapisu pliku");
+  return d.id;
+}
+
+async function prepareDrive() {
+  if (driveReady) return true;
+  if (!googleAccessToken && !restoreGoogleToken()) {
+    setStorageStatus("Dane firmy są na Dysku Google. Kliknij „Połącz z Dyskiem Google”, żeby je zobaczyć i odebrać nowe wpisy z telefonów.", true);
+    return false;
+  }
+  const email = await driveAccountEmail();
+  if (tenantStorage.ownerEmail && tenantStorage.ownerEmail !== email) {
+    setStorageStatus(`Dane firmy są na Dysku konta ${tenantStorage.ownerEmail}, a połączone jest ${email}. Połącz właściwe konto Google.`, true);
+    return false;
+  }
+  if (tenantStorage.folderId) {
+    try {
+      const f = await driveJson(`https://www.googleapis.com/drive/v3/files/${tenantStorage.folderId}?fields=id,trashed`);
+      if (f.trashed) tenantStorage.folderId = null;
+    } catch (_) { tenantStorage.folderId = null; }
+  }
+  if (!tenantStorage.folderId) {
+    const company = ($("activeCompanyLabel").textContent || "firma").replace(/^Super Administrator • /, "").trim();
+    const rootId = await driveFolder("RENGER – " + company, null);
+    await saveTenantStorage({ google_drive_folder_id: rootId, drive_owner_email: email });
+    logDiag("Utworzono folder danych firmy na Dysku Google: RENGER – " + company);
+  } else if (!tenantStorage.ownerEmail) {
+    await saveTenantStorage({ drive_owner_email: email });
+  }
+  for (const [tab, name] of Object.entries(DRIVE_TABS)) driveFolders[tab] = await driveFolder(name, tenantStorage.folderId);
+  driveReady = true;
+  setStorageStatus("Połączono z Dyskiem Google firmy (" + email + ").");
+  return true;
+}
+
+/* Pobiera listę wpisów z Dysku i dociąga tylko nowe (reszta jest w pamięci podręcznej). */
+async function refreshDriveIndex() {
+  for (const tab of Object.keys(DRIVE_TABS)) {
+    const known = driveIndex[tab] || {};
+    const fresh = {};
+    let pageToken = "";
+    const q = `'${driveFolders[tab]}' in parents and trashed=false and appProperties has { key='renger_tab' and value='${tab}' }`;
+    do {
+      const d = await driveJson(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&pageSize=1000&fields=nextPageToken,files(id)` + (pageToken ? `&pageToken=${pageToken}` : ""));
+      (d.files || []).forEach(f => { fresh[f.id] = known[f.id] || null; });
+      pageToken = d.nextPageToken || "";
+    } while (pageToken);
+    const missing = Object.keys(fresh).filter(id => !fresh[id]);
+    for (let i = 0; i < missing.length; i += 6) {
+      await Promise.all(missing.slice(i, i + 6).map(async id => {
+        try { fresh[id] = await (await googleFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json(); }
+        catch (e) { delete fresh[id]; logDiag("Nie można odczytać wpisu z Dysku: " + e.message); }
+      }));
+    }
+    driveIndex[tab] = fresh;
+  }
+  saveDriveCache();
+}
+
+function rowTime(r) { return r.finished_at || r.created_at || r.observed_at || r.scanned_at || r.occurred_at || null; }
+function oldEnough(r) {
+  const t = Date.parse(rowTime(r) || "");
+  return !isNaN(t) && Date.now() - t > (Number(tenantStorage.moveAfterMin) || 30) * 60000;
+}
+function onDrive(tab, id) { return Object.entries(driveIndex[tab] || {}).find(([, rec]) => rec && String(rec.id) === String(id)); }
+
+/* Przenosi wpisy z serwera na Dysk Google i usuwa je z serwera (dopiero po potwierdzeniu zapisu). */
+async function moveRowsToDrive(serverRows) {
+  let moved = 0;
+  const finishedPatrols = new Set((serverRows.patrols || []).filter(p => p.finished_at && oldEnough(p)).map(p => String(p.id)));
+  for (const tab of Object.keys(DRIVE_TABS)) {           // kolejność ważna: skany przed patrolami
+    const table = cfgFor(tab).table;
+    for (const r of serverRows[tab] || []) {
+      if (!r.id) continue;
+      if (tab === "patrols" && !finishedPatrols.has(String(r.id))) continue;   // patrol w toku – zostaje
+      if (tab === "scans" ? (r.patrol_id ? !finishedPatrols.has(String(r.patrol_id)) : !oldEnough(r)) : (tab !== "patrols" && !oldEnough(r))) continue;
+      const path = r.storage_path || r.photo_path || null;
+      try {
+        if (!onDrive(tab, r.id)) {
+          const rec = { ...r };
+          if (path) {
+            const { data: blob, error } = await db.storage.from("renger-photos").download(path);
+            if (error) throw new Error("pobranie zdjęcia: " + error.message);
+            const fname = (r.file_name || path.split("/").pop() || "zdjecie.jpg").replace(/[\\/:*?"<>|]/g, "_");
+            rec._drive_photo_id = await driveUpload(blob, {
+              name: String(rowTime(r) || "").slice(0, 10) + "_" + fname,
+              parents: [driveFolders.photos], appProperties: { renger_id: String(r.id), renger_plik: "1" }
+            });
+          }
+          const stamp = String(rowTime(r) || new Date().toISOString()).replace(/[:.]/g, "-").slice(0, 19);
+          const fileId = await driveUpload(new Blob([JSON.stringify(rec, null, 2)], { type: "application/json" }), {
+            name: `${tab}_${stamp}_${r.id}.json`, mimeType: "application/json",
+            parents: [driveFolders[tab]], appProperties: { renger_id: String(r.id), renger_tab: tab }
+          });
+          (driveIndex[tab] = driveIndex[tab] || {})[fileId] = rec;
+          saveDriveCache();
+        }
+        const del = await db.from(table).delete().eq("id", r.id);
+        if (del.error) throw new Error("usunięcie z serwera: " + del.error.message);
+        if (path) {
+          const rm = await db.storage.from("renger-photos").remove([path]);
+          if (rm.error) logDiag("Zdjęcie zostało na serwerze (usuń ręcznie): " + rm.error.message);
+        }
+        moved++;
+      } catch (e) {
+        logDiag(`Nie przeniesiono (${cfgFor(tab).title}): ${e.message}`);
+      }
+    }
+  }
+  return moved;
+}
+
+/* Wywoływane z loadAll() w trybie Dysku Google. Zwraca dane do wyświetlenia. */
+async function syncDriveMode(serverRows) {
+  if (driveBusy) return null;
+  driveBusy = true;
+  try {
+    if (await prepareDrive()) {
+      const moved = await moveRowsToDrive(serverRows);
+      if (moved) logDiag(`Przeniesiono na Dysk Google firmy: ${moved} wpisów`);
+      // pełna lista z Dysku co minutę (zmiany z innego komputera), nowe wpisy są dopisywane od razu
+      if (!window._driveIndexAt || Date.now() - window._driveIndexAt > 60000) {
+        await refreshDriveIndex();
+        window._driveIndexAt = Date.now();
+      }
+      return moved;
+    }
+  } catch (e) {
+    logDiag("Dysk Google: " + e.message);
+    setStorageStatus("Błąd Dysku Google: " + e.message, true);
+    driveReady = false;
+  } finally {
+    driveBusy = false;
+  }
+  return null;
+}
+
+/* Łączy wpisy z Dysku (na stałe) z tymi, które jeszcze czekają na serwerze. */
+function mergedRows(tab, serverRows) {
+  const rows = [];
+  const seen = new Set();
+  Object.entries(driveIndex[tab] || {}).forEach(([fileId, rec]) => {
+    if (!rec) return;
+    seen.add(String(rec.id));
+    rows.push({ ...rec, _drive_file_id: fileId });
+  });
+  (serverRows || []).forEach(r => { if (!seen.has(String(r.id))) rows.push({ ...r, _czeka_na_serwerze: true }); });
+  const key = cfgFor(tab).orderCol || "created_at";
+  return rows.sort((a, b) => String(b[key] || "").localeCompare(String(a[key] || "")));
+}
+
+const drivePhotoCache = new Map();
+function getDrivePhotoUrl(fileId) {
+  if (drivePhotoCache.has(fileId)) return drivePhotoCache.get(fileId);
+  drivePhotoCache.set(fileId, null);
+  googleFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`)
+    .then(r => r.blob())
+    .then(b => { drivePhotoCache.set(fileId, URL.createObjectURL(b)); if (activeTab === "photos" || activeTab === "vehicles") render(); })
+    .catch(e => { drivePhotoCache.delete(fileId); logDiag("Zdjęcie z Dysku: " + e.message); });
+  return null;
+}
+
+async function deleteDriveRecord(tab, fileId) {
+  const rec = (driveIndex[tab] || {})[fileId];
+  await googleFetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, { method: "DELETE" });
+  if (rec && rec._drive_photo_id) {
+    try { await googleFetch(`https://www.googleapis.com/drive/v3/files/${rec._drive_photo_id}`, { method: "DELETE" }); } catch (_) {}
+  }
+  delete driveIndex[tab][fileId];
+  saveDriveCache();
+}
+
+$("saveStorageBtn")?.addEventListener("click", async () => {
+  const provider = $("storageProvider").value;
+  if (provider === tenantStorage.provider) { toast("Bez zmian"); return; }
+  if (provider === "google_drive" && !confirm(
+    "Od teraz dane firmy (patrole, zgłoszenia, zdjęcia, raporty) będą przenoszone na Dysk Google połączonego konta i USUWANE z serwera RENGER.\n\n" +
+    "Telefon dalej wysyła dane jak zwykle – Manager odbiera je i przenosi na Dysk, gdy jest włączony.\n\nKontynuować?")) { renderStorageUI(); return; }
+  if (provider === "supabase" && !confirm(
+    "Nowe dane będą zostawały na serwerze RENGER. To, co już jest na Dysku Google, zostaje na Dysku (nie jest kopiowane z powrotem).\n\nKontynuować?")) { renderStorageUI(); return; }
+  try {
+    await saveTenantStorage({ storage_provider: provider });
+    driveReady = false;
+    toast(provider === "google_drive" ? "Dane firmy będą zapisywane na Dysku Google" : "Dane firmy będą zapisywane na serwerze RENGER");
+    if (provider === "google_drive" && !googleAccessToken && !restoreGoogleToken()) await requestGoogleDriveToken(false);
+    await loadAll(false);
+  } catch (e) { toast("Nie zapisano: " + e.message); }
+});
+
+$("moveNowBtn")?.addEventListener("click", async () => {
+  if (!isDriveMode()) { toast("Najpierw wybierz „Dysk Google firmy” i zapisz."); return; }
+  const before = tenantStorage.moveAfterMin;
+  tenantStorage.moveAfterMin = 0;           // „teraz” = bez czekania (poza patrolami w toku)
+  try { await loadAll(false); toast("Przeniesiono dane na Dysk Google"); }
+  finally { tenantStorage.moveAfterMin = before; }
+});
+
 /* DETAILS & CRUD */
 function openDetail(tabKey, filteredIdx) {
   const row = (window._filteredRows || [])[filteredIdx];
@@ -1800,6 +2145,14 @@ function openDetail(tabKey, filteredIdx) {
 }
 
 async function deleteRow(table, id) {
+  const tab = Object.keys(configs).find(k => configs[k].table === table);
+  const hit = tab && isDriveMode() ? onDrive(tab, id) : null;
+  if (hit) {
+    if (!confirm("Czy na pewno usunąć ten wpis z Dysku Google firmy?")) return;
+    try { await deleteDriveRecord(tab, hit[0]); toast("Wpis usunięty z Dysku Google"); await loadAll(false); }
+    catch (e) { toast("Błąd usuwania z Dysku: " + e.message); }
+    return;
+  }
   if (!confirm("Czy na pewno usunąć ten rekord z serwera?")) return;
   const { error } = await db.from(table).delete().eq("id", id);
   if (error) {

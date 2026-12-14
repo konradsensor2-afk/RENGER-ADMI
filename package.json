@@ -1,7 +1,7 @@
 {
   "name": "renger-manager",
   "productName": "RENGER MANAGER",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "RENGER MANAGER — instalator Windows, rejestracja i synchronizacja",
   "main": "main.js",
   "scripts": {
