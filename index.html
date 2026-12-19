@@ -230,6 +230,7 @@ button.sm.active{border-color:var(--green);color:var(--green);background:#123222
   <button class="tab" data-tab="incidents">Zgłoszenia (Zdarzenia)</button>
   <button class="tab" data-tab="vehicles">Samochody</button>
   <button class="tab" data-tab="photos">Zdjęcia</button>
+  <button class="tab" data-tab="awizacje">Awizacje</button>
   <button class="tab" data-tab="reports">Raporty</button>
   <button class="tab hidden" data-tab="licenses" id="licenseAdminTab">Firmy i licencje</button>
   <button class="tab hidden" data-tab="users" id="tenantUsersTab">Użytkownicy</button>
@@ -747,6 +748,13 @@ const configs = {
     sub: "Zdjęcia powiązane z patrolami i zgłoszeniami",
     orderCol: "created_at",
     cols: [["preview","Podgląd"],["file_name","Plik"],["caption","Opis"],["patrol_id","Patrol"],["incident_id","Zgłoszenie"],["created_at","Dodano"]]
+  },
+  awizacje: {
+    table: "renger_awizacje",
+    title: "Awizacje",
+    sub: "Awizacje z programu Renger Ochrona Patrol – telefony RengerNFCpatrol sprawdzają po nich tablice pojazdów",
+    orderCol: "wazna_od",
+    cols: [["nr","Nr"],["osoby","Osoby"],["firma","Firma"],["tablice","Tablice"],["karty","Karty"],["wazna_od","Od"],["wazna_do","Do"],["status","Status"]]
   },
   reports: {
     table: "renger_reports",
@@ -1503,7 +1511,8 @@ async function loadAll(notifyNew = true) {
 
   for (let [k, c] of Object.entries(configs)) {
     try {
-      const rows = serverRows ? mergedRows(k, serverRows[k]) : await fetchTable(c);
+      // awizacje zostają na serwerze (telefony sprawdzają po nich tablice) – nie przenosimy ich na Dysk
+      const rows = serverRows ? (DRIVE_TABS[k] ? mergedRows(k, serverRows[k]) : (serverRows[k] || [])) : await fetchTable(c);
       cache[k] = rows;
       totalCached += rows.length;
 
@@ -1600,11 +1609,13 @@ function render() {
       let v = r[key];
       if (key.includes("_at")) v = date(v);
       if (key === "status") {
-        const cls = ["flagged","high","critical","open"].includes(String(v).toLowerCase()) ? "tag crit" : "tag";
+        const cls = ["flagged","high","critical","open","brak awizacji","odrzucona"].includes(String(v).toLowerCase()) ? "tag crit" : "tag";
         v = `<span class="${cls}">${esc(v)}</span>`;
       } else if (key === "priority") {
         const cls = ["high","critical"].includes(String(v).toLowerCase()) ? "tag crit" : "tag warn";
         v = `<span class="${cls}">${esc(v)}</span>`;
+      } else if (Array.isArray(v)) {
+        v = esc(v.join(", "));
       } else {
         v = esc(v);
       }
