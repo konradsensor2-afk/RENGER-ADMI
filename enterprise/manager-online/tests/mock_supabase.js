@@ -1,6 +1,17 @@
 // Atrapa supabase-js WYŁĄCZNIE do automatycznych testów interfejsu (dane fikcyjne).
 (function () {
   const S = window.__mock = Object.assign({ role: "super_admin", aal: "aal1", factor: true, calls: [] }, window.__mockInit || {});
+  const nas = { id: "t-nas", name: "NAS Zakład", kind: "smb_nas", config: { agent_url: "https://nas-agent.sknexilis.test:8787", share: "\\\\NAS01\\RENGER" }, secret_ref: "NAS", enabled: true, is_default: false, objects: 1204, bytes: 8.2e8,
+    health: { online: true, checked_at: new Date().toISOString(), latency_ms: 9, free_bytes: 6e10, total_bytes: 1e12 } };
+  S.infra = { profile: { mode: S.infraMode || "hybrid", api_url: S.noUrl ? null : "https://renger.sknexilis.test", https_mode: "internal_ca", tls_min: "1.2", cert_expires_at: new Date(Date.now() + 20 * 864e5).toISOString(), vendor_telemetry: false, auth_mode: "supabase_auth" },
+    db: { version: "17.6", size_bytes: 52428800, connections: 14, max_connections: 100, schema: ["0001_core_auth_rbac","0006_infrastruktura_magazyny"] },
+    targets: [{ id: "t-sb", name: "Supabase Storage (sk-files)", kind: "supabase_storage", config: { bucket: "sk-files" }, enabled: true, is_default: true, objects: 10, bytes: 3e6, health: null },
+              nas, { id: "t-r2", name: "R2 Zdjęcia", kind: "r2", config: { bucket: "renger-foto", account_id: "0123456789abcdef0123456789abcdef" }, secret_ref: "R2_FOTO", enabled: true, objects: 0, bytes: 0, health: { online: false, checked_at: new Date().toISOString(), last_error: "Timeout" } }],
+    routes: [{ category: "incident_photos", label: "Zdjęcia incydentów", kind: "files", target_id: "t-nas", retention_days: 365 },
+             { category: "anpr_photos", label: "Zdjęcia tablic rejestracyjnych (ANPR)", kind: "files", target_id: "t-sb", retention_days: 30 },
+             { category: "awizacje", label: "Awizacje", kind: "records", target_id: null, retention_days: null }],
+    migrations: [{ id: "m1", category: "incident_photos", from_target: "t-sb", to_target: "t-nas", status: "done", total: 1204, verified: 1204, failed: 0 }],
+    backup_schedule: { enabled: true, frequency: "daily", at_hour: 2, keep_last: 14, last_run_at: new Date().toISOString(), last_status: "ok" }, errors_24h: 1 };
   const users = [
     { id: "u-adam", email: "adam.test@sknexilis.test", full_name: "Adam Testowy", role: S.role, is_active: true },
     { id: "u-pat", email: "patrol1@sknexilis.test", full_name: "Jan Przykładowy", role: "patrol", is_active: true }];
@@ -20,7 +31,10 @@
     sk_routes: [{ id: "r1", name: "Obchód nocny", max_duration_min: 60, is_active: true }],
     sk_email_inbox: [{ received_at: new Date().toISOString(), sender: "logistyka@sknexilis.test", subject: "Awizacja dostawy", spf: "pass", dkim: "pass", dmarc: "pass", auth_aligned: true, accepted: true },
                      { received_at: new Date().toISOString(), sender: "oszust@example.test", subject: "Pilne", spf: "fail", dkim: "none", dmarc: "fail", auth_aligned: false, accepted: false, reject_reason: "Nadawca spoza listy zatwierdzonych" }],
-    sk_backups: [{ id: "b1", kind: "dane", created_at: new Date().toISOString(), size_bytes: 52000, sha256: "a".repeat(64), storage_path: "2026-12/k.json.gz" }], sk_audit_log: [{ at: new Date().toISOString(), actor_email: "adam.test@sknexilis.test", action: "user.role_changed", target_type: "user", details: { email: "patrol1@sknexilis.test" } }]
+    sk_server_events: [{ id: 1, at: new Date().toISOString(), level: "error", source: "storage", message: "R2 Zdjęcia: Timeout" },
+                       { id: 2, at: new Date().toISOString(), level: "warning", source: "storage", message: "Mniej niż 10% wolnego miejsca w magazynie" }],
+    sk_backups: [{ id: "b0", kind: "dane", created_at: new Date().toISOString(), size_bytes: 61000, sha256: "c".repeat(64), storage_path: "harmonogram/2026-12/renger_kopia_x.json.gz", via_gateway: true },
+                 { id: "b1", kind: "dane", created_at: new Date().toISOString(), size_bytes: 52000, sha256: "a".repeat(64), storage_path: "2026-12/k.json.gz" }], sk_audit_log: [{ at: new Date().toISOString(), actor_email: "adam.test@sknexilis.test", action: "user.role_changed", target_type: "user", details: { email: "patrol1@sknexilis.test" } }]
   };
   function builder(t) {
     let rows = tables[t] || [], filt = null, single = false;
@@ -56,6 +70,16 @@
       if (fn === "sk_admin_diagnostics") return { data: { schema: ["0001","0002","0003"], db_size_mb: 12.4, server_time: new Date().toISOString(),
         devices: [{ label: "Telefon 1", status: "active", app_version: "3.2.0", last_seen_at: new Date().toISOString() }], devices_silent_24h: 0,
         open_fire_alarms: 0, open_sos: 0, overdue_commands: 1, awizacje_to_review: 0, emails_rejected_24h: 2, last_backup: new Date().toISOString(), unfinished_patrols: 0 }, error: null };
+      if (fn === "sk_admin_infra_status") return { data: S.infra, error: null };
+      if (["sk_admin_set_infra","sk_admin_upsert_storage_target","sk_admin_set_route","sk_admin_set_default_target","sk_admin_delete_storage_target","sk_admin_import_infra"].includes(fn)) {
+        if (!S.freshMfa) return { error: { message: "Operacja krytyczna: potwierdź ponownie kodem 2FA" } };
+        if (fn === "sk_admin_set_infra") { if (args.p.api_url && !/^https:/.test(args.p.api_url)) return { error: { message: "violates check constraint sk_infra_profile_api_url_check" } }; Object.assign(S.infra.profile, args.p); }
+        if (fn === "sk_admin_upsert_storage_target") { S.infra.targets.push({ id: "t-new", name: args.p.name, kind: args.p.kind, config: args.p.config, secret_ref: args.p.secret_ref, enabled: true, objects: 0, bytes: 0 }); return { data: "t-new", error: null }; }
+        if (fn === "sk_admin_set_route") { const r = S.infra.routes.find(x => x.category === args.p_category); if (args.p_migrate) { S.infra.migrations.unshift({ id: "m-new", category: args.p_category, from_target: r.target_id, to_target: args.p_target, status: "planned", total: 3, verified: 0, failed: 0 }); return { data: "m-new", error: null }; } r.target_id = args.p_target; r.retention_days = args.p_retention_days; return { data: null, error: null }; }
+        if (fn === "sk_admin_delete_storage_target") { const t = S.infra.targets.find(x => x.id === args.p_id); if (args.p_confirm !== t.name) return { error: { message: "Przepisz dokładnie nazwę magazynu, aby potwierdzić" } }; S.infra.targets = S.infra.targets.filter(x => x.id !== args.p_id); }
+        if (fn === "sk_admin_import_infra") return { data: { targets: args.p.targets.length, routes: args.p.routes.length, missing_secrets: ["NAS"] }, error: null };
+        return { data: null, error: null }; }
+      if (fn === "sk_admin_export_infra") return { data: { format: "renger-infra/1", targets: S.infra.targets.map(t => ({ name: t.name, kind: t.kind, config: t.config, secret_ref: t.secret_ref })), routes: [], profile: S.infra.profile }, error: null };
       if (fn === "sk_admin_config_snapshot") return { data: { format: "renger-config-1", created_at: new Date().toISOString(), sk_settings: [] }, error: null };
       return { data: null, error: null }; },
     storage: { from: () => ({ createSignedUrl: async (p, ttl) => { S.calls.push(["signed", p, ttl]); return { data: { signedUrl: "https://test.supabase.co/storage/v1/object/sign/sk-files/" + p + "?token=abc" }, error: null }; },
@@ -64,6 +88,11 @@
     functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.body]);
       if (n === "mail-intake" && o.body.action === "test") return { data: { ok: true, mailbox: "INBOX", messages: 12, unseen: 2, warning: null }, error: null };
       if (n === "mail-intake" && o.body.action === "run") return { data: { ok: true, processed: 2, accepted: 1, needs_review: 0, rejected: 1, duplicates: 0, errors: [] }, error: null };
+      if (n.startsWith("storage-gateway?op=test")) { const t = S.infra.targets.find(x => x.id === o.body.target_id);
+        if (t.kind === "r2") return { data: { ok: false, write: false, read: false, integrity: false, delete: false, private: null, latency_ms: 5000, error: "S3: zapis nieudany (403) SignatureDoesNotMatch" }, error: null };
+        t.health = { online: true, checked_at: new Date().toISOString(), latency_ms: 14, free_bytes: 7e11, total_bytes: 1e12 };
+        return { data: { ok: true, write: true, read: true, integrity: true, private: true, delete: true, latency_ms: 14, free_bytes: 7e11, total_bytes: 1e12 }, error: null }; }
+      if (n.startsWith("storage-gateway?op=get")) return { data: new Blob(["kopia"]), error: null };
       if (n === "admin-backup" && o.body.action === "backup") return { data: { ok: true, size_bytes: 53000, sha256: "b".repeat(64) }, error: null };
       return { data: { ok: true }, error: null }; } },
     channel() { const c = { state: "joined", on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} }; } };

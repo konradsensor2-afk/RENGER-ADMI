@@ -97,7 +97,7 @@ with sync_playwright() as p:
     pg.screenshot(path=str(OUT / "05_kreator_laptop.png"))
     # Kopie
     pg.click("#nav button[data-sec=backup]"); pg.wait_for_timeout(200)
-    check("23 lista kopii zapasowych", pg.locator("#backupBody tr").count() == 1)
+    check("23 lista kopii zapasowych (ręczna + z harmonogramu)", pg.locator("#backupBody tr").count() == 2)
     pg.click("#btnBackupNow"); pg.wait_for_timeout(300)
     check("24 wykonanie kopii przez funkcję admin-backup", "Kopia gotowa" in pg.inner_text("#backupMsg"))
     with pg.expect_download() as dl:

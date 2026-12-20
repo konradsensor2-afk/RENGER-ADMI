@@ -81,6 +81,18 @@ th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.05em}
 code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}
 .toast{position:fixed;right:16px;bottom:16px;z-index:30;max-width:360px}
 .toast div{background:#1d222a;border:1px solid var(--line);border-left:4px solid var(--acc);padding:10px 14px;border-radius:10px;margin-top:8px;box-shadow:0 10px 24px #0008}
+.mode{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:#0f1216;color:var(--text);margin:0;font-size:14px;letter-spacing:0}
+.mode input{width:auto;align-self:flex-start}
+.mode span{color:var(--muted);font-size:12px}
+.mode:has(input:checked){border-color:var(--acc);background:#ff5a1f18;box-shadow:inset 0 0 0 1px var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;background:#5b6573}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.off{background:var(--bad);box-shadow:0 0 8px var(--bad)}.dot.warn{background:var(--warn)}
+.bar{height:8px;border-radius:99px;background:#0f1216;border:1px solid var(--line);overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),#7be3a8)}
+.bar.warn i{background:linear-gradient(90deg,var(--warn),#ffd27a)}.bar.bad i{background:linear-gradient(90deg,var(--bad),#ff8a8b)}
+.wiz{width:min(760px,100%)!important;max-height:92vh;overflow:auto}
+.wizbar{height:6px;background:#0f1216;border-radius:99px;margin:12px 0;overflow:hidden}.wizbar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.kind-ic{font-size:18px;margin-right:6px}
 @media (max-width:820px){
   .layout{grid-template-columns:1fr}
   nav.side{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;overflow-x:auto;padding:6px;border-right:0;border-top:2px solid var(--acc)}
@@ -172,6 +184,7 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <button data-sec="devices"><span class="ic">📱</span>Urządzenia</button>
     <button data-sec="mail"><span class="ic">📨</span>Poczta i nadawcy</button>
     <button data-sec="config"><span class="ic">⚙</span>Konfiguracja</button>
+    <button data-sec="server"><span class="ic">🖧</span>Server Configuration</button>
     <button data-sec="android"><span class="ic">🤖</span>Aplikacja Android</button>
     <button data-sec="builder"><span class="ic">🧩</span>Kreator</button>
     <button data-sec="backup"><span class="ic">💾</span>Kopie</button>
@@ -324,6 +337,106 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
         <div class="tablewrap"><table><thead><tr><th>Urządzenie</th><th>Status</th><th>Wersja</th><th>Ostatnio online</th><th>Ostatnia synchronizacja</th></tr></thead><tbody id="diagDevBody"></tbody></table></div>
       </div>
     </div>
+    <div id="sec-server" class="hidden">
+      <div class="card srvhead">
+        <div class="section-title"><h3>SERVER CONFIGURATION</h3><span class="pill" id="srvModePill">—</span><span class="spacer"></span>
+          <button class="btn sm" id="btnSrvWizard">Kreator pierwszego uruchomienia</button><button class="btn sec sm" id="btnSrvRefresh">Odśwież</button></div>
+        <div class="grid" id="srvKpis"></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0">Baza danych, logowanie i magazyn plików to osobne ustawienia. NAS, SMB, S3, R2 i Azure Blob przechowują wyłącznie pliki – nie zastępują bazy danych.
+          Sekrety (klucze S3/Azure, klucz agenta NAS) ustawia informatyk na serwerze; tutaj podajesz tylko ich <b>nazwę</b>.</p>
+      </div>
+
+      <div class="row srvtabs" style="margin:12px 0" id="srvTabs">
+        <button class="tabbtn active" data-st="infra">🖧 Infrastruktura</button><button class="tabbtn" data-st="stores">🗄 Magazyny</button>
+        <button class="tabbtn" data-st="routes">🧭 Miejsca zapisu i retencja</button><button class="tabbtn" data-st="migr">⇄ Migracje</button>
+        <button class="tabbtn" data-st="bkp">💾 Kopie i przywracanie</button><button class="tabbtn" data-st="errors">⚠ Historia błędów</button>
+        <button class="tabbtn" data-st="io">⇅ Eksport / import</button>
+      </div>
+
+      <form class="card st" id="st-infra">
+        <div class="section-title"><h3>Rodzaj infrastruktury</h3></div>
+        <div class="grid modes" id="srvModes">
+          <label class="mode"><input type="radio" name="srvMode" value="supabase_cloud"><b>☁ Supabase Cloud</b><span>Projekt Supabase należący do SK Nexilis.</span></label>
+          <label class="mode"><input type="radio" name="srvMode" value="supabase_self_hosted"><b>🏭 Supabase Self-Hosted</b><span>Serwer w zakładzie (pakiet 03_SERVER).</span></label>
+          <label class="mode"><input type="radio" name="srvMode" value="internal_server"><b>🖥 Wewnętrzny serwer SK Nexilis</b><span>Istniejąca infrastruktura IT firmy (VM, klaster).</span></label>
+          <label class="mode"><input type="radio" name="srvMode" value="hybrid"><b>⇄ Tryb hybrydowy</b><span>Baza w jednym miejscu, pliki w wybranych magazynach.</span></label>
+        </div>
+        <div class="grid" style="margin-top:6px">
+          <div><label for="srvUrl">Adres serwera API (https://…)</label><input id="srvUrl" placeholder="https://renger.sknexilis.local" autocomplete="off"></div>
+          <div><label for="srvPort">Port</label><input id="srvPort" type="number" min="1" max="65535" placeholder="443"></div>
+          <div><label for="srvAuthMode">Uwierzytelnianie</label><select id="srvAuthMode"><option value="supabase_auth">Supabase Auth na tym samym serwerze</option><option value="supabase_auth_external">Osobny adres Auth</option></select></div>
+          <div><label for="srvAuthUrl">Adres Auth (gdy osobny)</label><input id="srvAuthUrl" placeholder="https://auth.sknexilis.local" autocomplete="off"></div>
+          <div><label for="srvHttps">HTTPS / certyfikat</label><select id="srvHttps"><option value="managed">Zarządzany przez dostawcę (Supabase Cloud)</option><option value="letsencrypt">Let's Encrypt</option><option value="internal_ca">Wewnętrzny CA firmy</option><option value="own_certificate">Własny certyfikat firmy</option></select></div>
+          <div><label for="srvTls">Minimalna wersja TLS</label><select id="srvTls"><option value="1.2">TLS 1.2</option><option value="1.3">TLS 1.3</option></select></div>
+          <div><label for="srvCertExp">Certyfikat ważny do</label><input id="srvCertExp" type="date"></div>
+          <div><label for="srvPubKey">Klucz publiczny API (anon / publishable)</label><input id="srvPubKey" autocomplete="off" placeholder="nigdy klucz service_role"></div>
+        </div>
+        <label class="row" style="color:var(--text);margin-top:12px"><input type="checkbox" id="srvTelemetry" style="width:auto"> Zgoda na przesyłanie danych diagnostycznych do CCTVG (domyślnie wyłączone; bez zgody nic nie jest wysyłane)</label>
+        <div class="row" style="margin-top:12px"><button class="btn" type="submit">Zapisz konfigurację serwera</button><button class="btn sec" type="button" id="btnSrvPing">Test połączenia</button><span id="srvInfraMsg" class="msg"></span></div>
+        <div class="card" style="margin-top:12px;background:#0f1216"><div class="section-title"><h3 style="font-size:15px">Monitoring bazy danych</h3></div><div class="grid" id="srvDb"></div></div>
+      </form>
+
+      <div class="card st hidden" id="st-stores">
+        <div class="section-title"><h3>Magazyny plików</h3></div>
+        <div class="tablewrap"><table><thead><tr><th>Magazyn</th><th>Rodzaj</th><th>Stan</th><th>Miejsce</th><th>Pliki</th><th>Akcje</th></tr></thead><tbody id="srvStoresBody"></tbody></table></div>
+        <form id="formStore" class="card" style="margin-top:12px;background:#0f1216">
+          <div class="section-title"><h3 style="font-size:15px" id="storeFormTitle">Dodaj magazyn</h3></div>
+          <input type="hidden" id="stId">
+          <div class="grid">
+            <div><label for="stName">Nazwa</label><input id="stName" required maxlength="60" placeholder="np. NAS Zakład"></div>
+            <div><label for="stKind">Rodzaj</label><select id="stKind">
+              <option value="smb_nas">Firmowy NAS / SMB (RENGER Storage Agent)</option><option value="local_server">Lokalny magazyn na serwerze</option>
+              <option value="s3">Amazon S3</option><option value="r2">Cloudflare R2</option><option value="azure_blob">Microsoft Azure Blob Storage</option>
+              <option value="supabase_storage">Supabase Storage</option></select></div>
+            <div><label for="stSecret">Nazwa sekretu na serwerze</label><input id="stSecret" placeholder="np. NAS_ZAKLAD" pattern="[A-Z][A-Z0-9_]{1,40}"></div>
+          </div>
+          <div class="grid" id="stFields"></div>
+          <div class="note" id="stSecretHint"></div>
+          <div class="row"><button class="btn" type="submit">Zapisz magazyn</button><button class="btn sec" type="button" id="btnStoreReset">Wyczyść</button><span id="storeMsg" class="msg"></span></div>
+        </form>
+      </div>
+
+      <div class="card st hidden" id="st-routes">
+        <div class="section-title"><h3>Gdzie zapisywać dane</h3></div>
+        <p class="muted" style="font-size:13px">Pliki (zdjęcia, PDF, raporty, kopie) możesz kierować do dowolnego magazynu. Rekordy bazy (konta, awizacje, patrole, wiadomości, dzienniki) zawsze są w bazie danych – dla nich ustawiasz okres przechowywania i opcjonalne archiwum. Zmiana magazynu z istniejącymi plikami uruchamia migrację z weryfikacją SHA-256; dane są czytane ze starego miejsca, dopóki migracja się nie zakończy.</p>
+        <div class="tablewrap"><table><thead><tr><th>Dane</th><th>Rodzaj</th><th>Miejsce zapisu</th><th>Archiwum</th><th>Przechowywanie (dni)</th><th></th></tr></thead><tbody id="srvRoutesBody"></tbody></table></div>
+        <div id="routeMsg" class="msg"></div>
+      </div>
+
+      <div class="card st hidden" id="st-migr">
+        <div class="section-title"><h3>Migracje danych między magazynami</h3></div>
+        <p class="muted" style="font-size:13px">Każdy plik jest kopiowany, odczytywany ponownie z nowego magazynu i porównywany sumą SHA-256. Trasa przełącza się dopiero, gdy wszystkie pliki są zweryfikowane. Postęp odświeża się co 5 minut (zadanie serwera) albo przyciskiem Odśwież.</p>
+        <div class="tablewrap"><table><thead><tr><th>Kategoria</th><th>Z → do</th><th>Status</th><th>Postęp</th><th>Błędy</th><th></th></tr></thead><tbody id="srvMigrBody"></tbody></table></div>
+      </div>
+
+      <div class="card st hidden" id="st-bkp">
+        <div class="section-title"><h3>Harmonogram kopii zapasowych</h3></div>
+        <form class="grid" id="formBkpSched" novalidate>
+          <div><label for="bsEnabled">Harmonogram</label><select id="bsEnabled"><option value="false">Wyłączony</option><option value="true">Włączony</option></select></div>
+          <div><label for="bsFreq">Częstotliwość</label><select id="bsFreq"><option value="hourly">Co godzinę</option><option value="daily">Codziennie</option><option value="weekly">Co tydzień</option></select></div>
+          <div><label for="bsHour">Godzina</label><input id="bsHour" type="number" min="0" max="23"></div>
+          <div><label for="bsDay">Dzień tygodnia (co tydzień)</label><select id="bsDay"><option value="1">Poniedziałek</option><option value="2">Wtorek</option><option value="3">Środa</option><option value="4">Czwartek</option><option value="5">Piątek</option><option value="6">Sobota</option><option value="7">Niedziela</option></select></div>
+          <div><label for="bsKeep">Ile ostatnich kopii trzymać</label><input id="bsKeep" type="number" min="1" max="365"></div>
+          <div style="align-self:end"><button class="btn" type="submit">Zapisz harmonogram</button></div>
+        </form>
+        <div id="bsMsg" class="msg"></div>
+        <p class="muted" style="font-size:13px">Kopie z harmonogramu trafiają do magazynu kategorii „Kopie zapasowe” (np. NAS) z sumą SHA-256. Ostatnia: <b id="bsLast">—</b>.</p>
+        <div class="note"><b>Przywracanie.</b> Kopię danych pobierzesz w zakładce <a href="#backup" id="lnkBackups">Kopie</a>. Pełne odtworzenie serwera własnego (baza + pliki) wykonuje informatyk poleceniem <code>scripts/przywroc.sh &lt;katalog_kopii&gt;</code> – skrypt najpierw sprawdza sumy SHA-256 i wymaga wpisania PRZYWRÓĆ. Konfigurację infrastruktury przywrócisz importem w zakładce Eksport / import.</div>
+      </div>
+
+      <div class="card st hidden" id="st-errors">
+        <div class="section-title"><h3>Historia błędów i zdarzeń serwera</h3><span class="spacer"></span><select id="evLevel" style="max-width:180px"><option value="">Wszystkie</option><option value="error">Błędy</option><option value="warning">Ostrzeżenia</option><option value="info">Informacje</option></select></div>
+        <div class="tablewrap"><table><thead><tr><th>Kiedy</th><th>Poziom</th><th>Źródło</th><th>Komunikat</th></tr></thead><tbody id="srvEvBody"></tbody></table></div>
+      </div>
+
+      <div class="card st hidden" id="st-io">
+        <div class="section-title"><h3>Eksport i import konfiguracji infrastruktury</h3></div>
+        <p class="muted" style="font-size:13px">Plik zawiera tryb serwera, adresy, magazyny, miejsca zapisu, retencję i harmonogram kopii – <b>bez żadnych sekretów</b> (tylko ich nazwy). Plik z hasłem lub kluczem zostanie odrzucony. Po imporcie na nowym serwerze informatyk ustawia sekrety pod tymi samymi nazwami.</p>
+        <div class="row"><button class="btn sec" id="btnInfraExport">Eksportuj konfigurację (.json)</button>
+          <label class="btn sec" style="margin:0">Importuj z pliku<input type="file" id="infraImportFile" accept=".json,application/json" class="hidden"></label></div>
+        <div id="ioMsg" class="msg"></div>
+      </div>
+    </div>
     <div id="sec-audit" class="hidden card">
       <div class="section-title"><h3>Dziennik audytu</h3><span class="spacer"></span><input id="auditFilter" placeholder="filtruj" style="max-width:220px"></div>
       <p class="muted" style="font-size:13px">Dziennik jest tylko do odczytu – wpisów nie da się zmienić ani usunąć, także z poziomu bazy.</p>
@@ -351,6 +464,27 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <div class="row" style="margin-top:14px"><button class="btn bad" type="submit">Wykonaj</button><button class="btn sec" type="button" id="btnCritCancel">Anuluj</button></div>
     <div id="critMsg" class="msg"></div>
   </form>
+</div>
+<!-- Potwierdzenie zmian serwera kodem 2FA -->
+<div id="srvMfaModal" class="modal hidden">
+  <form class="card" id="formSrvMfa">
+    <h3 style="margin-top:0" id="srvMfaTitle">Potwierdź zmianę serwera</h3>
+    <p id="srvMfaText" class="muted"></p>
+    <div id="srvMfaTypeBox" class="hidden"><label for="srvMfaType">Wpisz: <b id="srvMfaWord"></b></label><input id="srvMfaType" autocomplete="off"></div>
+    <label for="srvMfaCode">Aktualny kod 2FA z aplikacji</label><input id="srvMfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Potwierdź</button><button class="btn sec" type="button" id="btnSrvMfaCancel">Anuluj</button></div>
+    <div id="srvMfaMsg" class="msg"></div>
+  </form>
+</div>
+<!-- Kreator pierwszego uruchomienia -->
+<div id="wizModal" class="modal hidden">
+  <div class="card wiz">
+    <div class="row"><h3 style="margin:0">Kreator konfiguracji serwera</h3><span class="spacer"></span><span class="muted" id="wizStepNo"></span></div>
+    <div class="wizbar"><i id="wizBar"></i></div>
+    <div id="wizBody"></div>
+    <div class="row" style="margin-top:14px"><button class="btn sec" id="btnWizBack">Wstecz</button><span class="spacer"></span><button class="btn sec" id="btnWizClose">Zamknij</button><button class="btn" id="btnWizNext">Dalej</button></div>
+    <div id="wizMsg" class="msg"></div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -488,14 +622,14 @@ async function freshMfa(code) {
 }
 
 // ---------- Nawigacja ----------
-const SECTIONS = ["dash","users","invites","devices","mail","config","android","builder","backup","diag","audit","security"];
+const SECTIONS = ["dash","users","invites","devices","mail","config","server","android","builder","backup","diag","audit","security"];
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => openSection(b.dataset.sec));
 function openSection(sec) {
   if (!SECTIONS.includes(sec)) sec = "dash";
   history.replaceState(null, "", "#" + sec);
   SECTIONS.forEach(s => $("sec-" + s).classList.toggle("hidden", s !== sec));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
-  ({ dash: loadDash, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, android: loadApk, builder: loadBuilder, backup: loadBackups, diag: loadDiag, audit: loadAudit, security: loadFactors })[sec]();
+  ({ dash: loadDash, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, server: loadServer, android: loadApk, builder: loadBuilder, backup: loadBackups, diag: loadDiag, audit: loadAudit, security: loadFactors })[sec]();
   $("syncState").textContent = "Odświeżono: " + new Date().toLocaleTimeString("pl-PL");
 }
 const fail = (where, error) => { toast(where + ": " + (error?.message || error)); console.error(where, error); };
@@ -844,13 +978,13 @@ $("builderBody").onclick = async e => {
 };
 
 // ---------- Kopie zapasowe ----------
-const fmtSize = n => n == null ? "—" : n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(1) + " kB";
+const fmtSize = n => n == null ? "—" : n > 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(1) + " kB";
 async function edgeError(error, data) { return error ? ((await error.context?.json?.().catch(() => null))?.error || error.message) : data?.error || null; }
 async function loadBackups() {
   const { data, error } = await db.from("sk_backups").select("*").order("created_at", { ascending: false }).limit(60);
   if (error) return fail("Kopie", error);
   $("backupBody").innerHTML = data.map(b => `<tr><td>${fmt(b.created_at)}</td><td>${esc(b.kind)}</td><td>${fmtSize(b.size_bytes)}</td>
-    <td><code title="${esc(b.sha256)}">${esc((b.sha256 || "").slice(0, 16))}…</code></td><td><button class="btn sm sec" data-dl="${esc(b.storage_path)}">Pobierz</button></td></tr>`).join("")
+    <td><code title="${esc(b.sha256)}">${esc((b.sha256 || "").slice(0, 16))}…</code></td><td><button class="btn sm sec" data-dl="${esc(b.storage_path)}" data-gw="${b.via_gateway ? 1 : ""}">Pobierz</button>${b.via_gateway ? ' <span class="muted" style="font-size:12px">harmonogram</span>' : ""}</td></tr>`).join("")
     || `<tr><td class="muted" colspan="5">Brak kopii. Wykonaj pierwszą kopię.</td></tr>`;
 }
 $("btnBackupNow").onclick = async () => {
@@ -863,6 +997,11 @@ $("btnBackupNow").onclick = async () => {
 };
 $("backupBody").onclick = async e => {
   const b = e.target.closest("button[data-dl]"); if (!b) return;
+  if (b.dataset.gw) { // kopia z harmonogramu – w magazynie kategorii „Kopie zapasowe” (np. NAS), pobierana przez serwer
+    const { data, error } = await gwInvoke("get", { category: "backups", key: b.dataset.dl });
+    if (error) return fail("Pobieranie", await edgeError(error, null));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = b.dataset.dl.split("/").pop(); a.click(); return;
+  }
   const { data, error } = await db.storage.from("sk-backups").createSignedUrl(b.dataset.dl, 120, { download: true });
   error ? fail("Pobieranie", error) : (location.href = data.signedUrl);
 };
@@ -950,6 +1089,299 @@ $("btnQrPng").onclick = () => { const a = document.createElement("a"); a.href = 
 $("btnQrCopy").onclick = async () => { try { await navigator.clipboard.writeText(apkLink); toast("Skopiowano link."); } catch (_) { prompt("Link do pobrania:", apkLink); } };
 
 boot();
+
+// =====================================================================
+// SERVER CONFIGURATION (RC 1.3): infrastruktura, magazyny, miejsca zapisu, migracje, kopie, błędy, eksport/import
+// =====================================================================
+const MODE_PL = { supabase_cloud: "Supabase Cloud", supabase_self_hosted: "Supabase Self-Hosted", internal_server: "Wewnętrzny serwer SK Nexilis", hybrid: "Tryb hybrydowy" };
+const KIND_PL = { supabase_storage: "Supabase Storage", s3: "Amazon S3", r2: "Cloudflare R2", azure_blob: "Azure Blob Storage", smb_nas: "NAS / SMB", local_server: "Lokalny magazyn serwera" };
+const KIND_IC = { supabase_storage: "⚡", s3: "🅰", r2: "☁", azure_blob: "🔷", smb_nas: "🗄", local_server: "🖴" };
+const MIGR_PL = { planned: "Zaplanowana", running: "W toku", done: "Zakończona", failed: "Przerwana (błędy)", cancelled: "Anulowana" };
+const KIND_FIELDS = {
+  smb_nas: [["agent_url", "Adres RENGER Storage Agent (https://…:8787)", "https://nas-agent.sknexilis.local:8787"], ["share", "Udział SMB (opis, np. \\\\NAS01\\RENGER)", "\\\\NAS01\\RENGER"]],
+  local_server: [["agent_url", "Adres RENGER Storage Agent", "http://renger-storage-agent:8787"], ["base_path", "Katalog na serwerze (opis)", "/srv/renger"]],
+  s3: [["bucket", "Kosz (bucket)", "sk-renger"], ["region", "Region", "eu-central-1"], ["endpoint", "Własny adres (opcjonalnie, np. MinIO)", ""], ["prefix", "Prefiks ścieżki (opcjonalnie)", ""]],
+  r2: [["bucket", "Kosz (bucket)", "renger-foto"], ["account_id", "Identyfikator konta Cloudflare (32 znaki)", ""], ["prefix", "Prefiks (opcjonalnie)", ""]],
+  azure_blob: [["account", "Konto magazynu", "sknexilisdocs"], ["container", "Kontener", "renger-pdf"], ["prefix", "Prefiks (opcjonalnie)", ""]],
+  supabase_storage: [["bucket", "Kosz Supabase", "sk-files"]],
+};
+const SECRET_HINT = { smb_nas: ["AGENT_KEY"], local_server: ["AGENT_KEY"], s3: ["ACCESS_KEY_ID", "SECRET_ACCESS_KEY"], r2: ["ACCESS_KEY_ID", "SECRET_ACCESS_KEY"], azure_blob: ["ACCOUNT_KEY"], supabase_storage: [] };
+let srv = null, srvTab = "infra";
+
+function gwInvoke(op, params = {}, body) {
+  const q = new URLSearchParams({ op, ...params }).toString();
+  return db.functions.invoke("storage-gateway?" + q, { body: body ?? {} });
+}
+// Każda zmiana serwera: świeży kod 2FA (+ opcjonalnie przepisanie słowa), potem wywołanie RPC
+let srvMfaRun = null;
+function srvConfirm({ title, text, word = null, run }) {
+  $("srvMfaTitle").textContent = title; $("srvMfaText").textContent = text || "";
+  $("srvMfaTypeBox").classList.toggle("hidden", !word); $("srvMfaWord").textContent = word || ""; $("srvMfaType").value = "";
+  $("srvMfaCode").value = ""; setMsg("srvMfaMsg", ""); srvMfaRun = { run, word };
+  $("srvMfaModal").classList.remove("hidden"); (word ? $("srvMfaType") : $("srvMfaCode")).focus();
+}
+$("btnSrvMfaCancel").onclick = () => $("srvMfaModal").classList.add("hidden");
+$("formSrvMfa").onsubmit = async e => {
+  e.preventDefault();
+  if (srvMfaRun.word && $("srvMfaType").value.trim() !== srvMfaRun.word) return setMsg("srvMfaMsg", "Wpisz dokładnie: " + srvMfaRun.word);
+  const code = $("srvMfaCode").value.trim();
+  if (!/^\d{6}$/.test(code)) return setMsg("srvMfaMsg", "Wpisz 6 cyfr kodu 2FA.");
+  const err = await freshMfa(code); if (err) return setMsg("srvMfaMsg", "Kod 2FA nieprawidłowy.");
+  const res = await srvMfaRun.run($("srvMfaType").value.trim());
+  if (res?.error) return setMsg("srvMfaMsg", res.error.message || String(res.error));
+  $("srvMfaModal").classList.add("hidden"); toast("Zapisano."); loadServer();
+};
+
+document.querySelectorAll("#srvTabs .tabbtn").forEach(b => b.onclick = () => { srvTab = b.dataset.st; renderSrvTabs(); });
+function renderSrvTabs() {
+  document.querySelectorAll("#srvTabs .tabbtn").forEach(b => b.classList.toggle("active", b.dataset.st === srvTab));
+  document.querySelectorAll("#sec-server .st").forEach(el => el.classList.toggle("hidden", el.id !== "st-" + srvTab));
+  if (srvTab === "errors") loadSrvEvents();
+}
+const fmtBytes = n => n == null ? "—" : fmtSize(Number(n));
+function healthCell(h) {
+  if (!h) return `<span class="dot"></span><span class="muted">nie testowano</span>`;
+  return `<span class="dot ${h.online ? "on" : "off"}"></span>${h.online ? "Online" : "Offline"}<br><span class="muted" style="font-size:12px">${fmt(h.checked_at)}${h.latency_ms != null ? " · " + h.latency_ms + " ms" : ""}${h.last_error ? "<br>" + esc(h.last_error) : ""}</span>`;
+}
+function spaceCell(h) {
+  if (!h || !h.total_bytes) return `<span class="muted">${h ? "elastyczne (chmura)" : "—"}</span>`;
+  const used = 1 - h.free_bytes / h.total_bytes, pct = Math.round(used * 100);
+  return `<div class="bar ${pct > 90 ? "bad" : pct > 75 ? "warn" : ""}"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:12px">wolne ${fmtBytes(h.free_bytes)} z ${fmtBytes(h.total_bytes)}</span>`;
+}
+
+async function loadServer() {
+  const { data, error } = await db.rpc("sk_admin_infra_status");
+  if (error) return fail("Server Configuration", error);
+  srv = data; const p = data.profile || {}, d = data.db || {};
+  $("srvModePill").textContent = MODE_PL[p.mode] || p.mode;
+  const online = (data.targets || []).filter(t => t.health?.online).length, tested = (data.targets || []).filter(t => t.health).length;
+  const certDays = p.cert_expires_at ? Math.floor((new Date(p.cert_expires_at) - Date.now()) / 864e5) : null;
+  const k = (v, label, cls = "") => `<div class="card kpi ${cls}"><b>${v}</b><span>${esc(label)}</span></div>`;
+  $("srvKpis").innerHTML =
+    k(`<span class="dot on"></span>Online`, "baza danych i API (" + esc(p.api_url || "adres z konfiguracji") + ")", "ok") +
+    k(`${online}/${(data.targets || []).length}`, "magazyny online" + (tested < (data.targets || []).length ? " (część nietestowana)" : ""), online < tested ? "bad" : "") +
+    k(esc(data.errors_24h), "błędy w ostatnich 24 h", data.errors_24h ? "bad" : "") +
+    k(certDays == null ? "—" : esc(certDays) + " dni", "do wygaśnięcia certyfikatu HTTPS", certDays != null && certDays < 30 ? "warn" : "");
+  // infrastruktura
+  document.querySelectorAll("input[name=srvMode]").forEach(r => r.checked = r.value === p.mode);
+  $("srvUrl").value = p.api_url || ""; $("srvPort").value = p.api_port || ""; $("srvAuthMode").value = p.auth_mode || "supabase_auth";
+  $("srvAuthUrl").value = p.auth_url || ""; $("srvHttps").value = p.https_mode || "managed"; $("srvTls").value = p.tls_min || "1.2";
+  $("srvCertExp").value = p.cert_expires_at ? p.cert_expires_at.slice(0, 10) : ""; $("srvPubKey").value = p.public_api_key || "";
+  $("srvTelemetry").checked = !!p.vendor_telemetry;
+  const pct = d.max_connections ? Math.round(100 * d.connections / d.max_connections) : 0;
+  $("srvDb").innerHTML = k(esc(d.version || "—"), "PostgreSQL") + k(fmtBytes(d.size_bytes), "rozmiar bazy") +
+    k(`${esc(d.connections)}/${esc(d.max_connections)}`, `połączenia (${pct}%)`, pct > 80 ? "warn" : "") +
+    k(esc((d.schema || []).length), "migracje: " + esc((d.schema || []).slice(-1)[0] || "—"));
+  // magazyny
+  $("srvStoresBody").innerHTML = (data.targets || []).map(t => `<tr>
+    <td><span class="kind-ic">${KIND_IC[t.kind] || "•"}</span><b>${esc(t.name)}</b>${t.is_default ? ' <span class="pill active">domyślny</span>' : ""}${t.enabled ? "" : ' <span class="pill blocked">wyłączony</span>'}
+      <br><span class="muted" style="font-size:12px">${esc(Object.entries(t.config || {}).map(([a, b]) => a + ": " + b).join(" · "))}${t.secret_ref ? " · sekret: " + esc(t.secret_ref) : ""}</span></td>
+    <td>${esc(KIND_PL[t.kind] || t.kind)}</td><td>${healthCell(t.health)}</td><td>${spaceCell(t.health)}</td>
+    <td>${esc(t.objects)}<br><span class="muted" style="font-size:12px">${fmtBytes(t.bytes)}</span></td>
+    <td><div class="row"><button class="btn sm" data-stest="${esc(t.id)}">Test</button>
+      <button class="btn sm sec" data-sedit="${esc(t.id)}">Edytuj</button>
+      ${t.is_default ? "" : `<button class="btn sm sec" data-sdef="${esc(t.id)}">Ustaw domyślny</button><button class="btn sm bad" data-sdel="${esc(t.id)}" data-name="${esc(t.name)}">Usuń</button>`}</div>
+      <div class="muted" style="font-size:12px" id="stres-${esc(t.id)}"></div></td></tr>`).join("") || `<tr><td colspan="6" class="muted">Brak magazynów.</td></tr>`;
+  // miejsca zapisu
+  const opts = (sel, allowNone) => (allowNone ? `<option value="">— brak —</option>` : "") +
+    (data.targets || []).filter(t => t.enabled).map(t => `<option value="${esc(t.id)}" ${t.id === sel ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  const nameOf = id => (data.targets || []).find(t => t.id === id)?.name || "—";
+  $("srvRoutesBody").innerHTML = (data.routes || []).map(r => `<tr data-cat="${esc(r.category)}" data-kind="${esc(r.kind)}" data-cur="${esc(r.target_id || "")}">
+    <td><b>${esc(r.label)}</b></td><td>${r.kind === "files" ? "pliki" : "rekordy bazy"}</td>
+    <td>${r.kind === "files" ? `<select class="rt-target">${opts(r.target_id)}</select>` : `<span class="muted">baza danych (${esc(MODE_PL[p.mode] || "")})</span>`}</td>
+    <td><select class="rt-archive">${opts(r.archive_target_id, true)}</select></td>
+    <td><input class="rt-ret" type="number" min="1" max="3650" placeholder="bez limitu" value="${esc(r.retention_days ?? "")}" style="max-width:120px"></td>
+    <td><button class="btn sm" data-rsave="${esc(r.category)}">Zapisz</button></td></tr>`).join("");
+  // migracje
+  $("srvMigrBody").innerHTML = (data.migrations || []).map(m => {
+    const done = m.total ? Math.round(100 * m.verified / m.total) : 0;
+    return `<tr><td>${esc((data.routes || []).find(r => r.category === m.category)?.label || m.category)}</td><td>${esc(nameOf(m.from_target))} → ${esc(nameOf(m.to_target))}</td>
+      <td><span class="pill ${m.status === "done" ? "active" : m.status === "failed" ? "blocked" : "pending"}">${esc(MIGR_PL[m.status] || m.status)}</span></td>
+      <td><div class="bar ${m.failed ? "warn" : ""}"><i style="width:${done}%"></i></div><span class="muted" style="font-size:12px">${esc(m.verified)}/${esc(m.total)} zweryfikowanych (SHA-256)</span></td>
+      <td>${m.failed ? `<span style="color:var(--bad)">${esc(m.failed)}</span><br><span class="muted" style="font-size:12px">${esc(m.last_error || "")}</span>` : "0"}</td>
+      <td>${["planned", "running"].includes(m.status) ? `<button class="btn sm sec" data-mcancel="${esc(m.id)}">Anuluj</button>` : ""}</td></tr>`; }).join("")
+    || `<tr><td colspan="6" class="muted">Brak migracji.</td></tr>`;
+  // kopie
+  const b = data.backup_schedule || {};
+  $("bsEnabled").value = String(!!b.enabled); $("bsFreq").value = b.frequency || "daily"; $("bsHour").value = b.at_hour ?? 2;
+  $("bsDay").value = String(b.weekday || 1); $("bsKeep").value = b.keep_last ?? 14;
+  $("bsLast").textContent = b.last_run_at ? fmt(b.last_run_at) + " – " + (b.last_status || "") : "jeszcze nie wykonano";
+  if (!$("stFields").children.length && !$("stId").value) resetStoreForm();
+  renderSrvTabs();
+  if (!p.api_url && !sessionStorageGet("renger.wizardShown")) { sessionStorageSet("renger.wizardShown", "1"); openWizard(); }
+}
+function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (_) { return null; } }
+function sessionStorageSet(k, v) { try { sessionStorage.setItem(k, v); } catch (_) { /* tryb prywatny */ } }
+$("btnSrvRefresh").onclick = () => loadServer();
+
+function infraPayload() {
+  return { mode: document.querySelector("input[name=srvMode]:checked")?.value, api_url: $("srvUrl").value.trim(), api_port: $("srvPort").value,
+    auth_mode: $("srvAuthMode").value, auth_url: $("srvAuthUrl").value.trim(), https_mode: $("srvHttps").value, tls_min: $("srvTls").value,
+    cert_expires_at: $("srvCertExp").value, public_api_key: $("srvPubKey").value.trim(), vendor_telemetry: $("srvTelemetry").checked };
+}
+function validateInfra(p) {
+  if (!p.mode) return "Wybierz rodzaj infrastruktury.";
+  if (p.api_url && !/^https:\/\//i.test(p.api_url)) return "Adres serwera musi zaczynać się od https://";
+  if (/service_role|sb_secret_/i.test(p.public_api_key)) return "To jest klucz serwisowy – wpisz klucz publiczny (anon / publishable).";
+  if (p.auth_mode === "supabase_auth_external" && !/^https:\/\//i.test(p.auth_url)) return "Podaj adres Auth (https://…).";
+  return null;
+}
+$("st-infra").onsubmit = e => {
+  e.preventDefault(); const p = infraPayload(); const v = validateInfra(p); if (v) return setMsg("srvInfraMsg", v);
+  srvConfirm({ title: "Zmiana konfiguracji serwera", text: `Tryb: ${MODE_PL[p.mode]}. Aplikacje będą łączyć się z: ${p.api_url || "(bez zmian)"}.`,
+    run: () => db.rpc("sk_admin_set_infra", { p }) });
+};
+$("btnSrvPing").onclick = async () => {
+  const url = $("srvUrl").value.trim(); if (!/^https:\/\//i.test(url)) return setMsg("srvInfraMsg", "Podaj adres https://");
+  setMsg("srvInfraMsg", "Sprawdzam…", "ok"); const t0 = performance.now();
+  try {
+    const r = await fetch(url.replace(/\/$/, "") + "/auth/v1/health", { headers: { apikey: $("srvPubKey").value.trim() || (readConfig()?.key ?? "") } });
+    setMsg("srvInfraMsg", r.ok ? `Serwer odpowiada (Auth ${r.status}) w ${Math.round(performance.now() - t0)} ms, połączenie HTTPS poprawne.` : `Serwer odpowiedział kodem ${r.status}.`, r.ok ? "ok" : "err");
+  } catch (_) { setMsg("srvInfraMsg", "Brak połączenia: sprawdź adres, DNS, zaporę i certyfikat (dla wewnętrznego CA – zaimportowany root CA)."); }
+};
+
+// --- magazyny ---
+function renderStoreFields(kind, cfgv = {}) {
+  $("stFields").innerHTML = (KIND_FIELDS[kind] || []).map(([k, label, ph]) =>
+    `<div><label>${esc(label)}</label><input data-cfg="${esc(k)}" value="${esc(cfgv[k] ?? "")}" placeholder="${esc(ph)}" autocomplete="off"></div>`).join("");
+  const name = ($("stSecret").value || "NAZWA").toUpperCase();
+  const vars = SECRET_HINT[kind] || [];
+  $("stSecretHint").innerHTML = vars.length ? `Na serwerze (plik <code>renger-secrets.env</code> lub sekrety funkcji Supabase) ustaw: ${vars.map(v => `<code>RENGER_SECRET_${esc(name)}_${v}</code>`).join(" ")}. Wartości kluczy nigdy nie wpisuj w Administrator Studio.`
+    : "Supabase Storage korzysta z klucza serwisowego funkcji – sekret nie jest potrzebny.";
+  $("stSecret").disabled = kind === "supabase_storage";
+}
+$("stKind").onchange = () => renderStoreFields($("stKind").value);
+$("stSecret").oninput = () => { $("stSecret").value = $("stSecret").value.toUpperCase().replace(/[^A-Z0-9_]/g, "_"); renderStoreFields($("stKind").value, storeCfg()); };
+function storeCfg() { const c = {}; document.querySelectorAll("#stFields [data-cfg]").forEach(i => { if (i.value.trim()) c[i.dataset.cfg] = i.value.trim(); }); return c; }
+function resetStoreForm() { $("stId").value = ""; $("stName").value = ""; $("stSecret").value = ""; $("stKind").disabled = false; $("stKind").value = "smb_nas"; $("storeFormTitle").textContent = "Dodaj magazyn"; renderStoreFields("smb_nas"); setMsg("storeMsg", ""); }
+$("btnStoreReset").onclick = resetStoreForm;
+$("formStore").onsubmit = e => {
+  e.preventDefault();
+  const p = { name: $("stName").value.trim(), kind: $("stKind").value, config: storeCfg(), secret_ref: $("stSecret").value.trim() };
+  if ($("stId").value) { p.id = $("stId").value; delete p.kind; }
+  if (JSON.stringify(p.config).match(/AccountKey=|secret|password|haslo|hasło/i)) return setMsg("storeMsg", "W polach konfiguracji nie wpisuj kluczy ani haseł – tylko nazwę sekretu.");
+  srvConfirm({ title: p.id ? "Zmiana magazynu" : "Nowy magazyn", text: `${KIND_PL[$("stKind").value]}: ${p.name}`,
+    run: async () => { const r = await db.rpc("sk_admin_upsert_storage_target", { p }); if (!r.error) resetStoreForm(); return r; } });
+};
+$("srvStoresBody").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.stest) {
+    const out = $("stres-" + b.dataset.stest); out.textContent = "Test: zapis → odczyt → SHA-256 → brak dostępu publicznego → usunięcie…"; b.disabled = true;
+    const { data, error } = await gwInvoke("test", {}, { target_id: b.dataset.stest }); b.disabled = false;
+    const msg = await edgeError(error, data);
+    if (msg) { out.innerHTML = `<span style="color:var(--bad)">✖ ${esc(msg)}</span>`; return; }
+    const y = v => v ? "✔" : "✖";
+    out.innerHTML = `<span style="color:${data.ok ? "var(--ok)" : "var(--bad)"}">${data.ok ? "✔ Magazyn działa" : "✖ Test nieudany"}</span> · zapis ${y(data.write)} · odczyt ${y(data.read)} · integralność ${y(data.integrity)} · uprawnienia ${data.private == null ? "—" : y(data.private)} · usunięcie ${y(data.delete)} · ${esc(data.latency_ms)} ms${data.error ? "<br>" + esc(data.error) : ""}`;
+    setTimeout(loadServer, 1500);
+  } else if (b.dataset.sedit) {
+    const t = srv.targets.find(x => x.id === b.dataset.sedit);
+    $("stId").value = t.id; $("stName").value = t.name; $("stKind").value = t.kind; $("stKind").disabled = true; $("stSecret").value = t.secret_ref || "";
+    $("storeFormTitle").textContent = "Edytuj magazyn: " + t.name; renderStoreFields(t.kind, t.config); $("stName").focus();
+  } else if (b.dataset.sdef) {
+    srvConfirm({ title: "Magazyn domyślny", text: "Nowe kategorie danych będą zapisywane w tym magazynie.", run: () => db.rpc("sk_admin_set_default_target", { p_id: b.dataset.sdef }) });
+  } else if (b.dataset.sdel) {
+    srvConfirm({ title: "Usuń magazyn", text: "Magazynu w użyciu lub z plikami nie da się usunąć.", word: b.dataset.name,
+      run: w => db.rpc("sk_admin_delete_storage_target", { p_id: b.dataset.sdel, p_confirm: w }) });
+  }
+};
+
+// --- miejsca zapisu ---
+$("srvRoutesBody").onclick = e => {
+  const b = e.target.closest("button[data-rsave]"); if (!b) return;
+  const tr = b.closest("tr"), files = tr.dataset.kind === "files";
+  const target = files ? tr.querySelector(".rt-target").value : null, archive = tr.querySelector(".rt-archive").value || null;
+  const ret = tr.querySelector(".rt-ret").value ? Number(tr.querySelector(".rt-ret").value) : null;
+  if (ret != null && (ret < 1 || ret > 3650)) return setMsg("routeMsg", "Okres przechowywania: 1–3650 dni.");
+  const moving = files && target !== tr.dataset.cur;
+  const cur = srv.targets.find(t => t.id === tr.dataset.cur), cnt = cur ? cur.objects : 0;
+  srvConfirm({ title: "Miejsce zapisu: " + tr.querySelector("b").textContent,
+    text: moving && cnt ? `W obecnym magazynie są pliki tej kategorii. Zostanie uruchomiona migracja z weryfikacją SHA-256; do jej zakończenia pliki są czytane ze starego miejsca.` : (ret ? `Pliki starsze niż ${ret} dni będą automatycznie usuwane (RODO).` : "Bez automatycznego usuwania."),
+    run: async () => { const r = await db.rpc("sk_admin_set_route", { p_category: tr.dataset.cat, p_target: target, p_retention_days: ret, p_archive_target: archive, p_migrate: moving });
+      if (!r.error && r.data) { srvTab = "migr"; toast("Zaplanowano migrację danych."); } return r; } });
+};
+$("srvMigrBody").onclick = async e => {
+  const b = e.target.closest("button[data-mcancel]"); if (!b) return;
+  const { error } = await db.rpc("sk_admin_cancel_migration", { p_id: b.dataset.mcancel }); error ? fail("Migracja", error) : loadServer();
+};
+
+// --- kopie ---
+$("formBkpSched").onsubmit = async e => {
+  e.preventDefault();
+  const p = { enabled: $("bsEnabled").value === "true", frequency: $("bsFreq").value, at_hour: Number($("bsHour").value), weekday: Number($("bsDay").value), keep_last: Number($("bsKeep").value) };
+  if (!(p.at_hour >= 0 && p.at_hour <= 23) || !(p.keep_last >= 1 && p.keep_last <= 365)) return setMsg("bsMsg", "Godzina 0–23, liczba kopii 1–365.");
+  const { error } = await db.rpc("sk_admin_set_backup_schedule", { p });
+  error ? setMsg("bsMsg", error.message) : (setMsg("bsMsg", "Harmonogram zapisany.", "ok"), loadServer());
+};
+$("lnkBackups").onclick = e => { e.preventDefault(); openSection("backup"); };
+
+// --- historia błędów ---
+async function loadSrvEvents() {
+  let q = db.from("sk_server_events").select("*").order("at", { ascending: false }).limit(200);
+  if ($("evLevel").value) q = q.eq("level", $("evLevel").value);
+  const { data, error } = await q; if (error) return fail("Historia błędów", error);
+  const LV = { error: ["blocked", "Błąd"], warning: ["pending", "Ostrzeżenie"], info: ["active", "Info"] };
+  $("srvEvBody").innerHTML = (data || []).map(x => `<tr><td style="white-space:nowrap">${fmt(x.at)}</td><td><span class="pill ${LV[x.level]?.[0]}">${LV[x.level]?.[1] || esc(x.level)}</span></td>
+    <td>${esc(x.source)}</td><td>${esc(x.message)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Brak zdarzeń.</td></tr>`;
+}
+$("evLevel").onchange = loadSrvEvents;
+
+// --- eksport / import ---
+$("btnInfraExport").onclick = async () => {
+  const { data, error } = await db.rpc("sk_admin_export_infra"); if (error) return setMsg("ioMsg", error.message);
+  saveFile(`RENGER_konfiguracja_serwera_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
+  setMsg("ioMsg", "Wyeksportowano (bez sekretów).", "ok");
+};
+$("infraImportFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let p; try { p = JSON.parse(await f.text()); } catch (_) { return setMsg("ioMsg", "To nie jest poprawny plik JSON."); }
+  if (p.format !== "renger-infra/1") return setMsg("ioMsg", "Nieznany format pliku (oczekiwano renger-infra/1).");
+  if (/"(password|haslo|hasło|secret_access_key|account_key|sas_token|connection_string|service_role_key|jwt_secret)"\s*:/i.test(JSON.stringify(p))) return setMsg("ioMsg", "Plik zawiera sekrety – import odrzucony.");
+  srvConfirm({ title: "Import konfiguracji serwera", text: `Magazyny: ${(p.targets || []).length}, miejsca zapisu: ${(p.routes || []).length}. Sekrety trzeba ustawić na serwerze pod tymi samymi nazwami.`, word: "IMPORTUJ",
+    run: async w => { const r = await db.rpc("sk_admin_import_infra", { p, p_confirm: w });
+      if (!r.error) setMsg("ioMsg", `Zaimportowano. Sprawdź sekrety na serwerze: ${(r.data?.missing_secrets || []).join(", ") || "brak"}.`, "ok"); return r; } });
+};
+
+// --- kreator pierwszego uruchomienia ---
+const wiz = { step: 0, data: {} };
+const WIZ = [
+  { t: "Rodzaj infrastruktury", html: () => `<p class="muted">Gdzie ma działać baza danych i logowanie RENGER?</p><div class="grid modes">${Object.entries(MODE_PL).map(([v, l]) =>
+      `<label class="mode"><input type="radio" name="wizMode" value="${v}" ${wiz.data.mode === v ? "checked" : ""}><b>${esc(l)}</b></label>`).join("")}</div>`,
+    save: () => { wiz.data.mode = document.querySelector("input[name=wizMode]:checked")?.value; return wiz.data.mode ? null : "Wybierz rodzaj infrastruktury."; } },
+  { t: "Adres serwera i HTTPS", html: () => `<div class="grid"><div><label>Adres API (https://…)</label><input id="wzUrl" value="${esc(wiz.data.api_url || "")}" placeholder="https://renger.sknexilis.local"></div>
+      <div><label>Certyfikat</label><select id="wzHttps">${[["managed", "Zarządzany (Supabase Cloud)"], ["letsencrypt", "Let's Encrypt"], ["internal_ca", "Wewnętrzny CA"], ["own_certificate", "Własny certyfikat"]].map(([v, l]) => `<option value="${v}" ${wiz.data.https_mode === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div><label>Klucz publiczny API</label><input id="wzKey" value="${esc(wiz.data.public_api_key || "")}" placeholder="anon / publishable"></div></div>`,
+    save: () => { wiz.data.api_url = $("wzUrl").value.trim(); wiz.data.https_mode = $("wzHttps").value; wiz.data.public_api_key = $("wzKey").value.trim(); return validateInfra({ ...wiz.data, auth_mode: "supabase_auth" }); } },
+  { t: "Magazyn plików", html: () => `<p class="muted">Gdzie zapisywać zdjęcia, PDF, raporty i kopie? Magazyny dodasz i przetestujesz w zakładce <b>Magazyny</b>; tutaj wybierz domyślny.</p>
+      <select id="wzStore">${(srv?.targets || []).map(t => `<option value="${esc(t.id)}" ${t.is_default ? "selected" : ""}>${esc(KIND_IC[t.kind])} ${esc(t.name)} (${esc(KIND_PL[t.kind])})</option>`).join("")}</select>
+      ${wiz.data.mode === "hybrid" ? `<div class="note">Tryb hybrydowy wymaga co najmniej jednego magazynu innego niż Supabase Storage (NAS, serwer lokalny, S3, R2, Azure).</div>` : ""}`,
+    save: () => { wiz.data.store = $("wzStore").value; return null; } },
+  { t: "Kopie zapasowe", html: () => `<div class="grid"><div><label>Kopia automatyczna</label><select id="wzBk"><option value="daily">Codziennie o 2:00</option><option value="hourly">Co godzinę</option><option value="off">Wyłączona</option></select></div>
+      <div><label>Ile kopii trzymać</label><input id="wzKeep" type="number" min="1" max="365" value="14"></div></div>`,
+    save: () => { wiz.data.bk = $("wzBk").value; wiz.data.keep = Number($("wzKeep").value) || 14; return null; } },
+  { t: "Podsumowanie i zapis", html: () => `<table><tbody><tr><td>Infrastruktura</td><td><b>${esc(MODE_PL[wiz.data.mode])}</b></td></tr><tr><td>Adres</td><td>${esc(wiz.data.api_url || "—")}</td></tr>
+      <tr><td>Certyfikat</td><td>${esc(wiz.data.https_mode)}</td></tr><tr><td>Magazyn domyślny</td><td>${esc(srv?.targets?.find(t => t.id === wiz.data.store)?.name || "—")}</td></tr>
+      <tr><td>Kopie</td><td>${wiz.data.bk === "off" ? "wyłączone" : esc(wiz.data.bk) + ", " + esc(wiz.data.keep) + " kopii"}</td></tr></tbody></table>
+      <p class="muted">Zapis wymaga kodu 2FA. Potem: Magazyny → Test, Miejsca zapisu → retencja (RODO).</p>`, save: () => null },
+];
+function openWizard() { wiz.step = 0; wiz.data = { mode: srv?.profile?.mode, api_url: srv?.profile?.api_url, https_mode: srv?.profile?.https_mode, public_api_key: srv?.profile?.public_api_key }; renderWizard(); $("wizModal").classList.remove("hidden"); }
+function renderWizard() {
+  const s = WIZ[wiz.step]; $("wizStepNo").textContent = `Krok ${wiz.step + 1} z ${WIZ.length}: ${s.t}`; $("wizBar").style.width = Math.round(100 * (wiz.step + 1) / WIZ.length) + "%";
+  $("wizBody").innerHTML = s.html(); $("btnWizBack").disabled = wiz.step === 0; $("btnWizNext").textContent = wiz.step === WIZ.length - 1 ? "Zapisz konfigurację" : "Dalej"; setMsg("wizMsg", "");
+}
+$("btnSrvWizard").onclick = openWizard;
+$("btnWizClose").onclick = () => $("wizModal").classList.add("hidden");
+$("btnWizBack").onclick = () => { if (wiz.step > 0) { wiz.step--; renderWizard(); } };
+$("btnWizNext").onclick = () => {
+  const err = WIZ[wiz.step].save(); if (err) return setMsg("wizMsg", err);
+  if (wiz.step < WIZ.length - 1) { wiz.step++; return renderWizard(); }
+  $("wizModal").classList.add("hidden");
+  srvConfirm({ title: "Zapis konfiguracji z kreatora", text: `${MODE_PL[wiz.data.mode]} · ${wiz.data.api_url || ""}`, run: async () => {
+    const d = wiz.data;
+    if (d.store && !srv.targets.find(t => t.id === d.store)?.is_default) { const r0 = await db.rpc("sk_admin_set_default_target", { p_id: d.store }); if (r0.error) return r0; }
+    const r1 = await db.rpc("sk_admin_set_infra", { p: { mode: d.mode, api_url: d.api_url, https_mode: d.https_mode, public_api_key: d.public_api_key } }); if (r1.error) return r1;
+    return db.rpc("sk_admin_set_backup_schedule", { p: d.bk === "off" ? { enabled: false } : { enabled: true, frequency: d.bk, at_hour: 2, keep_last: d.keep } });
+  } });
+};
 </script>
 </body>
 </html>
