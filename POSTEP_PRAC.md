@@ -46,6 +46,7 @@ Ostatnia aktualizacja: 2026-12-20 (sesja 1 Enterprise)
 - **B5** Kamery IP/ANPR – weryfikacja infrastruktury na terenie zakładu.
 - **B6** Certyfikat podpisu kodu Windows i klucz podpisu APK (bez nich instalatory oznaczone jako niepodpisane).
 - **B7** Testy fizyczne: dwa telefony Android z NFC, tagi, czysty Windows 32/64-bit.
+- **B9** GitHub Actions w prywatnym repo nie startuje: „recent account payments have failed or your spending limit needs to be increased” (2026-12-20). Do czasu uregulowania w GitHub → Settings → Billing nie powstanie instalator 32-bit ani testy w chmurze. Testy lokalne przechodzą.
 - **B8** Źródła Androida leżą w **publicznym** repo `renger-2.0.` – zalecane ustawienie go jako prywatnego (decyzja właściciela).
 
 ## Pozostałe zadania (kolejność ze specyfikacji)
