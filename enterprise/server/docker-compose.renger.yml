@@ -1,0 +1,88 @@
+# SK NEXILIS · RENGER RC 1.3 · nakładka na oficjalny Supabase Self-Hosted (docker-compose.yml)
+# Kolejność plików (w .env): COMPOSE_FILE=docker-compose.yml:docker-compose.caddy.yml:docker-compose.renger.yml
+#
+# Dodaje:
+#   * funkcje serwera RENGER (Edge Functions) + sekrety magazynów z pliku renger-secrets.env (poza repozytorium)
+#   * renger-migrator     – jednorazowo nakłada migracje SQL RENGER (0001…0006) w kolejności, z kontrolą SHA256
+#   * renger-storage-agent – magazyn plików na dysku serwera lub zamontowanym udziale NAS / SMB
+#   * renger-maintenance  – co 5 min: stan magazynów, migracje danych, retencja (RODO), kopie z harmonogramu
+#   * Caddy z certyfikatem: Let's Encrypt / wewnętrzny CA firmy / własny certyfikat (caddy/Caddyfile.renger)
+# Żaden kontener nie łączy się z infrastrukturą CCTVG.
+
+services:
+  functions:
+    env_file:
+      - ./renger-secrets.env
+    volumes:
+      - ./renger/functions/storage-gateway:/home/deno/functions/storage-gateway:ro,z
+      - ./renger/functions/admin-invite:/home/deno/functions/admin-invite:ro,z
+      - ./renger/functions/admin-mfa-reset:/home/deno/functions/admin-mfa-reset:ro,z
+      - ./renger/functions/admin-backup:/home/deno/functions/admin-backup:ro,z
+      - ./renger/functions/mail-intake:/home/deno/functions/mail-intake:ro,z
+
+  caddy:
+    environment:
+      RENGER_TLS: ${RENGER_TLS:-internal}
+    volumes:
+      - ./renger/caddy/Caddyfile.renger:/etc/caddy/Caddyfile:ro
+      - ./renger/certyfikaty:/certs:ro
+
+  renger-migrator:
+    container_name: renger-migrator
+    image: ${RENGER_DB_IMAGE:-supabase/postgres:17.6.1.136}
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: ${POSTGRES_HOST}
+      PGPORT: ${POSTGRES_PORT}
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: supabase_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./renger/migrations:/renger/migrations:ro
+      - ./renger/scripts/migracje.sh:/renger/migracje.sh:ro
+    entrypoint: ["/bin/bash", "/renger/migracje.sh", "/renger/migrations"]
+
+  renger-storage-agent:
+    container_name: renger-storage-agent
+    image: ${RENGER_NODE_IMAGE:-node:22-alpine}
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    environment:
+      RENGER_AGENT_ROOT: /data
+      RENGER_AGENT_KEY: ${RENGER_AGENT_KEY}
+      RENGER_AGENT_HOST: 0.0.0.0
+      RENGER_AGENT_PORT: 8787
+      # ruch tylko w wewnętrznej sieci Dockera (bez portu na hoście); na zewnątrz – TLS w agencie
+      RENGER_AGENT_ALLOW_HTTP: "1"
+    volumes:
+      - ./renger/storage-agent/agent.mjs:/agent/agent.mjs:ro
+      # Magazyn: katalog na dysku serwera ALBO zamontowany udział SMB (patrz WYMAGANIA_TECHNICZNE.md)
+      - ${RENGER_STORAGE_PATH:-./renger-data}:/data
+    command: ["node", "/agent/agent.mjs"]
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').connect(8787,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  renger-maintenance:
+    container_name: renger-maintenance
+    image: ${RENGER_CURL_IMAGE:-curlimages/curl:8.11.1}
+    restart: unless-stopped
+    depends_on:
+      functions:
+        condition: service_healthy
+    environment:
+      RENGER_MAINTENANCE_KEY: ${RENGER_MAINTENANCE_KEY}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          curl -sS -m 600 -X POST -H "x-renger-maintenance-key: $$RENGER_MAINTENANCE_KEY" \
+            "http://functions:9000/storage-gateway?op=maintenance" || echo "maintenance: błąd połączenia"
+          sleep 300
+        done

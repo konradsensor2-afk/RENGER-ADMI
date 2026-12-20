@@ -1,0 +1,44 @@
+# SK NEXILIS · RENGER RC 1.3 · Caddy (HTTPS) przed Supabase Self-Hosted.
+# RENGER_TLS w .env:
+#   internal    – certyfikat z wewnętrznego CA Caddy (sieć zakładowa bez internetu; zaimportuj root CA na stacjach)
+#   letsencrypt – publiczny certyfikat (serwer osiągalny z internetu na portach 80/443, prawdziwa domena)
+#   own         – własny certyfikat firmy: renger/certyfikaty/renger.crt i renger.key
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
+(renger_tls_internal) {
+	tls internal
+}
+(renger_tls_letsencrypt) {
+	tls {$CERTBOT_EMAIL}
+}
+(renger_tls_own) {
+	tls /certs/renger.crt /certs/renger.key
+}
+
+{$PROXY_DOMAIN} {
+	import renger_tls_{$RENGER_TLS}
+
+	@supabase_api path /auth/v1/* /rest/v1/* /graphql/v1 /realtime/v1/* /storage/v1/* /functions/v1/* /sso/* /.well-known/oauth-authorization-server/auth/v1
+	handle @supabase_api {
+		reverse_proxy api-gw:8000
+	}
+
+	# Panel Supabase Studio – tylko dla informatyka, za hasłem (DASHBOARD_USERNAME / DASHBOARD_PASSWORD)
+	handle {
+		basic_auth {
+			import /config/dashboard-auth
+		}
+		reverse_proxy studio:3000
+	}
+
+	header {
+		-server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+}
