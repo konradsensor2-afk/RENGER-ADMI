@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OPS = (ROOT / "manager-online" / "operacje" / "index.html").as_uri()
 MOCK = (ROOT / "manager-online" / "tests" / "mock_operacje.js").read_text(encoding="utf-8")
-OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "."); OUT.mkdir(parents=True, exist_ok=True)
+OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else ".")
 CAP_JS = """(t) => { let d = document.getElementById('__cap'); if (!d) { d = document.createElement('div'); d.id='__cap';
   d.style.cssText='position:fixed;left:50%;bottom:26px;transform:translateX(-50%);max-width:86%;z-index:99999;background:#000c;color:#fff;font:600 21px Segoe UI,Arial;padding:12px 20px;border-radius:12px;border-left:5px solid #ff5a1f;text-align:center;pointer-events:none';
   document.body.appendChild(d);} d.textContent = t; d.style.display = t ? 'block' : 'none'; }"""
@@ -160,11 +160,13 @@ def nfc(br):
     f.pg.goto(intro.as_uri()); f.say("RENGER NFC Patrol · SK NEXILIS POLAND · By CCTVG", 3)
     f.close(); shutil.rmtree(tmp)
 
-with sync_playwright() as p:
-    exe = shutil.which("google-chrome")
-    br = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
-    which = sys.argv[2:] or ["ochrona", "manager", "nfc"]
-    if "ochrona" in which: ochrona(br)
-    if "manager" in which: manager(br)
-    if "nfc" in which: nfc(br)
-    br.close()
+if __name__ == "__main__":
+  OUT.mkdir(parents=True, exist_ok=True)
+  with sync_playwright() as p:
+      exe = shutil.which("google-chrome")
+      br = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
+      which = sys.argv[2:] or ["ochrona", "manager", "nfc"]
+      if "ochrona" in which: ochrona(br)
+      if "manager" in which: manager(br)
+      if "nfc" in which: nfc(br)
+      br.close()

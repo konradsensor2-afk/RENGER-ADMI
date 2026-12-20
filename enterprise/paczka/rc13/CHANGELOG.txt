@@ -20,4 +20,4 @@ APLIKACJE
 + Manager/Ochrona (Operacje) i NFC Patrol 4.1: pliki przez storage-gateway, zgodność wstecz z Supabase Storage
 + RENGER NFC Patrol 4.1: APK ARM64 zbudowany w GitHub Actions (podpis testowy debug)
 
-DOKUMENTACJA: 11 instrukcji PDF; filmy: Server Configuration, Ochrona, Manager (nagrania demonstracyjne) i NFC Patrol (instrukcja ilustrowana)
+DOKUMENTACJA: 11 instrukcji PDF; pełny film instruktażowy całego zestawu (00, ok. 7:30) oraz filmy: Server Configuration, Ochrona, Manager (nagrania demonstracyjne) i NFC Patrol (instrukcja ilustrowana)
