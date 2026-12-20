@@ -1,0 +1,1 @@
+Authorized test-only build. No client data or credentials. Configure HTTPS on device before testing.
