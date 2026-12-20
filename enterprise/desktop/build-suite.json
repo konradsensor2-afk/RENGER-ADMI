@@ -1,12 +1,12 @@
 {
-  "appId": "pl.sknexilis.renger.ochrona",
-  "productName": "RENGER OCHRONA",
+  "appId": "pl.sknexilis.renger",
+  "productName": "RENGER",
   "extraMetadata": {
-    "rengerApp": "ochrona",
-    "productName": "RENGER OCHRONA"
+    "rengerApp": "manager",
+    "productName": "RENGER"
   },
   "directories": {
-    "output": "dist/ochrona"
+    "output": "dist/suite"
   },
   "files": [
     "main.js",

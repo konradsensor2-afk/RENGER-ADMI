@@ -1,6 +1,6 @@
 ; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.3 · By CCTVG
 ; START_RENGER.exe – kreator instalacji z pendrive'a (uruchamiany RĘCZNIE, bez autostartu; zabezpieczenia USB Windows nie są obchodzone).
-; Leży w katalogu głównym paczki; komponenty: 01_WINDOWS\x64|ia32, 02_ANDROID, 03_SERVER, 04_SERVER_CONFIGURATION, 05_DOKUMENTACJA,
+; Leży w katalogu głównym paczki; komponenty: 01_WINDOWS\x64|ia32 (RENGER_SETUP_<arch>.exe), 02_ANDROID, 03_SERVER, 04_SERVER_CONFIGURATION, 05_DOKUMENTACJA,
 ; 06_FILMY_INSTRUKTAZOWE, 10_BACKUP. Nic nie jest pobierane z internetu. Parametry: /DOUTFILE /DICON /DVERSION
 Unicode true
 SetCompressor /SOLID lzma
@@ -41,12 +41,14 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-!macro RunSetup FILE
-  ${If} ${FileExists} "$Root\01_WINDOWS\$Arch\${FILE}"
-    ExecWait '"$Root\01_WINDOWS\$Arch\${FILE}"' $0
-    ${NSD_SetText} $Info "${FILE} ($Arch): zakończono (kod $0)."
+; Jeden instalator RENGER_SETUP_<arch>.exe – na liście zaznacz wskazany program (PROG)
+!macro RunSetup PROG
+  ${If} ${FileExists} "$Root\01_WINDOWS\$Arch\RENGER_SETUP_$Arch.exe"
+    MessageBox MB_ICONINFORMATION "Otworzy się instalator RENGER ($Arch). Na liście programów zaznacz: ${PROG}."
+    ExecWait '"$Root\01_WINDOWS\$Arch\RENGER_SETUP_$Arch.exe"' $0
+    ${NSD_SetText} $Info "Instalator RENGER ($Arch): zakończono (kod $0)."
   ${Else}
-    MessageBox MB_ICONEXCLAMATION "Brak pliku 01_WINDOWS\$Arch\${FILE}. Sprawdź zawartość nośnika i plik SHA256SUMS.txt."
+    MessageBox MB_ICONEXCLAMATION "Brak pliku 01_WINDOWS\$Arch\RENGER_SETUP_$Arch.exe. Sprawdź nośnik (SHA256SUMS.txt)."
   ${EndIf}
 !macroend
 !macro OpenPath REL
@@ -108,13 +110,13 @@ Function MenuLeave
 FunctionEnd
 
 Function OnManager
-  !insertmacro RunSetup "RENGER_MANAGER_Setup.exe"
+  !insertmacro RunSetup "RENGER Manager"
 FunctionEnd
 Function OnOchrona
-  !insertmacro RunSetup "RENGER_OCHRONA_Setup.exe"
+  !insertmacro RunSetup "RENGER Ochrona"
 FunctionEnd
 Function OnStudio
-  !insertmacro RunSetup "RENGER_ADMINISTRATOR_STUDIO_Setup.exe"
+  !insertmacro RunSetup "RENGER Administrator Studio"
 FunctionEnd
 Function OnAndroid
   ; APK + kod QR do zabezpieczonego źródła (link czasowy z Administrator Studio) + instrukcja
@@ -133,13 +135,10 @@ Function OnHybrid
   Call OnStorage
 FunctionEnd
 Function OnStorage
-  ${If} ${FileExists} "$LOCALAPPDATA\Programs\RENGER\RENGER SERVER CONFIGURATION\RENGER SERVER CONFIGURATION.exe"
-    Exec '"$LOCALAPPDATA\Programs\RENGER\RENGER SERVER CONFIGURATION\RENGER SERVER CONFIGURATION.exe"'
-  ${ElseIf} ${FileExists} "$Root\04_SERVER_CONFIGURATION\$Arch\RENGER_SERVER_CONFIGURATION_Setup.exe"
-    ExecWait '"$Root\04_SERVER_CONFIGURATION\$Arch\RENGER_SERVER_CONFIGURATION_Setup.exe"' $0
-    ${NSD_SetText} $Info "RENGER Server Configuration: zainstalowano (kod $0). Uruchom ponownie krok 8, aby otworzyć program."
+  ${If} ${FileExists} "$LOCALAPPDATA\Programs\RENGER\RENGER\RENGER.exe"
+    Exec '"$LOCALAPPDATA\Programs\RENGER\RENGER\RENGER.exe" --app=serwer'
   ${Else}
-    MessageBox MB_ICONEXCLAMATION "Brak 04_SERVER_CONFIGURATION\$Arch\RENGER_SERVER_CONFIGURATION_Setup.exe"
+    !insertmacro RunSetup "RENGER Server Configuration"
   ${EndIf}
 FunctionEnd
 Function OnDiag
@@ -163,6 +162,7 @@ Function OnVerify
     MessageBox MB_ICONEXCLAMATION "Brak 04_SERVER_CONFIGURATION\sprawdz_sumy.ps1"
   ${EndIf}
 FunctionEnd
+
 
 Section "-main"
 SectionEnd

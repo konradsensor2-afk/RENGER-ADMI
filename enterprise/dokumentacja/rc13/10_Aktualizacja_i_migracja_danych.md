@@ -12,7 +12,7 @@ Wersję Supabase aktualizuje się osobno (oficjalne `supabase-docker/update.sh`,
 Nowe migracje w SQL Editor (kolejno), `supabase functions deploy …`.
 
 ## Stanowiska i telefony
-- Windows: nowy instalator nadpisuje program (ustawienia połączenia zostają). Wersja x64 lub ia32 – jak przy instalacji.
+- Windows: nowy `RENGER_SETUP` nadpisuje programy (ustawienia połączenia zostają). Wersja x64 lub ia32 – jak przy instalacji.
 - Android: nowy APK z Administrator Studio (kod QR) – instalacja na istniejącą aplikację (ten sam klucz podpisu).
 
 ## Migracja danych między magazynami

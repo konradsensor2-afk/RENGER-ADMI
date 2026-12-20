@@ -1,0 +1,102 @@
+; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.3 · By CCTVG
+; Jeden instalator wszystkich programów Windows (wspólny silnik Electron, wybór programów na liście).
+; Parametry: /DSRC_DIR /DOUTFILE /DICON /DLICENSE /DVERSION /DARCH (x64 | ia32)
+Unicode true
+SetCompressor /SOLID lzma
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+!include "x64.nsh"
+!define PRODUCT "RENGER"
+!define EXE "RENGER.exe"
+!define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RENGER SECURITY ENTERPRISE"
+Name "RENGER SECURITY ENTERPRISE ${VERSION} (${ARCH})"
+Caption "RENGER SECURITY ENTERPRISE – instalacja (${ARCH})"
+OutFile "${OUTFILE}"
+InstallDir "$LOCALAPPDATA\Programs\RENGER\RENGER"
+RequestExecutionLevel user
+BrandingText "SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG"
+VIProductVersion "${VERSION}.0"
+VIAddVersionKey /LANG=1045 "ProductName" "RENGER SECURITY ENTERPRISE"
+VIAddVersionKey /LANG=1045 "CompanyName" "CCTVG Konrad Szewc dla SK Nexilis Poland"
+VIAddVersionKey /LANG=1045 "FileDescription" "Instalator RENGER RC 1.3 (${ARCH}): Manager, Ochrona, Administrator Studio, Server Configuration"
+VIAddVersionKey /LANG=1045 "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK Nexilis Poland"
+!define MUI_ICON "${ICON}"
+!define MUI_UNICON "${ICON}"
+!define MUI_ABORTWARNING
+!define MUI_WELCOMEPAGE_TITLE "RENGER SECURITY ENTERPRISE RC 1.3"
+!define MUI_WELCOMEPAGE_TEXT "SK NEXILIS POLAND$\r$\nRENGER SECURITY ENTERPRISE$\r$\nBy CCTVG$\r$\n$\r$\nNa następnej stronie zaznacz programy dla tego komputera: RENGER Manager, RENGER Ochrona, RENGER Administrator Studio, RENGER Server Configuration.$\r$\n$\r$\nInstalacja dla bieżącego użytkownika (bez uprawnień administratora). Wersja: ${ARCH}.$\r$\nPodpis cyfrowy: TESTOWY – Windows może pokazać ostrzeżenie SmartScreen."
+!define MUI_COMPONENTSPAGE_SMALLDESC
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "${LICENSE}"
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "Polish"
+
+Function .onInit
+  !if "${ARCH}" == "x64"
+    ${IfNot} ${RunningX64}
+      MessageBox MB_ICONSTOP "To jest wersja 64-bitowa (x64). Na tym komputerze (Windows 32-bit) użyj 01_WINDOWS\ia32\RENGER_SETUP_ia32.exe."
+      Abort
+    ${EndIf}
+  !endif
+FunctionEnd
+
+!macro Shortcut NAME KEY
+  CreateShortcut "$SMPROGRAMS\RENGER\${NAME}.lnk" "$INSTDIR\${EXE}" "--app=${KEY}" "$INSTDIR\renger.ico"
+  CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${EXE}" "--app=${KEY}" "$INSTDIR\renger.ico"
+  WriteRegStr HKCU "${UNINST_KEY}" "Program_${KEY}" "1"
+!macroend
+
+Section "-Wspólne pliki programu" SecCore
+  SetOutPath "$INSTDIR"
+  File /r "${SRC_DIR}/*"
+  File "/oname=renger.ico" "${ICON}"
+  WriteUninstaller "$INSTDIR\Odinstaluj.exe"
+  CreateDirectory "$SMPROGRAMS\RENGER"
+  CreateShortcut "$SMPROGRAMS\RENGER\Odinstaluj RENGER.lnk" "$INSTDIR\Odinstaluj.exe"
+  WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "RENGER SECURITY ENTERPRISE (${ARCH})"
+  WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "CCTVG Konrad Szewc"
+  WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\renger.ico"
+  WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" "$\"$INSTDIR\Odinstaluj.exe$\""
+  WriteRegDWORD HKCU "${UNINST_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
+SectionEnd
+Section "RENGER Manager – kierownictwo (Adam, Komendant)" SecMan
+  !insertmacro Shortcut "RENGER MANAGER" "manager"
+SectionEnd
+Section "RENGER Ochrona – stanowisko przy bramie" SecOch
+  !insertmacro Shortcut "RENGER OCHRONA" "ochrona"
+SectionEnd
+Section /o "RENGER Administrator Studio – Super Administratorzy" SecStu
+  !insertmacro Shortcut "RENGER ADMINISTRATOR STUDIO" "studio"
+SectionEnd
+Section /o "RENGER Server Configuration – serwer i magazyny" SecSrv
+  !insertmacro Shortcut "RENGER SERVER CONFIGURATION" "serwer"
+SectionEnd
+
+LangString D_Man 1045 "Manager Online na komputerze: patrole, awizacje, alarmy, polecenia, procedury, raporty, wiadomości."
+LangString D_Och 1045 "Awizacje, brama i kontrola tablic, książka służby, klucze, alarmy pożarowe, praca offline."
+LangString D_Stu 1045 "Użytkownicy, role, 2FA, urządzenia, poczta, kopie, diagnostyka, audyt. Tylko dla Super Administratorów."
+LangString D_Srv 1045 "Infrastruktura (Cloud / serwer własny / hybryda), magazyny NAS, S3, R2, Azure, miejsca zapisu, migracje, kopie."
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMan} $(D_Man)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecOch} $(D_Och)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecStu} $(D_Stu)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecSrv} $(D_Srv)
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+Section "Uninstall"
+  Delete "$DESKTOP\RENGER MANAGER.lnk"
+  Delete "$DESKTOP\RENGER OCHRONA.lnk"
+  Delete "$DESKTOP\RENGER ADMINISTRATOR STUDIO.lnk"
+  Delete "$DESKTOP\RENGER SERVER CONFIGURATION.lnk"
+  RMDir /r "$SMPROGRAMS\RENGER"
+  RMDir /r "$INSTDIR"
+  DeleteRegKey HKCU "${UNINST_KEY}"
+SectionEnd

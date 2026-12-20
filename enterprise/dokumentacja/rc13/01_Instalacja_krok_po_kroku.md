@@ -19,7 +19,7 @@ Dla informatyka SK Nexilis. Całość instaluje się z pendrive'a `RENGER_SK_NEX
 - **Własny:** dokument 04: `sudo ./scripts/instaluj.sh --domena renger.sknexilis.local --tls internal`, potem `pierwszy_admin.sh` i `zainstaluj_harmonogram_kopii.sh`.
 
 ## 3. Administrator Studio i konfiguracja serwera
-1. `START_RENGER.exe` → **3. Instalacja Administrator Studio** (dla Super Administratorów) oraz **8. Konfiguracja magazynów plików** (instaluje RENGER Server Configuration).
+1. `START_RENGER.exe` → **3. Instalacja Administrator Studio** – otwiera się jeden instalator `RENGER_SETUP` (x64 lub ia32); zaznacz *RENGER Administrator Studio* i *RENGER Server Configuration* (dla Super Administratorów).
 2. Pierwsze uruchomienie: adres serwera i **klucz publiczny** (anon/publishable). Nigdy nie wpisuj klucza `service_role`.
 3. Logowanie + konfiguracja 2FA (aplikacja uwierzytelniająca).
 4. Zakładka **Server Configuration** → kreator: rodzaj infrastruktury, adres i HTTPS, magazyn domyślny, kopie zapasowe.
@@ -28,10 +28,11 @@ Dla informatyka SK Nexilis. Całość instaluje się z pendrive'a `RENGER_SK_NEX
 7. **Poczta i nadawcy** → domena służbowa, zatwierdzeni nadawcy awizacji. **Zaproszenia** → drugi Super Administrator wskazany przez kierownictwo.
 
 ## 4. Stanowiska Windows
-`START_RENGER.exe` sam wybiera wersję **x64** (Windows 64-bit) albo **ia32** (Windows 32-bit):
-- **1. RENGER Manager** – kierownictwo (Adam, Komendant),
-- **2. RENGER Ochrona** – stanowisko przy bramie.
-Instalacja dla bieżącego użytkownika, bez uprawnień administratora. Pierwsze uruchomienie: adres serwera + klucz publiczny.
+Wszystkie programy są w **jednym instalatorze** `01_WINDOWS\x64\RENGER_SETUP_x64.exe` (Windows 64-bit) albo `01_WINDOWS\ia32\RENGER_SETUP_ia32.exe` (32-bit) – `START_RENGER.exe` sam wybiera właściwy. Na liście zaznacz programy dla danego komputera:
+- **RENGER Manager** – kierownictwo (Adam, Komendant),
+- **RENGER Ochrona** – stanowisko przy bramie,
+- **RENGER Administrator Studio** i **RENGER Server Configuration** – tylko komputery Super Administratorów.
+Każdy program ma własny skrót na pulpicie i w menu Start (wspólny silnik, osobne dane). Instalacja dla bieżącego użytkownika, bez uprawnień administratora. Pierwsze uruchomienie: adres serwera + klucz publiczny.
 
 ## 5. Telefony Android
 `START_RENGER.exe` → **4. RENGER NFC Patrol** → folder `02_ANDROID`. Instalacja: kod QR z Administrator Studio (zakładka *Aplikacja Android* – czasowy link do prywatnego magazynu) albo plik APK przez USB. Telefon rejestruje się i czeka na akceptację w *Urządzenia*.

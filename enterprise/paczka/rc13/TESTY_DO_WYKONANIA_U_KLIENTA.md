@@ -18,7 +18,7 @@ Oznaczenia: [ ] do wykonania. Każdy wynik zapisz z datą i nazwiskiem osoby.
 - [ ] Migracja zdjęć incydentów Supabase → NAS: wszystkie pliki zweryfikowane, trasa przełączona
 
 ## Windows
-- [ ] Instalatory x64 na Windows 10/11 64-bit, ia32 na 32-bit (instalator x64 odmawia na 32-bit)
+- [ ] RENGER_SETUP_x64.exe na Windows 10/11 64-bit, RENGER_SETUP_ia32.exe na 32-bit (x64 odmawia na 32-bit); 4 skróty programów działają niezależnie
 - [ ] START_RENGER.exe: 11 kroków, kontrola SHA-256, diagnostyka.ps1 (raport na pulpicie)
 - [ ] Manager/Ochrona: PDF procedury zapisany do magazynu z trasy pdf_documents i otwarty ponownie
 - [ ] Praca offline Ochrony: odłączenie sieci, wpisy, ponowne połączenie – brak duplikatów

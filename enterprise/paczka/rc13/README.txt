@@ -8,11 +8,12 @@ Najpierw: „Sprawdź sumy SHA-256 nośnika”.
 
 START_RENGER.exe ............ kreator: 11 kroków (programy, Android, serwer, tryb hybrydowy, magazyny,
                               diagnostyka, dokumentacja i filmy, kopie zapasowe)
-01_WINDOWS\x64 | ia32 ....... RENGER Manager, RENGER Ochrona, RENGER Administrator Studio (instalatory)
+01_WINDOWS\x64 | ia32 ....... RENGER_SETUP_x64.exe / RENGER_SETUP_ia32.exe – JEDEN instalator wszystkich programów:
+                              Manager, Ochrona, Administrator Studio, Server Configuration (zaznacz na liście)
 02_ANDROID .................. RENGER NFC Patrol – instrukcja, stan APK (patrz STAN_APK.txt)
 03_SERVER ................... serwer własny: Supabase Self-Hosted + RENGER (Linux / VM), migracje SQL,
                               funkcje serwera, Storage Agent (NAS/SMB), kopie, przywracanie
-04_SERVER_CONFIGURATION ..... RENGER Server Configuration (x64 | ia32) + diagnostyka.ps1
+04_SERVER_CONFIGURATION ..... diagnostyka.ps1, sprawdz_sumy.ps1 (program Server Configuration jest w RENGER_SETUP)
 05_DOKUMENTACJA ............. 11 instrukcji PDF dla informatyka SK Nexilis
 06_FILMY_INSTRUKTAZOWE ...... film demonstracyjny Server Configuration (MP4 + napisy) – patrz CZYTAJ_MNIE
 07_CERTYFIKATY .............. informacja o podpisach (podpis TESTOWY – nie jest zaufanym certyfikatem producenta)

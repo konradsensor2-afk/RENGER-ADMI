@@ -13,7 +13,13 @@ const APPS = {
   serwer:  { entry: "admin-studio/index.html", hash: "server", title: "RENGER SERVER CONFIGURATION · SK NEXILIS POLAND" }
 };
 APPS.konfigurator = APPS.serwer; // zgodność z instalacjami RC 1.2
-const cfg = APPS[pkg.rengerApp] || APPS.manager;
+// RC 1.3: jeden instalator „RENGER” – wspólny silnik, program wybierany parametrem skrótu --app=manager|ochrona|studio|serwer
+const argApp = (process.argv.find(a => a.startsWith("--app=")) || "").slice(6);
+const appKey = APPS[argApp] ? argApp : (APPS[pkg.rengerApp] ? pkg.rengerApp : "manager");
+const cfg = APPS[appKey];
+// osobne dane i blokada pojedynczego uruchomienia dla każdego programu
+app.setPath("userData", path.join(app.getPath("appData"), "RENGER", appKey));
+app.setAppUserModelId("pl.sknexilis.renger." + appKey);
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const LOCAL_SUPABASE = pathToFileURL(path.join(__dirname, "app", "vendor", "supabase.js")).toString();
 
