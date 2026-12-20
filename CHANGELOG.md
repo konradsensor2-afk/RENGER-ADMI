@@ -1,5 +1,14 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## [Enterprise 0.2.0] – 2026-12-20
+### Dodano
+- Migracja 0002 (baza operacyjna): punkty NFC, trasy, harmonogramy, służby, patrole z wyliczaniem pominiętych punktów, awizacje z normalizacją tablic, kontrola tablic `sk_check_plate`, ruch pojazdów ze zgodą na zdjęcie, lista pojazdów na terenie, alarmy pożarowe (bez sterowania SSP), incydenty, książka służby, klucze, SOS, wiadomości, załączniki, polecenia (statusy, historia, konflikt wersji, przeterminowanie, cykliczne), procedury (wersje, publikacja przez Super Admina, potwierdzenia), kreator, rejestr kopii, migawka i przywracanie konfiguracji, diagnostyka.
+- Migracja 0003: prywatne kosze Storage `sk-files`, `sk-backups`; zadania pg_cron.
+- Funkcja Edge `admin-backup` (kopia JSON.gz + SHA-256).
+- Administrator Studio: Kreator (kategorie, formularze, szablony poleceń i raportów, punkty NFC, trasy, harmonogram, klucze), Kopie zapasowe, Diagnostyka.
+### Naprawiono
+- Autoryzacja zmiany statusu polecenia przy wartościach NULL; rola anonimowa nie wywołuje funkcji RENGER.
+
 ## [Enterprise 0.1.0] – 2026-12-20 (gałąź `sk-nexilis-enterprise`)
 ### Dodano
 - Fundament bazy dla osobnego projektu Supabase SK Nexilis (`enterprise/supabase/migrations/20261220_0001_core_auth_rbac.sql`).

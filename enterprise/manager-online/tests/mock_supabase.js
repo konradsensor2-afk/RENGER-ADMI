@@ -13,7 +13,12 @@
     sk_verified_domains: [{ domain: "sknexilis.test", created_at: new Date().toISOString() }],
     sk_approved_senders: [{ id: "s1", address: "logistyka@sknexilis.test", display_name: "Logistyka", require_auth: true, is_active: true }],
     sk_settings: [{ key: "ui.branding", scope: "operational", value: { company: "SK NEXILIS POLAND" } }],
-    sk_settings_history: [], sk_audit_log: [{ at: new Date().toISOString(), actor_email: "adam.test@sknexilis.test", action: "user.role_changed", target_type: "user", details: { email: "patrol1@sknexilis.test" } }]
+    sk_settings_history: [],
+    sk_event_categories: [{ id: "c1", module: "incydent", name: "Usterka", color: "#f2b233", sort_order: 2, is_active: true }],
+    sk_form_definitions: [], sk_command_templates: [], sk_report_templates: [], sk_route_points: [], sk_patrol_schedules: [], sk_keys: [],
+    sk_checkpoints: [{ id: "cp1", tag_uid: "TAG-A", name: "Brama główna", is_active: true }],
+    sk_routes: [{ id: "r1", name: "Obchód nocny", max_duration_min: 60, is_active: true }],
+    sk_backups: [{ id: "b1", kind: "dane", created_at: new Date().toISOString(), size_bytes: 52000, sha256: "a".repeat(64), storage_path: "2026-12/k.json.gz" }], sk_audit_log: [{ at: new Date().toISOString(), actor_email: "adam.test@sknexilis.test", action: "user.role_changed", target_type: "user", details: { email: "patrol1@sknexilis.test" } }]
   };
   function builder(t) {
     let rows = tables[t] || [], filt = null, single = false;
@@ -46,7 +51,14 @@
         if (args.p_confirm !== u.email) return { error: { message: "Potwierdzenie nie zgadza się z adresem e-mail użytkownika" } };
         if (!S.freshMfa) return { error: { message: "Operacja krytyczna: potwierdź ponownie kodem 2FA" } };
         u.role = args.p_role; return { error: null }; }
+      if (fn === "sk_admin_diagnostics") return { data: { schema: ["0001","0002","0003"], db_size_mb: 12.4, server_time: new Date().toISOString(),
+        devices: [{ label: "Telefon 1", status: "active", app_version: "3.2.0", last_seen_at: new Date().toISOString() }], devices_silent_24h: 0,
+        open_fire_alarms: 0, open_sos: 0, overdue_commands: 1, awizacje_to_review: 0, emails_rejected_24h: 2, last_backup: new Date().toISOString(), unfinished_patrols: 0 }, error: null };
+      if (fn === "sk_admin_config_snapshot") return { data: { format: "renger-config-1", created_at: new Date().toISOString(), sk_settings: [] }, error: null };
       return { data: null, error: null }; },
-    functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.body]); return { data: { ok: true }, error: null }; } },
-    channel() { const c = { on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} }; } };
+    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: "#pobrano" }, error: null }) }) },
+    functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.body]);
+      if (n === "admin-backup" && o.body.action === "backup") return { data: { ok: true, size_bytes: 53000, sha256: "b".repeat(64) }, error: null };
+      return { data: { ok: true }, error: null }; } },
+    channel() { const c = { state: "joined", on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} }; } };
 })();

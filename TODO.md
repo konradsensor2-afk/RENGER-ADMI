@@ -11,9 +11,9 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 - [x] Role, zaproszenia, 2FA, ostatni Super Admin, audyt, powiadomienia, sesje, odzyskiwanie dostępu, urządzenia, nadawcy, konfiguracja
 - [x] Panel web: logowanie, 2FA, pulpit, użytkownicy, zaproszenia, urządzenia, poczta, konfiguracja, audyt, moje 2FA
 - [ ] Wdrożenie w projekcie SK Nexilis + test e-maila zaproszenia i resetu 2FA na żywo (B1, B3)
-- [ ] **NASTĘPNE:** Kopie zapasowe i odtwarzanie: eksport danych (funkcja Edge + harmonogram), lista kopii, procedura odtworzenia, test odtworzenia
-- [ ] Diagnostyka: stan bazy, Realtime, funkcji Edge, ostatnie synchronizacje urządzeń, wersje aplikacji
-- [ ] Kreator: kategorie zdarzeń, pola formularzy, szablony poleceń, szablony raportów, harmonogramy (tabele + UI)
+- [x] Kopie zapasowe: kopia danych (funkcja Edge), lista, pobieranie, eksport/przywracanie konfiguracji (test przywracania konfiguracji w SQL)
+- [x] Diagnostyka: baza, schemat, zegar, Realtime, funkcje Edge, kopie, urządzenia, alarmy, SOS, polecenia
+- [x] Kreator: kategorie, formularze, szablony poleceń i raportów, punkty NFC, trasy, harmonogram obchodów, klucze
 - [ ] Personalizacja interfejsu (kolory, układ, moduły widoczne dla ról) na bazie `ui.*`
 - [ ] Aktualizacje: podpisany manifest wersji, rollback do poprzedniej wersji (Windows i APK)
 - [ ] Konfiguracja kamer/ANPR/NFC/tras/procedur w Studio (po migracji 0002)
@@ -21,8 +21,9 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 - [ ] Osadzenie Studio w programie Electron (zakładka) i w Manager Online
 
 ## 3. Infrastruktura
-- [ ] Migracja 0002: punkty NFC, trasy, harmonogramy, patrole, skany, incydenty, awizacje, ruch pojazdów, alarmy pożarowe, polecenia + statusy, procedury + wersje + potwierdzenia, książka służby, klucze, Storage z RLS
-- [ ] Testy RLS 0002 (Komendant vs ochrona vs patrol)
+- [x] Migracja 0002: punkty NFC, trasy, harmonogramy, patrole, skany, incydenty, awizacje, ruch pojazdów, alarmy pożarowe, polecenia + statusy, procedury + wersje + potwierdzenia, książka służby, klucze, Storage z RLS
+- [x] Testy RLS 0002 (Komendant vs ochrona vs patrol) – 90/90
+- [x] Migracja 0003: Storage (prywatne kosze) + pg_cron (do sprawdzenia po wdrożeniu)
 - [ ] Ścieżka migracji danych ze starego `renger_*` (opcjonalnie, decyzja właściciela)
 - [ ] Kopie zapasowe bazy (PITR/pg_dump) – instrukcja
 
@@ -32,6 +33,7 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 - [ ] Polecenia (odbiór/wykonanie), procedury offline, SOS, komunikacja
 
 ## 5–7. Ochrona, Manager, Manager Online
+- [ ] **NASTĘPNE:** wspólna aplikacja web „RENGER Operacje” (Manager Online + Ochrona) na schemacie sk_*: role Super Admin / Komendant / Ochrona
 - [ ] Ochrona: poczta IMAP/SMTP w funkcji serwera, weryfikacja nadawcy (SPF/DKIM), awizacje, sygnał, wjazd/wyjazd, książka służby, alarmy pożarowe, PDF
 - [ ] Manager: polecenia ze statusami, procedury z wersjonowaniem, statystyki, raporty PDF
 - [ ] Manager Online: rola Komendanta (ograniczony nadzór), responsywność

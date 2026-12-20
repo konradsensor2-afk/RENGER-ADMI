@@ -62,6 +62,32 @@ with sync_playwright() as p:
         pg.click(f"#nav button[data-sec={sec}]"); pg.wait_for_timeout(150)
         check(f"15 sekcja {sec} wyświetla się bez błędu", pg.is_visible(f"#sec-{sec}"))
     pg.click("#nav button[data-sec=devices]"); pg.wait_for_timeout(150); pg.screenshot(path=str(OUT / "03_urzadzenia_laptop.png"))
+    # Kreator
+    pg.click("#nav button[data-sec=builder]"); pg.wait_for_timeout(250)
+    check("19 kreator: lista kategorii", "Usterka" in pg.inner_text("#builderBody"))
+    pg.fill("#bf_name", "Kradzież"); pg.click("#btnBuilderSave"); pg.wait_for_timeout(200)
+    calls = pg.evaluate("window.__mock.calls")
+    check("20 kreator: dodanie kategorii", any(c[0] == "insert" and c[1] == "sk_event_categories" and c[2]["name"] == "Kradzież" for c in calls))
+    pg.click("button[data-bk=routepoints]"); pg.wait_for_timeout(250)
+    check("21 kreator: punkty tras z listą tras i punktów NFC", "Obchód nocny" in pg.inner_html("#bf_route_id") and "Brama główna" in pg.inner_html("#bf_checkpoint_id"))
+    pg.click("button[data-bk=forms]"); pg.wait_for_timeout(200)
+    pg.fill("#bf_name", "Zgłoszenie usterki"); pg.fill("#bf_fields", "[nie json"); pg.click("#btnBuilderSave"); pg.wait_for_timeout(150)
+    check("22 kreator: błędny JSON wykryty", "JSON" in pg.inner_text("#builderMsg"))
+    pg.screenshot(path=str(OUT / "05_kreator_laptop.png"))
+    # Kopie
+    pg.click("#nav button[data-sec=backup]"); pg.wait_for_timeout(200)
+    check("23 lista kopii zapasowych", pg.locator("#backupBody tr").count() == 1)
+    pg.click("#btnBackupNow"); pg.wait_for_timeout(300)
+    check("24 wykonanie kopii przez funkcję admin-backup", "Kopia gotowa" in pg.inner_text("#backupMsg"))
+    with pg.expect_download() as dl:
+        pg.click("#btnCfgExport")
+    check("25 eksport konfiguracji do pliku", dl.value.suggested_filename.startswith("RENGER_konfiguracja_"))
+    # Diagnostyka
+    pg.click("#nav button[data-sec=diag]"); pg.wait_for_timeout(400)
+    txt = pg.inner_text("#diagChecks")
+    check("26 diagnostyka: baza, Realtime, funkcje Edge", "ms" in txt and "połączony" in txt and "działają" in txt)
+    check("27 diagnostyka: urządzenia", "Telefon 1" in pg.inner_text("#diagDevBody"))
+    pg.screenshot(path=str(OUT / "06_diagnostyka_laptop.png"))
     pg.close()
     # 5. Telefon
     pg = open_page(br, {"loggedIn": True, "aal": "aal2"}, {"width": 390, "height": 844})

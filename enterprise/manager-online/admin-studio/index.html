@@ -57,7 +57,9 @@ main{padding:18px;max-width:1200px;width:100%}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .kpi b{font-size:30px;display:block}
 .kpi span{color:var(--muted);font-size:13px}
-.kpi.warn{border-color:var(--warn)}.kpi.bad{border-color:var(--bad)}
+.kpi.warn{border-color:var(--warn)}.kpi.bad{border-color:var(--bad)}.kpi.ok{border-color:var(--ok)}
+.tabbtn{background:#0f1216;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px}
+.tabbtn.active{border-color:var(--acc);background:#ff5a1f22}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.05em}
@@ -169,6 +171,9 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <button data-sec="devices"><span class="ic">📱</span>Urządzenia</button>
     <button data-sec="mail"><span class="ic">📨</span>Poczta i nadawcy</button>
     <button data-sec="config"><span class="ic">⚙</span>Konfiguracja</button>
+    <button data-sec="builder"><span class="ic">🧩</span>Kreator</button>
+    <button data-sec="backup"><span class="ic">💾</span>Kopie</button>
+    <button data-sec="diag"><span class="ic">🩺</span>Diagnostyka</button>
     <button data-sec="audit"><span class="ic">🧾</span>Audyt</button>
     <button data-sec="security"><span class="ic">🔒</span>Moje 2FA</button>
   </nav>
@@ -249,6 +254,47 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
       <div class="tablewrap"><table><thead><tr><th>Kiedy</th><th>Klucz</th><th>Nowa wartość</th></tr></thead><tbody id="cfgHistBody"></tbody></table></div>
     </div>
 
+
+    <div id="sec-builder" class="hidden">
+      <div class="card">
+        <div class="section-title"><h3>Kreator</h3></div>
+        <p class="muted" style="font-size:13px">Słowniki i szablony używane przez NFC Patrol, Ochronę i Managera. Zmiany są zapisywane w audycie i działają od razu na wszystkich urządzeniach.</p>
+        <div class="row" id="builderTabs"></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="section-title"><h3 id="builderTitle"></h3></div>
+        <form id="builderForm" class="grid"></form>
+        <div class="row" style="margin-top:10px"><button class="btn" id="btnBuilderSave">Dodaj</button><button class="btn sec hidden" id="btnBuilderCancel">Anuluj edycję</button><span id="builderMsg" class="msg"></span></div>
+        <div class="tablewrap" style="margin-top:12px"><table><thead id="builderHead"></thead><tbody id="builderBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="sec-backup" class="hidden">
+      <div class="card">
+        <div class="section-title"><h3>Kopie zapasowe danych</h3></div>
+        <p class="muted" style="font-size:13px">Kopia obejmuje wszystkie tabele RENGER (bez haseł – haseł nie ma w bazie). Plik .json.gz trafia do prywatnego magazynu projektu SK Nexilis z sumą SHA-256. Pełne odtworzenie bazy wykonuje się z kopii Supabase (PITR / codzienne kopie) – instrukcja w dokumentacji administratora.</p>
+        <div class="row"><button class="btn" id="btnBackupNow">Wykonaj kopię teraz</button><span id="backupMsg" class="msg"></span></div>
+        <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Kiedy</th><th>Rodzaj</th><th>Rozmiar</th><th>SHA-256</th><th></th></tr></thead><tbody id="backupBody"></tbody></table></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="section-title"><h3>Konfiguracja: eksport i przywracanie</h3></div>
+        <p class="muted" style="font-size:13px">Eksport zapisuje ustawienia modułów, domeny, nadawców i kreator. Przywrócenie to operacja krytyczna: wymaga kodu 2FA i wpisania słowa PRZYWRÓĆ.</p>
+        <div class="row"><button class="btn sec" id="btnCfgExport">Pobierz kopię konfiguracji</button>
+          <label class="btn sec" style="margin:0;color:#fff">Przywróć z pliku…<input type="file" id="cfgImport" accept="application/json,.json" class="hidden"></label>
+          <span id="cfgIoMsg" class="msg"></span></div>
+      </div>
+    </div>
+
+    <div id="sec-diag" class="hidden">
+      <div class="card">
+        <div class="section-title"><h3>Diagnostyka</h3><span class="spacer"></span><button class="btn sec sm" id="btnDiagRefresh">Sprawdź ponownie</button></div>
+        <div class="grid" id="diagChecks"></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="section-title"><h3>Urządzenia – łączność i synchronizacja</h3></div>
+        <div class="tablewrap"><table><thead><tr><th>Urządzenie</th><th>Status</th><th>Wersja</th><th>Ostatnio online</th><th>Ostatnia synchronizacja</th></tr></thead><tbody id="diagDevBody"></tbody></table></div>
+      </div>
+    </div>
     <div id="sec-audit" class="hidden card">
       <div class="section-title"><h3>Dziennik audytu</h3><span class="spacer"></span><input id="auditFilter" placeholder="filtruj" style="max-width:220px"></div>
       <p class="muted" style="font-size:13px">Dziennik jest tylko do odczytu – wpisów nie da się zmienić ani usunąć, także z poziomu bazy.</p>
@@ -413,14 +459,14 @@ async function freshMfa(code) {
 }
 
 // ---------- Nawigacja ----------
-const SECTIONS = ["dash","users","invites","devices","mail","config","audit","security"];
+const SECTIONS = ["dash","users","invites","devices","mail","config","builder","backup","diag","audit","security"];
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => openSection(b.dataset.sec));
 function openSection(sec) {
   if (!SECTIONS.includes(sec)) sec = "dash";
   history.replaceState(null, "", "#" + sec);
   SECTIONS.forEach(s => $("sec-" + s).classList.toggle("hidden", s !== sec));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
-  ({ dash: loadDash, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, audit: loadAudit, security: loadFactors })[sec]();
+  ({ dash: loadDash, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, builder: loadBuilder, backup: loadBackups, diag: loadDiag, audit: loadAudit, security: loadFactors })[sec]();
   $("syncState").textContent = "Odświeżono: " + new Date().toLocaleTimeString("pl-PL");
 }
 const fail = (where, error) => { toast(where + ": " + (error?.message || error)); console.error(where, error); };
@@ -645,6 +691,177 @@ $("factorBody").onclick = async e => { const b = e.target.closest("button[data-u
   const { error } = await db.auth.mfa.unenroll({ factorId: b.dataset.unenroll }); error ? fail("2FA", error) : loadFactors(); };
 $("btnAddFactor").onclick = () => startMfa("enroll");
 $("btnSignOutOthers").onclick = async () => { const { error } = await db.auth.signOut({ scope: "others" }); setMsg("secMsg", error ? error.message : "Wylogowano pozostałe urządzenia.", error ? "err" : "ok"); };
+
+// ---------- Kreator (słowniki, szablony, NFC) ----------
+const BUILDER = {
+  categories: { title: "Kategorie zdarzeń", table: "sk_event_categories", order: "module", cols: [
+    { key: "module", label: "Moduł", type: "select", options: ["incydent","ksiazka","alarm","polecenie","awizacja","patrol"] },
+    { key: "name", label: "Nazwa", type: "text", req: true }, { key: "color", label: "Kolor", type: "color" },
+    { key: "sort_order", label: "Kolejność", type: "number" }, { key: "is_active", label: "Aktywna", type: "bool" }] },
+  forms: { title: "Formularze i pola", table: "sk_form_definitions", order: "module", cols: [
+    { key: "module", label: "Moduł", type: "select", options: ["incydent","alarm","awizacja","ksiazka","patrol","pojazd"] },
+    { key: "name", label: "Nazwa formularza", type: "text", req: true },
+    { key: "fields", label: "Pola (JSON)", type: "json", hint: '[{"key":"opis","label":"Opis","type":"tekst","required":true},{"key":"zdjecie","label":"Zdjęcie","type":"zdjecie"}]' },
+    { key: "is_active", label: "Aktywny", type: "bool" }] },
+  commands: { title: "Szablony poleceń", table: "sk_command_templates", order: "title", cols: [
+    { key: "title", label: "Tytuł", type: "text", req: true }, { key: "body", label: "Treść", type: "text" },
+    { key: "priority", label: "Priorytet", type: "select", options: ["niski","normalny","wysoki","krytyczny"] },
+    { key: "default_due_hours", label: "Termin (godz.)", type: "number" }, { key: "is_active", label: "Aktywny", type: "bool" }] },
+  reports: { title: "Szablony raportów", table: "sk_report_templates", order: "name", cols: [
+    { key: "name", label: "Nazwa", type: "text", req: true },
+    { key: "module", label: "Moduł", type: "select", options: ["patrole","awizacje","pojazdy","alarmy","polecenia","incydenty","ksiazka"] },
+    { key: "columns", label: "Kolumny (JSON)", type: "json", hint: '["data","pracownik","status"]' },
+    { key: "filters", label: "Filtry (JSON)", type: "json", hint: '{"okres":"zmiana"}' }, { key: "is_active", label: "Aktywny", type: "bool" }] },
+  checkpoints: { title: "Punkty NFC", table: "sk_checkpoints", order: "name", cols: [
+    { key: "tag_uid", label: "UID tagu", type: "text", req: true, upper: true }, { key: "name", label: "Nazwa", type: "text", req: true },
+    { key: "location", label: "Lokalizacja", type: "text" }, { key: "is_active", label: "Aktywny", type: "bool" }] },
+  routes: { title: "Trasy", table: "sk_routes", order: "name", cols: [
+    { key: "name", label: "Nazwa", type: "text", req: true }, { key: "max_duration_min", label: "Maks. czas (min)", type: "number" },
+    { key: "is_active", label: "Aktywna", type: "bool" }] },
+  routepoints: { title: "Punkty tras (kolejność)", table: "sk_route_points", order: "seq", pk: ["route_id","checkpoint_id"], cols: [
+    { key: "route_id", label: "Trasa", type: "ref", ref: "sk_routes", refLabel: "name", req: true },
+    { key: "checkpoint_id", label: "Punkt", type: "ref", ref: "sk_checkpoints", refLabel: "name", req: true },
+    { key: "seq", label: "Kolejność", type: "number", req: true }] },
+  schedules: { title: "Harmonogram obchodów", table: "sk_patrol_schedules", order: "start_time", cols: [
+    { key: "route_id", label: "Trasa", type: "ref", ref: "sk_routes", refLabel: "name", req: true },
+    { key: "start_time", label: "Godzina", type: "time", req: true },
+    { key: "weekdays", label: "Dni (1=pn … 7=nd)", type: "intarray", hint: "1,2,3,4,5,6,7" },
+    { key: "tolerance_min", label: "Tolerancja (min)", type: "number" }, { key: "is_active", label: "Aktywny", type: "bool" }] },
+  keys: { title: "Ewidencja kluczy", table: "sk_keys", order: "code", cols: [
+    { key: "code", label: "Kod", type: "text", req: true }, { key: "name", label: "Nazwa", type: "text", req: true },
+    { key: "location", label: "Miejsce", type: "text" }, { key: "is_active", label: "Aktywny", type: "bool" }] }
+};
+let builderKey = "categories", builderRefs = {}, builderEdit = null, builderRows = [];
+$("builderTabs").innerHTML = Object.entries(BUILDER).map(([k, b]) => `<button type="button" class="tabbtn" data-bk="${k}">${esc(b.title)}</button>`).join("");
+$("builderTabs").onclick = e => { const b = e.target.closest("button[data-bk]"); if (b) { builderKey = b.dataset.bk; builderEdit = null; loadBuilder(); } };
+function fieldHtml(c, v) {
+  const id = "bf_" + c.key, val = v === undefined || v === null ? "" : v;
+  if (c.type === "select") return `<select id="${id}">${c.options.map(o => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  if (c.type === "ref") return `<select id="${id}">${(builderRefs[c.ref] || []).map(r => `<option value="${esc(r.id)}" ${r.id === val ? "selected" : ""}>${esc(r[c.refLabel])}</option>`).join("")}</select>`;
+  if (c.type === "bool") return `<select id="${id}"><option value="true" ${val !== false ? "selected" : ""}>tak</option><option value="false" ${val === false ? "selected" : ""}>nie</option></select>`;
+  if (c.type === "json") return `<textarea id="${id}" style="min-height:70px" placeholder="${esc(c.hint || "")}">${esc(val === "" ? "" : JSON.stringify(val))}</textarea>`;
+  if (c.type === "intarray") return `<input id="${id}" value="${esc(Array.isArray(val) ? val.join(",") : val)}" placeholder="${esc(c.hint || "")}">`;
+  const type = { number: "number", color: "color", time: "time" }[c.type] || "text";
+  return `<input id="${id}" type="${type}" value="${esc(c.type === "time" ? String(val).slice(0, 5) : val)}">`;
+}
+function readField(c) {
+  const raw = $("bf_" + c.key).value;
+  if (c.type === "bool") return raw === "true";
+  if (c.type === "number") return raw === "" ? null : Number(raw);
+  if (c.type === "json") { if (!raw.trim()) return c.key === "filters" ? {} : []; return JSON.parse(raw); }
+  if (c.type === "intarray") return raw.split(/[ ,;]+/).filter(Boolean).map(Number);
+  if (c.upper) return raw.trim().toUpperCase();
+  return raw.trim() === "" ? null : raw.trim();
+}
+const cellText = (c, v) => c.type === "ref" ? ((builderRefs[c.ref] || []).find(r => r.id === v)?.[c.refLabel] || "—")
+  : c.type === "bool" ? (v ? "tak" : "nie") : c.type === "color" && v ? `<span class="pill" style="background:${esc(v)}">${esc(v)}</span>`
+  : c.type === "json" ? `<code>${esc(JSON.stringify(v))}</code>` : esc(Array.isArray(v) ? v.join(",") : v);
+async function loadBuilder() {
+  const b = BUILDER[builderKey];
+  document.querySelectorAll("#builderTabs .tabbtn").forEach(x => x.classList.toggle("active", x.dataset.bk === builderKey));
+  for (const c of b.cols.filter(c => c.type === "ref")) {
+    const { data } = await db.from(c.ref).select("id," + c.refLabel).order(c.refLabel); builderRefs[c.ref] = data || [];
+  }
+  const { data, error } = await db.from(b.table).select("*").order(b.order);
+  if (error) return fail(b.title, error);
+  builderRows = data;
+  $("builderTitle").textContent = b.title + (builderEdit ? " – edycja" : "");
+  $("builderForm").innerHTML = b.cols.map(c => `<div><label for="bf_${c.key}">${esc(c.label)}${c.req ? " *" : ""}</label>${fieldHtml(c, builderEdit ? builderEdit[c.key] : (c.type === "bool" ? true : undefined))}</div>`).join("");
+  $("btnBuilderSave").textContent = builderEdit ? "Zapisz zmiany" : "Dodaj";
+  $("btnBuilderCancel").classList.toggle("hidden", !builderEdit);
+  $("builderHead").innerHTML = "<tr>" + b.cols.map(c => `<th>${esc(c.label)}</th>`).join("") + "<th></th></tr>";
+  $("builderBody").innerHTML = data.map((r, i) => "<tr>" + b.cols.map(c => `<td>${cellText(c, r[c.key])}</td>`).join("") +
+    `<td><div class="row">${b.pk ? "" : `<button class="btn sm sec" data-bedit="${i}">Edytuj</button>`}<button class="btn sm bad" data-bdel="${i}">Usuń</button></div></td></tr>`).join("")
+    || `<tr><td class="muted" colspan="${b.cols.length + 1}">Brak pozycji.</td></tr>`;
+}
+$("btnBuilderCancel").onclick = () => { builderEdit = null; loadBuilder(); };
+$("btnBuilderSave").onclick = async () => {
+  const b = BUILDER[builderKey]; const row = {};
+  try { for (const c of b.cols) { row[c.key] = readField(c); if (c.req && (row[c.key] === null || row[c.key] === "")) return setMsg("builderMsg", "Uzupełnij: " + c.label); } }
+  catch (_) { return setMsg("builderMsg", "Nieprawidłowy JSON w polu."); }
+  const q = builderEdit ? db.from(b.table).update(row).eq("id", builderEdit.id) : db.from(b.table).insert(row);
+  const err = await withFreshMfa(() => q);
+  if (err) return setMsg("builderMsg", err.message);
+  setMsg("builderMsg", "Zapisano.", "ok"); builderEdit = null; loadBuilder();
+};
+$("builderBody").onclick = async e => {
+  const b = BUILDER[builderKey], ed = e.target.closest("button[data-bedit]"), del = e.target.closest("button[data-bdel]");
+  if (ed) { builderEdit = builderRows[+ed.dataset.bedit]; loadBuilder(); window.scrollTo(0, 0); }
+  if (del && confirm("Usunąć tę pozycję? Jeśli jest używana w danych, lepiej ją wyłączyć (Aktywny: nie).")) {
+    const r = builderRows[+del.dataset.bdel]; let q = db.from(b.table).delete();
+    for (const k of (b.pk || ["id"])) q = q.eq(k, r[k]);
+    const { error } = await q; error ? fail(b.title, /foreign key|violates/i.test(error.message) ? { message: "Pozycja jest używana – zamiast usuwać, wyłącz ją." } : error) : loadBuilder();
+  }
+};
+
+// ---------- Kopie zapasowe ----------
+const fmtSize = n => n == null ? "—" : n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(1) + " kB";
+async function edgeError(error, data) { return error ? ((await error.context?.json?.().catch(() => null))?.error || error.message) : data?.error || null; }
+async function loadBackups() {
+  const { data, error } = await db.from("sk_backups").select("*").order("created_at", { ascending: false }).limit(60);
+  if (error) return fail("Kopie", error);
+  $("backupBody").innerHTML = data.map(b => `<tr><td>${fmt(b.created_at)}</td><td>${esc(b.kind)}</td><td>${fmtSize(b.size_bytes)}</td>
+    <td><code title="${esc(b.sha256)}">${esc((b.sha256 || "").slice(0, 16))}…</code></td><td><button class="btn sm sec" data-dl="${esc(b.storage_path)}">Pobierz</button></td></tr>`).join("")
+    || `<tr><td class="muted" colspan="5">Brak kopii. Wykonaj pierwszą kopię.</td></tr>`;
+}
+$("btnBackupNow").onclick = async () => {
+  $("btnBackupNow").disabled = true; setMsg("backupMsg", "Trwa wykonywanie kopii…", "ok");
+  const { data, error } = await db.functions.invoke("admin-backup", { body: { action: "backup" } });
+  $("btnBackupNow").disabled = false;
+  const msg = await edgeError(error, data);
+  if (msg) return setMsg("backupMsg", msg);
+  setMsg("backupMsg", `Kopia gotowa: ${fmtSize(data.size_bytes)}, SHA-256 ${data.sha256.slice(0, 16)}…`, "ok"); loadBackups();
+};
+$("backupBody").onclick = async e => {
+  const b = e.target.closest("button[data-dl]"); if (!b) return;
+  const { data, error } = await db.storage.from("sk-backups").createSignedUrl(b.dataset.dl, 120, { download: true });
+  error ? fail("Pobieranie", error) : (location.href = data.signedUrl);
+};
+function saveFile(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+$("btnCfgExport").onclick = async () => {
+  const { data, error } = await db.rpc("sk_admin_config_snapshot");
+  if (error) return setMsg("cfgIoMsg", error.message);
+  saveFile("RENGER_konfiguracja_" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(data, null, 2));
+  setMsg("cfgIoMsg", "Pobrano kopię konfiguracji.", "ok");
+};
+$("cfgImport").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let snap; try { snap = JSON.parse(await f.text()); } catch (_) { return setMsg("cfgIoMsg", "Plik nie jest prawidłowym JSON."); }
+  if (snap.format !== "renger-config-1") return setMsg("cfgIoMsg", "To nie jest kopia konfiguracji RENGER.");
+  const word = prompt(`Przywrócić konfigurację z ${snap.created_at}? Obecne ustawienia zostaną nadpisane. Wpisz PRZYWRÓĆ:`);
+  if (word !== "PRZYWRÓĆ") return setMsg("cfgIoMsg", "Anulowano.");
+  const code = prompt("Wpisz aktualny kod 2FA:"); if (!code || (await freshMfa(code.trim()))) return setMsg("cfgIoMsg", "Kod 2FA nieprawidłowy.");
+  const { data, error } = await db.rpc("sk_admin_restore_config", { p_snapshot: snap, p_confirm: word });
+  setMsg("cfgIoMsg", error ? error.message : `Przywrócono (${data.settings} ustawień).`, error ? "err" : "ok");
+};
+
+// ---------- Diagnostyka ----------
+async function loadDiag() {
+  const box = $("diagChecks"); box.innerHTML = "";
+  const add = (label, value, state) => box.insertAdjacentHTML("beforeend", `<div class="card kpi ${state}"><b>${esc(value)}</b><span>${esc(label)}</span></div>`);
+  const t0 = performance.now();
+  const { data: d, error } = await db.rpc("sk_admin_diagnostics");
+  if (error) return fail("Diagnostyka", error);
+  add("baza danych – odpowiedź", Math.round(performance.now() - t0) + " ms", "ok");
+  add("wersja schematu", (d.schema || []).length + " migracji", (d.schema || []).length >= 3 ? "ok" : "warn");
+  add("rozmiar bazy", d.db_size_mb + " MB", "");
+  const skew = Math.abs(Date.now() - new Date(d.server_time).getTime()) / 1000;
+  add("różnica zegara z serwerem", Math.round(skew) + " s", skew > 120 ? "warn" : "ok");
+  add("Realtime (powiadomienia)", notifChannel?.state === "joined" ? "połączony" : (notifChannel?.state || "brak"), notifChannel?.state === "joined" ? "ok" : "warn");
+  const { data: ping, error: pe } = await db.functions.invoke("admin-backup", { body: { action: "ping" } });
+  add("funkcje serwera (Edge)", pe || !ping?.ok ? "niedostępne" : "działają", pe || !ping?.ok ? "bad" : "ok");
+  add("ostatnia kopia zapasowa", d.last_backup ? fmt(d.last_backup) : "brak", !d.last_backup || Date.now() - new Date(d.last_backup) > 7 * 864e5 ? "warn" : "ok");
+  add("aktywne urządzenia bez kontaktu > 24 h", d.devices_silent_24h, d.devices_silent_24h ? "warn" : "ok");
+  add("otwarte alarmy pożarowe", d.open_fire_alarms, d.open_fire_alarms ? "bad" : "ok");
+  add("niepotwierdzone SOS", d.open_sos, d.open_sos ? "bad" : "ok");
+  add("polecenia przeterminowane", d.overdue_commands, d.overdue_commands ? "warn" : "ok");
+  add("awizacje do uzupełnienia", d.awizacje_to_review, d.awizacje_to_review ? "warn" : "ok");
+  add("odrzucone e-maile (24 h)", d.emails_rejected_24h, "");
+  add("niezamknięte patrole > 12 h", d.unfinished_patrols, d.unfinished_patrols ? "warn" : "ok");
+  $("diagDevBody").innerHTML = (d.devices || []).map(x => `<tr><td>${esc(x.label)}</td><td><span class="pill ${esc(x.status)}">${esc(DEV_PL[x.status] || x.status)}</span></td>
+    <td>${esc(x.app_version || "—")}</td><td>${fmt(x.last_seen_at)}</td><td>${fmt(x.last_sync_at)}</td></tr>`).join("") || `<tr><td class="muted" colspan="5">Brak urządzeń.</td></tr>`;
+}
+$("btnDiagRefresh").onclick = loadDiag;
 
 boot();
 </script>
