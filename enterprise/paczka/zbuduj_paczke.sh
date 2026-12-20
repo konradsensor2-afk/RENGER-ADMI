@@ -13,7 +13,7 @@ cp -r "$REPO/enterprise/manager-online/admin-studio" "$REPO/enterprise/manager-o
 rm -f "$P/04_MANAGER_ONLINE/admin-studio/config.js"
 mkdir -p "$P/05_SUPABASE/functions"
 cp -r "$REPO/enterprise/supabase/migrations" "$REPO/enterprise/supabase/tests" "$P/05_SUPABASE/"
-(cd "$REPO/enterprise/supabase/functions" && find . -path ./mail-intake/node_modules -prune -o -type f -print | grep -v node_modules | cpio -pdm --quiet "$P/05_SUPABASE/functions")
+(cd "$REPO/enterprise/supabase/functions" && tar --exclude=node_modules -cf - . | tar -xf - -C "$P/05_SUPABASE/functions")
 cp "$REPO/docs/WDROZENIE_SUPABASE.md" "$REPO/docs/KONFIGURACJA_POCZTY.md" "$P/05_SUPABASE/"
 cp "$FILMY_DIR"/*.mp4 "$FILMY_DIR"/*.srt "$FILMY_DIR"/*_LEKTOR.txt "$P/06_FILMY/" 2>/dev/null || true
 cp "$REPO/enterprise/filmy/01_RENGER_NFC_PATROL_"* "$REPO/enterprise/filmy/nagraj.py" "$P/06_FILMY/"
