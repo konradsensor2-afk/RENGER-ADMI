@@ -1,15 +1,14 @@
-RENGER NFC Patrol 4.1 (Android ARM64) – STAN W RC 1.3
+RENGER NFC Patrol 4.1 – Android (RC 1.3)
 
-APK NIE ZOSTAŁ ZBUDOWANY w tym wydaniu.
-Powód: środowisko kompilacji nie ma Flutter/Android SDK, a budowanie w GitHub Actions jest wstrzymane
-komunikatem GitHub: „recent account payments have failed or your spending limit needs to be increased”.
-Kod aplikacji (enterprise/android w 09_KOD_ZRODLOWY) jest zaktualizowany do RC 1.3, ale NIESKOMPILOWANY –
-pierwsze budowanie może wymagać poprawek zgłoszonych przez „flutter analyze”.
+RENGER_ANDROID_ARM64.apk – zbudowany w GitHub Actions 20.12.2026 (Flutter, analiza kodu bez błędów).
+Zawiera biblioteki arm64-v8a (telefony ARM64) oraz armeabi-v7a i x86_64. Uprawnienia: NFC, aparat.
+Suma: RENGER_ANDROID_ARM64.apk.sha256
 
-Co zrobić:
-1. Uregulować płatność w GitHub → Settings → Billing & plans.
-2. Uruchomić workflow „android-enterprise.yml” – artefakt RENGER_ANDROID (RENGER_ANDROID_ARM64.apk + SHA-256).
-3. Wgrać APK w Administrator Studio → Aplikacja Android → wygenerować kod QR (link czasowy do prywatnego magazynu).
-4. Podpis produkcyjny: klucz podpisu APK należący do SK Nexilis (bez niego APK ma podpis debug – tylko do testów).
+PODPIS: klucz testowy (debug) z „flutter create” – do testów. Do wdrożenia produkcyjnego APK należy podpisać
+kluczem SK Nexilis; aktualizacja z wersji debug na produkcyjną wymaga odinstalowania aplikacji.
 
-Do tego czasu telefony mogą działać na dotychczasowej wersji 3.2.0 (inny schemat bazy – tylko do testów).
+NIE PRZETESTOWANO na fizycznym telefonie (NFC, aparat, odczyt tablic) – lista: 08_TESTY/TESTY_DO_WYKONANIA_U_KLIENTA.md.
+
+Instalacja:
+1. Administrator Studio → Aplikacja Android → wgraj ten plik → kod QR (link czasowy) – telefon skanuje i pobiera; albo
+2. skopiuj APK na telefon (USB), otwórz i zezwól na instalację z tego źródła.

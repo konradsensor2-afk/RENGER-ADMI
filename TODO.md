@@ -9,7 +9,8 @@
 - [x] Windows x64 + ia32: Manager, Ochrona, Administrator Studio, Server Configuration, START_RENGER.exe, diagnostyka.ps1
 - [x] Operacje i NFC Patrol: pliki przez gateway (zgodność wstecz)
 - [x] 11 instrukcji PDF, film demonstracyjny, paczka USB RC 1.3
-- [ ] APK ARM64 (B9) + `flutter analyze`
+- [x] APK ARM64 zbudowany w GitHub Actions (analiza bez błędów, podpis debug) – gałąź apk-rc13
+- [ ] Test APK na telefonie z NFC
 - [ ] Odbiór u klienta: pełny stos Self-Hosted na VM, NAS SMB, S3/R2/Azure na kontach SK Nexilis, instalatory na Windows (lista w paczce)
 - [ ] Certyfikat podpisywania kodu (OV/EV) i klucz APK (B6) – ponowny podpis
 - [ ] Nagrania z rzeczywistej instalacji (po odbiorze)

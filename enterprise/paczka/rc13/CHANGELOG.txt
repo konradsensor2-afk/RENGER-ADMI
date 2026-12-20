@@ -18,6 +18,6 @@ APLIKACJE
 + JEDEN instalator Windows na architekturę (RENGER_SETUP_x64.exe / RENGER_SETUP_ia32.exe): Manager, Ochrona, Administrator Studio i Server Configuration ze wspólnym silnikiem – wybór programów na liście
 + Windows x64 (nowe) i ia32 (32-bit, jak dotąd); START_RENGER.exe – kreator 11 kroków, diagnostyka.ps1, kontrola SHA-256
 + Manager/Ochrona (Operacje) i NFC Patrol 4.1: pliki przez storage-gateway, zgodność wstecz z Supabase Storage
-+ APK: workflow ustawiony na ARM64 (budowanie wstrzymane – płatności GitHub Actions)
++ RENGER NFC Patrol 4.1: APK ARM64 zbudowany w GitHub Actions (podpis testowy debug)
 
 DOKUMENTACJA: 11 instrukcji PDF; filmy: Server Configuration, Ochrona, Manager (nagrania demonstracyjne) i NFC Patrol (instrukcja ilustrowana)
