@@ -9,7 +9,7 @@ on:
       - ".github/workflows/android-enterprise.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -104,3 +104,15 @@ jobs:
             enterprise/android/RENGER_ANDROID_ARM64.apk.sha256
           if-no-files-found: error
           retention-days: 30
+
+      # Kopia APK w osobnej gałęzi (apk-rc13) – do pobrania przez git przy składaniu paczki USB
+      - name: Zapisz APK w gałęzi apk-rc13
+        if: github.ref == 'refs/heads/sk-nexilis-rc13'
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p /tmp/apkout && cp enterprise/android/RENGER_ANDROID_ARM64.apk enterprise/android/RENGER_ANDROID_ARM64.apk.sha256 /tmp/apkout/
+          cd /tmp/apkout && git init -q -b apk-rc13 && git add . \
+            && git -c user.name="RENGER CI" -c user.email="ci@renger.invalid" commit -qm "APK ARM64 z ${GITHUB_SHA}" \
+            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-rc13
+
