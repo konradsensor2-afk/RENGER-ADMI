@@ -1,0 +1,104 @@
+name: RENGER NFC Patrol Enterprise – APK (Android)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [sk-nexilis-enterprise]
+    paths:
+      - "enterprise/android/**"
+      - ".github/workflows/android-enterprise.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: enterprise/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Przygotuj projekt Android i uprawnienia NFC
+        shell: bash
+        run: |
+          flutter create --platforms=android --org pl.sknexilis --project-name renger_nfc_patrol .
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permissions = """
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.NFC"/>
+              <uses-feature android:name="android.hardware.nfc" android:required="false"/>
+              <uses-permission android:name="android.permission.CAMERA"/>
+          """
+          if "android.permission.NFC" not in s:
+              s = s.replace("<application", permissions + chr(10) + "    <application", 1)
+          s = s.replace('android:label="renger_nfc_patrol"', 'android:label="RENGER NFC Patrol"')
+          if "android.permission.ACCESS_NETWORK_STATE" not in s:
+              s = s.replace("<application", '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>' + chr(10) + "    <application", 1)
+          p.write_text(s)
+          print("Dodano uprawnienia NFC, aparatu i sieci.")
+          PY
+          # Własna ikona aplikacji (zamiast domyślnego logo Fluttera).
+          cp -r android_icon/. android/app/src/main/res/
+          # ML Kit OCR references optional language modules not bundled by the plugin.
+          mkdir -p android/app
+          printf '%s\n' '-dontwarn com.google.mlkit.vision.text.**' > android/app/proguard-rules.pro
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
+          gradle = next((p for p in candidates if p.exists()), None)
+          if gradle is None:
+              raise SystemExit("Nie znaleziono pliku Gradle aplikacji Android.")
+          s = gradle.read_text()
+          if "proguard-rules.pro" not in s:
+              if gradle.suffix == ".kts":
+                  needles = ['getByName("release") {', 'release {']
+                  line = '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")'
+              else:
+                  needles = ["release {"]
+                  line = "            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'"
+              for needle in needles:
+                  if needle in s:
+                      s = s.replace(needle, needle + "\n" + line, 1)
+                      break
+              else:
+                  raise SystemExit("Nie udało się dodać reguł ProGuard do buildTypes.release.")
+              gradle.write_text(s)
+          print("Dodano regułę R8 dla opcjonalnych modułów ML Kit.")
+          PY
+          flutter pub get
+
+      - name: Analiza kodu
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Zbuduj APK (obejście błędu Android Lint)
+        shell: bash
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease -x :image_picker_android:lintVitalAnalyzeRelease
+          cd ..
+          test -f build/app/outputs/flutter-apk/app-release.apk
+          cp build/app/outputs/flutter-apk/app-release.apk RENGER_ANDROID.apk && sha256sum RENGER_ANDROID.apk > RENGER_ANDROID.apk.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RENGER_ANDROID
+          path: |
+            enterprise/android/RENGER_ANDROID.apk
+            enterprise/android/RENGER_ANDROID.apk.sha256
+          if-no-files-found: error
+          retention-days: 30

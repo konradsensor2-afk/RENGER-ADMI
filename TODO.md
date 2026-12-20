@@ -36,9 +36,10 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 - [x] „RENGER Operacje” (Manager Online + Ochrona) na schemacie sk_*: role, brama, awizacje, alarmy, książka, klucze, patrole, polecenia, procedury, łączność, SOS, offline
 - [x] Moduł poczty (IMAP): nadawcy + SPF/DKIM/DMARC, parser, PDF, needs_review, test połączenia, harmonogram
 - [ ] Poczta Microsoft 365 (Graph/OAuth) – jeśli SK Nexilis używa M365
-- [ ] **NASTĘPNE:** Wysyłka e-maili z Managera (SMTP/API dostawcy) – polecenia i raporty do osób spoza systemu
-- [ ] Manager: statystyki, raporty PDF zbiorcze (z szablonów raportów), grafik
-- [ ] NFC Patrol: przełączenie na schemat sk_* (patrz sekcja 4)
+- [x] Manager: Raporty (7 zakresów, statystyki, PDF, CSV)
+- [ ] Wysyłka e-maili z Managera (SMTP/API dostawcy) – polecenia i raporty do osób spoza systemu
+- [ ] Manager: grafik służb
+- [x] NFC Patrol 4.0 na schemacie sk_* – kod w `enterprise/android` (nieskompilowany, B9)
 - [ ] Ochrona: poczta IMAP/SMTP w funkcji serwera, weryfikacja nadawcy (SPF/DKIM), awizacje, sygnał, wjazd/wyjazd, książka służby, alarmy pożarowe, PDF
 - [ ] Manager: polecenia ze statusami, procedury z wersjonowaniem, statystyki, raporty PDF
 - [ ] Manager Online: rola Komendanta (ograniczony nadzór), responsywność
@@ -46,7 +47,8 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 ## 8–12. Testy, instalatory (32-bit), filmy, dokumentacja, ZIP
 - [ ] Testy fizyczne (B7), raporty
 - [x] START.exe + RENGER_OCHRONA / RENGER_MANAGER / KONFIGURATOR_SERWERA_Setup.exe (32-bit, niepodpisane) – `enterprise/desktop/build-windows.sh`
-- [ ] APK + QR_ANDROID.png do zabezpieczonego pobrania (wymaga przebudowy NFC Patrol); podpisy cyfrowe (B6)
+- [x] QR_ANDROID.png do zabezpieczonego pobrania: Studio → Aplikacja Android (czasowy link z prywatnego magazynu, QR zweryfikowany dekoderem)
+- [ ] RENGER_ANDROID.apk – zbudować w GitHub Actions po odblokowaniu (B9); podpisy cyfrowe (B6)
 - [ ] Test instalatorów na czystym Windows (B7)
 - [ ] Filmy lub scenariusze + skrypty nagrań
 - [ ] Dokumentacja Word/PDF dla Adama, ochrony, Komendanta, administratorów, licencja

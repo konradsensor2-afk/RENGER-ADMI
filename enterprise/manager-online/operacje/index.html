@@ -193,6 +193,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
       <div class="card"><h3 style="margin-top:0">Procedury</h3><div id="procList"></div></div>
     </div>
 
+    <div id="sec-rep" class="hidden"><div class="card"><h3 style="margin-top:0">Raporty i statystyki</h3>
+      <div class="grid"><div><label for="rpMod">Zakres</label><select id="rpMod">
+        <option value="patrole">Patrole NFC</option><option value="awizacje">Awizacje</option><option value="ruch">Ruch pojazdów</option><option value="alarmy">Alarmy pożarowe</option>
+        <option value="polecenia">Polecenia</option><option value="incydenty">Zgłoszenia / incydenty</option><option value="ksiazka">Książka służby</option></select></div>
+        <div><label for="rpFrom">Od</label><input id="rpFrom" type="date"></div><div><label for="rpTo">Do</label><input id="rpTo" type="date"></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="btnRep">Pokaż</button><button class="btn sec" id="btnRepPdf">Raport PDF</button><button class="btn sec" id="btnRepCsv">CSV (Excel)</button></div>
+      <div class="grid" id="repStats" style="margin-top:12px"></div>
+      <div class="tablewrap" style="margin-top:10px"><table><thead id="repHead"></thead><tbody id="repBody"></tbody></table></div></div></div>
+
     <div id="sec-msg" class="hidden"><div class="card"><h3 style="margin-top:0">Komunikacja – kanał ochrony</h3><div class="chat" id="chat"></div>
       <form class="row" id="formMsg" style="margin-top:10px"><input id="msgBody" placeholder="Wiadomość" required style="flex:1"><button class="btn" type="submit">Wyślij</button></form></div>
       <div class="card"><h3 style="margin-top:0">SOS</h3><div class="tablewrap"><table><tbody id="sosBody"></tbody></table></div></div></div>
@@ -324,6 +333,7 @@ const SECS = [
   { id: "patrols", ic: "🛡", label: "Patrole", roles: ["super_admin","komendant","ochrona"] },
   { id: "cmd", ic: "📌", label: "Polecenia", roles: ["super_admin","komendant","ochrona","patrol"] },
   { id: "proc", ic: "📑", label: "Procedury", roles: ["super_admin","komendant","ochrona","patrol"] },
+  { id: "rep", ic: "📊", label: "Raporty", roles: ["super_admin","komendant"] },
   { id: "msg", ic: "💬", label: "Łączność / SOS", roles: ["super_admin","komendant","ochrona","patrol"] }];
 function buildNav() {
   $("nav").innerHTML = SECS.filter(s => s.roles.includes(role)).map(s => `<button data-sec="${s.id}"><span>${s.ic}</span>${s.label}<span class="badge hidden" id="badge-${s.id}"></span></button>`).join("")
@@ -340,7 +350,7 @@ function openSec(id) {
   document.querySelectorAll("#nav button[data-sec]").forEach(b => b.classList.toggle("active", b.dataset.sec === id));
   refresh();
 }
-function refresh() { ({ dash: loadDash, gate: loadGate, awiz: loadAwiz, fire: loadFire, book: loadBook, patrols: loadPatrols, cmd: loadCmd, proc: loadProc, msg: loadMsg })[current]?.(); }
+function refresh() { ({ rep: () => { if (!$("rpFrom").value) { $("rpTo").value = new Date().toISOString().slice(0, 10); $("rpFrom").value = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10); } }, dash: loadDash, gate: loadGate, awiz: loadAwiz, fire: loadFire, book: loadBook, patrols: loadPatrols, cmd: loadCmd, proc: loadProc, msg: loadMsg })[current]?.(); }
 
 // ---------- Realtime: awizacje, alarmy, SOS, polecenia (sygnał dźwiękowy) ----------
 function subscribe() {
@@ -629,6 +639,51 @@ $("formMsg").onsubmit = async e => { e.preventDefault(); const r = await save("s
 $("sosBody").onclick = async e => {
   if (e.target.id === "btnSos" && confirm("Wysłać SOS do ochrony i Komendanta?")) { await save("sk_sos", { user_id: me.id, at: new Date().toISOString() }); toast("SOS wysłany."); loadMsg(); }
   const b = e.target.closest("button[data-sosack]"); if (b) { const { error } = await db.from("sk_sos").update({ acknowledged_by: me.id, acknowledged_at: new Date().toISOString() }).eq("id", b.dataset.sosack); error ? toast(error.message) : loadMsg(); }
+};
+
+// ---------- Raporty (Manager) ----------
+const REP = {
+  patrole: { t: "sk_patrols", sel: "started_at,finished_at,status,missed_points,sk_profiles(full_name,email),sk_routes(name)", ts: "started_at", group: "status",
+    cols: [["Start", r => fmt(r.started_at)], ["Koniec", r => fmt(r.finished_at)], ["Pracownik", r => r.sk_profiles?.full_name || r.sk_profiles?.email], ["Trasa", r => r.sk_routes?.name], ["Status", r => r.status], ["Pominięte", r => (r.missed_points || []).map(m => m.name).join(", ")]] },
+  awizacje: { t: "sk_awizacje", sel: "*", ts: "valid_from", group: "status",
+    cols: [["Od", r => fmt(r.valid_from)], ["Do", r => fmt(r.valid_to)], ["Rodzaj", r => r.kind], ["Firma", r => r.company], ["Tablice", r => (r.plates || []).join(", ")], ["Źródło", r => r.source], ["Status", r => r.status]] },
+  ruch: { t: "sk_vehicle_movements", sel: "*", ts: "at", group: "direction",
+    cols: [["Czas", r => fmt(r.at)], ["Tablica", r => r.plate], ["Kierunek", r => r.direction], ["Awizowany", r => r.is_announced ? "tak" : "nie"], ["Decyzja", r => r.decision], ["Korekta OCR", r => r.corrected ? "tak" : ""]] },
+  alarmy: { t: "sk_fire_alarms", sel: "*", ts: "occurred_at", group: "alarm_type",
+    cols: [["Czas", r => fmt(r.occurred_at)], ["Miejsce", r => r.location], ["Strefa", r => r.detector_zone], ["Rodzaj", r => r.alarm_type], ["Służby", r => r.services_notified ? "tak" : "nie"], ["Status", r => r.status], ["Działania", r => r.actions_taken]] },
+  polecenia: { t: "sk_commands", sel: "*", ts: "created_at", group: "status",
+    cols: [["Wydano", r => fmt(r.created_at)], ["Polecenie", r => r.title], ["Odbiorca", r => r.recipient_role ? ROLE_PL[r.recipient_role] : "osoba"], ["Priorytet", r => r.priority], ["Termin", r => fmt(r.due_at)], ["Status", r => r.status]] },
+  incydenty: { t: "sk_incidents", sel: "*", ts: "occurred_at", group: "priority",
+    cols: [["Czas", r => fmt(r.occurred_at)], ["Priorytet", r => r.priority], ["Opis", r => r.description], ["Miejsce", r => r.location], ["Status", r => r.status]] },
+  ksiazka: { t: "sk_duty_book", sel: "*, sk_profiles(full_name,email)", ts: "at", group: "entry_type",
+    cols: [["Czas", r => fmt(r.at)], ["Rodzaj", r => r.entry_type], ["Treść", r => r.body], ["Kto", r => r.sk_profiles?.full_name || r.sk_profiles?.email]] }
+};
+let repRows = [];
+async function loadRep() {
+  const R = REP[$("rpMod").value];
+  const from = new Date($("rpFrom").value + "T00:00:00"), to = new Date(new Date($("rpTo").value + "T00:00:00").getTime() + 864e5);
+  repRows = await q("rep_" + $("rpMod").value, db.from(R.t).select(R.sel).gte(R.ts, from.toISOString()).lt(R.ts, to.toISOString()).order(R.ts, { ascending: false }).limit(5000));
+  const groups = {}; repRows.forEach(r => { const g = r[R.group] || "—"; groups[g] = (groups[g] || 0) + 1; });
+  $("repStats").innerHTML = `<div class="card kpi"><b>${repRows.length}</b><span>razem</span></div>` + Object.entries(groups).map(([g, n]) => `<div class="card kpi"><b>${n}</b><span>${esc(g)}</span></div>`).join("");
+  $("repHead").innerHTML = "<tr>" + R.cols.map(c => `<th>${esc(c[0])}</th>`).join("") + "</tr>";
+  $("repBody").innerHTML = repRows.slice(0, 500).map(r => "<tr>" + R.cols.map(c => `<td>${esc(c[1](r) ?? "")}</td>`).join("") + "</tr>").join("") || `<tr><td class="muted">Brak danych w tym okresie.</td></tr>`;
+}
+$("btnRep").onclick = loadRep;
+$("btnRepCsv").onclick = () => {
+  const R = REP[$("rpMod").value], cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const csv = "\ufeff" + [R.cols.map(c => cell(c[0])).join(";"), ...repRows.map(r => R.cols.map(c => cell(c[1](r))).join(";"))].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `RENGER_${$("rpMod").value}_${$("rpFrom").value}_${$("rpTo").value}.csv`; a.click();
+};
+$("btnRepPdf").onclick = () => {
+  const R = REP[$("rpMod").value], title = $("rpMod").selectedOptions[0].text;
+  const w = window.open("", "_blank"); if (!w) return toast("Zezwól na wyskakujące okna, aby utworzyć PDF.");
+  w.document.write(`<html><head><meta charset="utf-8"><title>Raport ${esc(title)}</title><style>body{font:12px Segoe UI,Arial;margin:24px}h1{font-size:18px;margin:4px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee}.h{color:#e3262b;letter-spacing:.2em;font-weight:bold}.s span{display:inline-block;border:1px solid #999;padding:4px 10px;margin:0 6px 6px 0}</style></head><body>
+    <div class="h">SK NEXILIS POLAND</div><h1>Raport: ${esc(title)}</h1><p>Okres: ${esc($("rpFrom").value)} – ${esc($("rpTo").value)} · pozycji: ${repRows.length}</p>
+    <div class="s">${$("repStats").innerText.split("\n").filter(Boolean).reduce((a, x, i, arr) => i % 2 ? a : a + `<span>${esc(arr[i + 1] || "")}: <b>${esc(x)}</b></span>`, "")}</div>
+    <table><tr>${R.cols.map(c => `<th>${esc(c[0])}</th>`).join("")}</tr>${repRows.map(r => "<tr>" + R.cols.map(c => `<td>${esc(c[1](r) ?? "")}</td>`).join("") + "</tr>").join("")}</table>
+    <p style="margin-top:20px;color:#666">Wygenerowano ${new Date().toLocaleString("pl-PL")} · ${esc(profile.email)} · RENGER SECURITY ENTERPRISE · By CCTVG</p><script>print()<\/script></body></html>`);
+  w.document.close();
 };
 
 boot();

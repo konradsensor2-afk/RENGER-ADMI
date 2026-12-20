@@ -173,12 +173,22 @@ select t.fail($$ select public.sk_run_command_jobs() $$, '78c zadania okresowe t
 select t.fail($$ select public.sk_command_set_status('22222222-0000-0000-0000-000000000002','anulowane') $$, '78d odbiorca nie anuluje cudzego polecenia');
 reset role;
 
+-- ===== Służba z telefonu =====
+select t.login('pat@sk.test','aal1'); set role authenticated;
+select t.ok($$ insert into public.sk_duties(id, client_uuid, user_id) values ('55555555-0000-0000-0000-000000000001','ffffffff-0000-0000-0000-000000000001', auth.uid()) $$, '78e rozpoczęcie służby');
+select t.ok($$ select public.sk_end_duty('55555555-0000-0000-0000-000000000001') $$, '78f zakończenie służby z telefonu');
+select t.eq($$ select (ended_at is not null)::text from public.sk_duties $$, 'true', '78g czas zakończenia zapisany');
+reset role;
+select t.login('pat2@sk.test','aal1'); set role authenticated;
+select t.fail($$ select public.sk_end_duty('55555555-0000-0000-0000-000000000001') $$, '78h nie można zakończyć cudzej służby');
+reset role;
+
 -- ===== Kopie konfiguracji i diagnostyka =====
 select t.login('kom@sk.test','aal2',30); set role authenticated;
 select t.fail($$ select public.sk_admin_diagnostics() $$, '79 Komendant bez diagnostyki systemu');
 reset role;
 select t.login('adam@sk.test','aal2',30); set role authenticated;
-select t.eq($$ select jsonb_array_length(public.sk_admin_diagnostics()->'schema')::text $$, '4', '80 diagnostyka: wersja schematu');
+select t.eq($$ select jsonb_array_length(public.sk_admin_diagnostics()->'schema')::text $$, '5', '80 diagnostyka: wersja schematu');
 select t.eq($$ select (public.sk_admin_diagnostics()->>'overdue_commands') $$, '1', '81 diagnostyka: przeterminowane polecenia');
 create temp table snap as select public.sk_admin_config_snapshot() as s;
 reset role;

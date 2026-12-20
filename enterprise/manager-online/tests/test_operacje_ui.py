@@ -69,6 +69,11 @@ with sync_playwright() as p:
     ins = [c for c in calls(pg) if c[0] == "insert" and c[1] == "sk_commands"]
     check("18 polecenie z szablonu do patrolu z terminem", ins and ins[-1][2]["title"] == "Sprawdź oświetlenie" and ins[-1][2]["recipient_role"] == "patrol" and ins[-1][2]["due_at"])
     pg.screenshot(path=str(OUT / "13_komendant_polecenia.png"))
+    pg.click("#nav button[data-sec=rep]"); pg.wait_for_timeout(200); pg.select_option("#rpMod", "awizacje"); pg.click("#btnRep"); pg.wait_for_timeout(300)
+    check("25 raport awizacji ze statystyką", "Firma Testowa" in pg.inner_text("#repBody") and "razem" in pg.inner_text("#repStats"))
+    with pg.expect_download() as dl:
+        pg.click("#btnRepCsv")
+    check("26 eksport CSV", dl.value.suggested_filename.startswith("RENGER_awizacje_"))
     ctx.close()
     # Patrol – ograniczone menu, SOS
     ctx, pg = open_page(br, {"loggedIn": True, "role": "patrol"}, {"width": 390, "height": 844})

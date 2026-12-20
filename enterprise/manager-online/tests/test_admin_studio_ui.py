@@ -70,6 +70,19 @@ with sync_playwright() as p:
     pg.click("#btnMailRun"); pg.wait_for_timeout(200)
     check("30 odbiór poczty na żądanie – podsumowanie", "przyjęte 1" in pg.inner_text("#mailMsg") and "odrzucone 1" in pg.inner_text("#mailMsg"))
     pg.screenshot(path=str(OUT / "07_poczta_laptop.png"))
+    # Aplikacja Android – QR z czasowym linkiem
+    pg.click("#nav button[data-sec=android]"); pg.wait_for_timeout(250)
+    check("31 lista wgranych APK", "RENGER_ANDROID_" in pg.inner_text("#apkBody"))
+    pg.select_option("#apkDays", "7"); pg.click("button[data-qr]"); pg.wait_for_timeout(250)
+    calls = pg.evaluate("window.__mock.calls")
+    check("32 czasowy link 7 dni i kod QR", any(c[0] == "signed" and c[2] == 7 * 86400 for c in calls) and pg.is_visible("#qrBox"))
+    dark = pg.evaluate("(() => { const d = document.getElementById('qrCanvas').getContext('2d').getImageData(0,0,320,320).data; let n=0; for (let i=0;i<d.length;i+=4) if (d[i]<50) n++; return n; })()")
+    check("33 kod QR narysowany", dark > 5000)
+    with pg.expect_download() as dl:
+        pg.click("#btnQrPng")
+    check("34 pobranie QR_ANDROID.png", dl.value.suggested_filename == "QR_ANDROID.png")
+    dl.value.save_as(str(OUT / "QR_ANDROID_test.png"))
+    pg.screenshot(path=str(OUT / "08_android_qr.png"))
     # Kreator
     pg.click("#nav button[data-sec=builder]"); pg.wait_for_timeout(250)
     check("19 kreator: lista kategorii", "Usterka" in pg.inner_text("#builderBody"))

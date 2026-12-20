@@ -58,7 +58,9 @@
         open_fire_alarms: 0, open_sos: 0, overdue_commands: 1, awizacje_to_review: 0, emails_rejected_24h: 2, last_backup: new Date().toISOString(), unfinished_patrols: 0 }, error: null };
       if (fn === "sk_admin_config_snapshot") return { data: { format: "renger-config-1", created_at: new Date().toISOString(), sk_settings: [] }, error: null };
       return { data: null, error: null }; },
-    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: "#pobrano" }, error: null }) }) },
+    storage: { from: () => ({ createSignedUrl: async (p, ttl) => { S.calls.push(["signed", p, ttl]); return { data: { signedUrl: "https://test.supabase.co/storage/v1/object/sign/sk-files/" + p + "?token=abc" }, error: null }; },
+      list: async () => ({ data: [{ name: "RENGER_ANDROID_2026-12-20-08-00.apk", created_at: new Date().toISOString(), metadata: { size: 41943040 } }], error: null }),
+      upload: async (p) => { S.calls.push(["upload", p]); return { error: null }; } }) },
     functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.body]);
       if (n === "mail-intake" && o.body.action === "test") return { data: { ok: true, mailbox: "INBOX", messages: 12, unseen: 2, warning: null }, error: null };
       if (n === "mail-intake" && o.body.action === "run") return { data: { ok: true, processed: 2, accepted: 1, needs_review: 0, rejected: 1, duplicates: 0, errors: [] }, error: null };

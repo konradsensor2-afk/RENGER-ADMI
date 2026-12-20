@@ -8,6 +8,7 @@
 <title>RENGER Administrator Studio · SK NEXILIS POLAND</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js" onerror="void 0"></script>
+<script src="qrcode.js"></script>
 <style>
 :root{
   --bg:#0d0f12;--panel:#161a20;--panel2:#1d222a;--line:#2a313b;--text:#e9edf2;--muted:#8d98a6;
@@ -171,6 +172,7 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <button data-sec="devices"><span class="ic">📱</span>Urządzenia</button>
     <button data-sec="mail"><span class="ic">📨</span>Poczta i nadawcy</button>
     <button data-sec="config"><span class="ic">⚙</span>Konfiguracja</button>
+    <button data-sec="android"><span class="ic">🤖</span>Aplikacja Android</button>
     <button data-sec="builder"><span class="ic">🧩</span>Kreator</button>
     <button data-sec="backup"><span class="ic">💾</span>Kopie</button>
     <button data-sec="diag"><span class="ic">🩺</span>Diagnostyka</button>
@@ -260,6 +262,27 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
       <div class="tablewrap"><table><thead><tr><th>Kiedy</th><th>Klucz</th><th>Nowa wartość</th></tr></thead><tbody id="cfgHistBody"></tbody></table></div>
     </div>
 
+
+    <div id="sec-android" class="hidden">
+      <div class="card">
+        <div class="section-title"><h3>RENGER NFC Patrol – instalacja na telefonach</h3></div>
+        <p class="muted" style="font-size:13px">Wgraj plik RENGER_ANDROID.apk. Program utworzy <b>czasowy link</b> do pobrania z prywatnego magazynu SK Nexilis i kod QR (QR_ANDROID.png). Po wygaśnięciu linku kod przestaje działać, więc nikt postronny nie pobierze aplikacji później. Każdy telefon po pierwszym logowaniu czeka na akceptację w zakładce Urządzenia.</p>
+        <div class="grid">
+          <div><label for="apkFile">Plik APK</label><input type="file" id="apkFile" accept=".apk,application/vnd.android.package-archive"></div>
+          <div><label for="apkDays">Ważność linku</label><select id="apkDays"><option value="1">1 dzień</option><option value="3" selected>3 dni</option><option value="7">7 dni</option></select></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="btnApkUpload">Wgraj APK i utwórz kod QR</button><span id="apkMsg" class="msg"></span></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="section-title"><h3>Wgrane wersje</h3></div>
+        <div class="tablewrap"><table><thead><tr><th>Plik</th><th>Wgrano</th><th>Rozmiar</th><th></th></tr></thead><tbody id="apkBody"></tbody></table></div>
+        <div id="qrBox" class="hidden" style="text-align:center;margin-top:14px">
+          <div class="qr" style="display:inline-grid"><canvas id="qrCanvas" width="320" height="320"></canvas></div>
+          <p class="muted" style="font-size:12px">Link ważny do: <b id="qrExpiry"></b></p>
+          <div class="row" style="justify-content:center"><button class="btn sec sm" id="btnQrPng">Pobierz QR_ANDROID.png</button><button class="btn sec sm" id="btnQrCopy">Kopiuj link</button></div>
+        </div>
+      </div>
+    </div>
 
     <div id="sec-builder" class="hidden">
       <div class="card">
@@ -465,14 +488,14 @@ async function freshMfa(code) {
 }
 
 // ---------- Nawigacja ----------
-const SECTIONS = ["dash","users","invites","devices","mail","config","builder","backup","diag","audit","security"];
+const SECTIONS = ["dash","users","invites","devices","mail","config","android","builder","backup","diag","audit","security"];
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => openSection(b.dataset.sec));
 function openSection(sec) {
   if (!SECTIONS.includes(sec)) sec = "dash";
   history.replaceState(null, "", "#" + sec);
   SECTIONS.forEach(s => $("sec-" + s).classList.toggle("hidden", s !== sec));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
-  ({ dash: loadDash, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, builder: loadBuilder, backup: loadBackups, diag: loadDiag, audit: loadAudit, security: loadFactors })[sec]();
+  ({ dash: loadDash, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, android: loadApk, builder: loadBuilder, backup: loadBackups, diag: loadDiag, audit: loadAudit, security: loadFactors })[sec]();
   $("syncState").textContent = "Odświeżono: " + new Date().toLocaleTimeString("pl-PL");
 }
 const fail = (where, error) => { toast(where + ": " + (error?.message || error)); console.error(where, error); };
@@ -888,6 +911,43 @@ async function loadDiag() {
     <td>${esc(x.app_version || "—")}</td><td>${fmt(x.last_seen_at)}</td><td>${fmt(x.last_sync_at)}</td></tr>`).join("") || `<tr><td class="muted" colspan="5">Brak urządzeń.</td></tr>`;
 }
 $("btnDiagRefresh").onclick = loadDiag;
+
+// ---------- Aplikacja Android: APK w prywatnym magazynie + czasowy link + kod QR ----------
+let apkLink = null;
+async function loadApk() {
+  const { data, error } = await db.storage.from("sk-files").list(`${me.id}/apk`, { limit: 50, sortBy: { column: "created_at", order: "desc" } });
+  if (error) return fail("APK", error);
+  $("apkBody").innerHTML = (data || []).filter(f => f.name.endsWith(".apk")).map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${fmt(f.created_at)}</td>
+    <td>${(f.metadata?.size / 1048576 || 0).toFixed(1)} MB</td><td><button class="btn sm" data-qr="${esc(f.name)}">Kod QR</button></td></tr>`).join("")
+    || `<tr><td class="muted" colspan="4">Nie wgrano jeszcze aplikacji.</td></tr>`;
+}
+function drawQr(text) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), c = $("qrCanvas"), ctx = c.getContext("2d"), m = 4, sz = Math.floor(c.width / (n + 2 * m));
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = "#000";
+  const off = Math.floor((c.width - sz * n) / 2);
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) ctx.fillRect(off + k * sz, off + r * sz, sz, sz);
+}
+async function makeQr(name) {
+  const days = +$("apkDays").value;
+  const { data, error } = await db.storage.from("sk-files").createSignedUrl(`${me.id}/apk/${name}`, days * 86400, { download: name });
+  if (error) return fail("Link", error);
+  apkLink = data.signedUrl; drawQr(apkLink);
+  $("qrExpiry").textContent = new Date(Date.now() + days * 864e5).toLocaleString("pl-PL");
+  $("qrBox").classList.remove("hidden");
+}
+$("apkBody").onclick = e => { const b = e.target.closest("button[data-qr]"); if (b) makeQr(b.dataset.qr); };
+$("btnApkUpload").onclick = async () => {
+  const f = $("apkFile").files[0]; if (!f) return setMsg("apkMsg", "Wybierz plik APK.");
+  if (!/\.apk$/i.test(f.name)) return setMsg("apkMsg", "To nie jest plik APK.");
+  const name = "RENGER_ANDROID_" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".apk";
+  setMsg("apkMsg", "Wysyłanie…", "ok");
+  const { error } = await db.storage.from("sk-files").upload(`${me.id}/apk/${name}`, f, { contentType: "application/vnd.android.package-archive" });
+  if (error) return setMsg("apkMsg", error.message);
+  setMsg("apkMsg", "Wgrano " + name, "ok"); await loadApk(); makeQr(name);
+};
+$("btnQrPng").onclick = () => { const a = document.createElement("a"); a.href = $("qrCanvas").toDataURL("image/png"); a.download = "QR_ANDROID.png"; a.click(); };
+$("btnQrCopy").onclick = async () => { try { await navigator.clipboard.writeText(apkLink); toast("Skopiowano link."); } catch (_) { prompt("Link do pobrania:", apkLink); } };
 
 boot();
 </script>
