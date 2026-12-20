@@ -237,7 +237,13 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
           <button class="btn sm" type="submit">Dodaj nadawcę</button>
         </form>
         <div class="tablewrap"><table><thead><tr><th>Nadawca</th><th>Opis</th><th>Weryfikacja</th><th>Stan</th><th></th></tr></thead><tbody id="senderBody"></tbody></table></div>
-        <div class="note">Hasło do skrzynki pocztowej nie jest przechowywane w tym panelu ani w bazie danych – wpisuje się je wyłącznie jako sekret funkcji serwera Supabase (moduł poczty – kolejny etap prac).</div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="section-title"><h3>Skrzynka służbowa (odbiór awizacji)</h3><span class="spacer"></span>
+          <button class="btn sec sm" id="btnMailTest">Test połączenia</button><button class="btn sm" id="btnMailRun">Odbierz teraz</button></div>
+        <p class="muted" style="font-size:13px">Serwer, port i login ustawiasz w Konfiguracji (<code>mail.imap</code>), łącznie z <code>authserv_id</code> – nazwą Twojego serwera w nagłówku Authentication-Results. Hasło skrzynki nie trafia do panelu ani do bazy: wpisuje się je jako sekret funkcji serwera <code>RENGER_IMAP_PASSWORD</code>. Poczta jest odbierana automatycznie co minutę.</p>
+        <div id="mailMsg" class="msg"></div>
+        <div class="tablewrap"><table><thead><tr><th>Odebrano</th><th>Nadawca</th><th>Temat</th><th>SPF / DKIM / DMARC</th><th>Wynik</th></tr></thead><tbody id="inboxBody"></tbody></table></div>
       </div>
     </div>
 
@@ -599,6 +605,7 @@ async function loadMail() {
   const [{ data: dom, error: e1 }, { data: snd, error: e2 }] = await Promise.all([
     db.from("sk_verified_domains").select("*").order("domain"), db.from("sk_approved_senders").select("*").order("address")]);
   if (e1 || e2) return fail("Poczta", e1 || e2);
+  loadInbox();
   $("domainBody").innerHTML = dom.map(d => `<tr><td><b>${esc(d.domain)}</b></td><td class="muted">${fmt(d.created_at)}</td><td><button class="btn sm sec" data-deldom="${esc(d.domain)}">Usuń</button></td></tr>`).join("") || `<tr><td class="muted">Brak domen – dodaj domenę służbową, aby wysyłać zaproszenia.</td></tr>`;
   $("senderBody").innerHTML = snd.map(s => `<tr><td><b>${esc(s.address)}</b></td><td>${esc(s.display_name || "")}</td><td>${s.require_auth ? "SPF/DKIM" : "<span style='color:var(--warn)'>bez weryfikacji</span>"}</td>
     <td><span class="pill ${s.is_active ? "active" : "blocked"}">${s.is_active ? "Aktywny" : "Wyłączony"}</span></td>
@@ -612,6 +619,25 @@ async function withFreshMfa(op) {
   }
   return error;
 }
+async function loadInbox() {
+  const { data, error } = await db.from("sk_email_inbox").select("received_at,sender,subject,spf,dkim,dmarc,auth_aligned,accepted,reject_reason,awizacja_id").order("received_at", { ascending: false }).limit(50);
+  if (error) return fail("Poczta", error);
+  const pill = v => `<span class="pill ${v === "pass" ? "active" : v && v !== "none" ? "blocked" : ""}">${esc(v || "—")}</span>`;
+  $("inboxBody").innerHTML = data.map(m => `<tr><td>${fmt(m.received_at)}</td><td>${esc(m.sender)}</td><td>${esc(m.subject || "")}</td>
+    <td>${pill(m.spf)} ${pill(m.dkim)} ${pill(m.dmarc)}${m.auth_aligned ? "" : ' <span class="muted" style="font-size:12px">domena niezgodna</span>'}</td>
+    <td>${m.accepted ? '<span class="pill active">awizacja utworzona</span>' : `<span class="pill blocked">odrzucona</span><br><span class="muted" style="font-size:12px">${esc(m.reject_reason)}</span>`}</td></tr>`).join("")
+    || `<tr><td class="muted" colspan="5">Brak odebranych wiadomości.</td></tr>`;
+}
+async function mailAction(action) {
+  setMsg("mailMsg", action === "run" ? "Odbieranie poczty…" : "Łączenie z serwerem poczty…", "ok");
+  const { data, error } = await db.functions.invoke("mail-intake", { body: { action } });
+  const msg = await edgeError(error, data); if (msg) return setMsg("mailMsg", msg);
+  if (action === "test") setMsg("mailMsg", `Połączono: ${data.mailbox} – wiadomości ${data.messages}, nieprzeczytane ${data.unseen}.${data.warning ? " Uwaga: " + data.warning : ""}`, data.warning ? "err" : "ok");
+  else setMsg("mailMsg", `Przetworzono ${data.processed}: przyjęte ${data.accepted} (do uzupełnienia ${data.needs_review}), odrzucone ${data.rejected}, powtórzone ${data.duplicates}.${data.errors?.length ? " Błędy: " + data.errors.join("; ") : ""}${data.warning ? " Uwaga: " + data.warning : ""}`, data.errors?.length ? "err" : "ok");
+  loadInbox();
+}
+$("btnMailTest").onclick = () => mailAction("test");
+$("btnMailRun").onclick = () => mailAction("run");
 $("formDomain").onsubmit = async e => { e.preventDefault();
   const domain = $("domainInput").value.trim().toLowerCase().replace(/^@/, "");
   const err = await withFreshMfa(() => db.from("sk_verified_domains").insert({ domain, verified_by: me.id }));
@@ -633,7 +659,7 @@ const CFG_TEMPLATES = {
   "devices.policy": { max_android_phones: 2, require_admin_approval: true },
   "awizacje.refresh": { mode: "realtime", fallback_seconds: 15 },
   "anpr.policy": { photo_upload: "manual_decision_only", sound_alert: true },
-  "mail.imap": { host: "", port: 993, tls: true, mailbox: "INBOX", secret_name: "RENGER_IMAP_PASSWORD" },
+  "mail.imap": { host: "", port: 993, tls: true, mailbox: "INBOX", user: "", authserv_id: "" },
   "notifications.policy": { notify_admins: true, notify_komendant: true, fire_alarm_push: true },
   "nfc.policy": { allow_offline: true, missed_point_alert_minutes: 15 }
 };

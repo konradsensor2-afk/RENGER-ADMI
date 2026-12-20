@@ -62,6 +62,14 @@ with sync_playwright() as p:
         pg.click(f"#nav button[data-sec={sec}]"); pg.wait_for_timeout(150)
         check(f"15 sekcja {sec} wyświetla się bez błędu", pg.is_visible(f"#sec-{sec}"))
     pg.click("#nav button[data-sec=devices]"); pg.wait_for_timeout(150); pg.screenshot(path=str(OUT / "03_urzadzenia_laptop.png"))
+    # Poczta
+    pg.click("#nav button[data-sec=mail]"); pg.wait_for_timeout(250)
+    check("28 rejestr poczty: przyjęta i odrzucona wiadomość", "awizacja utworzona" in pg.inner_text("#inboxBody") and "spoza listy" in pg.inner_text("#inboxBody"))
+    pg.click("#btnMailTest"); pg.wait_for_timeout(200)
+    check("29 test połączenia ze skrzynką", "nieprzeczytane 2" in pg.inner_text("#mailMsg"))
+    pg.click("#btnMailRun"); pg.wait_for_timeout(200)
+    check("30 odbiór poczty na żądanie – podsumowanie", "przyjęte 1" in pg.inner_text("#mailMsg") and "odrzucone 1" in pg.inner_text("#mailMsg"))
+    pg.screenshot(path=str(OUT / "07_poczta_laptop.png"))
     # Kreator
     pg.click("#nav button[data-sec=builder]"); pg.wait_for_timeout(250)
     check("19 kreator: lista kategorii", "Usterka" in pg.inner_text("#builderBody"))

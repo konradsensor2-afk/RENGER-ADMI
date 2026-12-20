@@ -1,22 +1,22 @@
 # POSTĘP PRAC – SK NEXILIS · RENGER SECURITY ENTERPRISE
 
-Ostatnia aktualizacja: 2026-12-20 (sesja 2 Enterprise)
+Ostatnia aktualizacja: 2026-12-20 (sesja 3 Enterprise)
 
 ## Procent ukończenia (ostrożnie – atrapy i nieprzetestowany kod nie liczą się jako gotowe)
 | Obszar | Waga | Postęp | Wkład |
 |---|---:|---:|---:|
 | Administrator Studio | 15 | 60% | 9,0 |
-| Infrastruktura (Supabase SK Nexilis, offline) | 12 | 40% | 4,8 |
+| Infrastruktura (Supabase SK Nexilis, offline) | 12 | 45% | 5,4 |
 | RENGER NFC Patrol (Android) | 12 | 30% | 3,6 |
-| RENGER Ochrona | 12 | 45% | 5,4 |
+| RENGER Ochrona | 12 | 60% | 7,2 |
 | RENGER Manager | 8 | 40% | 3,2 |
 | RENGER Manager Online | 8 | 45% | 3,6 |
-| Testy i odbiór | 10 | 25% | 2,5 |
+| Testy i odbiór | 10 | 30% | 3,0 |
 | Instalatory (START.exe, Setup.exe, APK, QR) | 8 | 40% | 3,2 |
 | Filmy instruktażowe | 5 | 0% | 0,0 |
-| Dokumentacja | 6 | 15% | 0,9 |
+| Dokumentacja | 6 | 20% | 1,2 |
 | Paczka ZIP | 4 | 0% | 0,0 |
-| **Razem** | **100** | | **≈ 36%** |
+| **Razem** | **100** | | **≈ 39%** |
 
 **Metoda ważenia:** wagi odzwierciedlają priorytet i pracochłonność ze specyfikacji (Administrator Studio najwyższy priorytet). Procent obszaru = udział funkcji ze specyfikacji, które są zaimplementowane **i** mają test automatyczny; funkcje istniejące, ale niezweryfikowane w tej sesji, liczone w połowie. Całość = Σ(waga × postęp).
 
@@ -35,16 +35,20 @@ Ostatnia aktualizacja: 2026-12-20 (sesja 2 Enterprise)
 - Administrator Studio: Kreator, Kopie zapasowe, Diagnostyka; funkcja Edge `admin-backup`.
 - „RENGER Operacje” (`enterprise/manager-online/operacje`): Manager Online (Super Admin, Komendant) + Ochrona: pulpit, brama i kontrola tablic z sygnałem, wjazd/wyjazd, pojazdy na terenie, awizacje ręczne i uzupełnianie, alarmy pożarowe z raportem PDF, książka służby, klucze, patrole i incydenty, polecenia (z szablonów, statusy, historia, konflikt wersji), procedury (projekt, PDF, publikacja, potwierdzenia), kanał łączności, SOS; Realtime + odświeżanie co 15 s; kolejka offline z deduplikacją; stan połączenia i ostatniej synchronizacji.
 - Programy Windows 32-bit (Electron 33, ia32): RENGER_OCHRONA_Setup.exe, RENGER_MANAGER_Setup.exe, KONFIGURATOR_SERWERA_Setup.exe oraz START.exe (wybór komponentów, uruchamiany ręcznie). Budowane `enterprise/desktop/build-windows.sh` bez Wine i bez GitHub Actions. **Niepodpisane cyfrowo.**
+### Dodane w sesji 3
+- Moduł poczty: migracja 0004 (`sk_intake_email` – decyzja w bazie: zatwierdzony nadawca, SPF/DKIM/DMARC ze zgodnością domeny, deduplikacja Message-ID, awizacja z e-maila z oznaczeniem „uzupełnij”, powiadomienia ochrony), funkcja Edge `mail-intake` (IMAP, zaufany authserv-id, parser awizacji PL z formatem starego programu, załączniki PDF), harmonogram co minutę, w Studio test połączenia / odbierz teraz / rejestr poczty, w Operacjach nadawca i PDF przy awizacji, `docs/KONFIGURACJA_POCZTY.md`.
 ### Naprawione
+- Sesja 3: brak nagłówka DMARC przepuszczał niezweryfikowaną wiadomość (NULL) – znalezione testem 06, naprawione.
 - Sesja 2: autoryzacja statusu polecenia przy NULL (znalezione testem), wykonywanie funkcji przez rolę anonimową, puste daty w nowej awizacji (znalezione testem UI), lista pojazdów na terenie po wyjeździe.
 ### Przetestowane (automatycznie)
-- 148/148 testów SQL (57 Auth/RLS + 91 operacje) na PostgreSQL 16 z atrapą Supabase Auth.
-- 31/31 testów UI Administrator Studio, 24/24 testów UI RENGER Operacje (Playwright, atrapa backendu).
+- 165/165 testów SQL (57 Auth/RLS + 91 operacje + 17 poczta) na PostgreSQL 16 z atrapą Supabase Auth.
+- 13 testów jednostkowych parsera i weryfikacji poczty + test integracyjny: lokalny serwer IMAP → mail-intake → PostgreSQL (podrobiony nagłówek odrzucony, obcy nadawca odrzucony, duplikat pominięty, PDF zapisany, ponowny przebieg pusty).
+- 34/34 testów UI Administrator Studio, 24/24 testów UI RENGER Operacje (Playwright, atrapa backendu).
 - `deno check` funkcji Edge – OK. Test dymny programów Electron (Linux, sieć zablokowana) – OK.
 ### Oczekujące na integrację / dostęp
 - Wdrożenie w prawdziwym projekcie Supabase SK Nexilis (blokada B1), test funkcji Edge i e-maili zaproszeń.
 - Uruchomienie instalatorów na czystym Windows 32/64-bit (B7).
-- Odbiór awizacji e-mail (IMAP/API) i weryfikacja SPF/DKIM – wymaga danych serwera poczty (B2).
+- Odbiór awizacji e-mail – kod gotowy i przetestowany lokalnie; uruchomienie wymaga skrzynki i danych serwera SK Nexilis (B2). Microsoft 365 (OAuth) nieobsługiwany w tej wersji.
 
 ## Blokady
 - **B1** Brak projektu Supabase należącego do SK Nexilis – migracje i instrukcja gotowe (`docs/WDROZENIE_SUPABASE.md`); projekt musi założyć uprawniona osoba SK Nexilis.

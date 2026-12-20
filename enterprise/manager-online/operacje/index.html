@@ -422,7 +422,7 @@ const AW_ST = { oczekujaca: "p-warn", na_terenie: "p-info", zakonczona: "p-ok", 
 async function loadAwiz() {
   if (!awizEdit && !$("awFrom").value) awizForm(null);
   const now = new Date().toISOString(), f = $("awizFilter").value;
-  let qb = db.from("sk_awizacje").select("*").order("valid_from", { ascending: false }).limit(f === "all" ? 100 : 300);
+  let qb = db.from("sk_awizacje").select("*, sk_email_inbox!sk_awizacje_email_id_fkey(sender, attachments)").order("valid_from", { ascending: false }).limit(f === "all" ? 100 : 300);
   if (f === "dzis") qb = qb.lte("valid_from", now).gte("valid_to", now);
   if (f === "oczek") qb = qb.eq("status", "oczekujaca");
   if (f === "teren") qb = qb.eq("status", "na_terenie");
@@ -434,7 +434,7 @@ function renderAwiz() {
   const rows = awizRows.filter(a => !s || JSON.stringify([a.company, a.persons, a.plates, a.notes]).toLowerCase().includes(s));
   $("awizBody").innerHTML = rows.map(a => `<tr style="${a.needs_review ? "background:#f2b23311" : ""}"><td>${fmt(a.valid_from)}<br><span class="muted">do ${fmt(a.valid_to)}</span></td><td>${esc(a.kind)}</td>
     <td><b>${esc(a.company || "")}</b><br>${(a.persons || []).map(p => esc(p.name || p) + (p.pass ? ` <span class="pill p-ok">${esc(p.pass)}</span>` : "")).join("<br>")}</td>
-    <td>${(a.plates || []).map(p => `<b>${esc(p)}</b>`).join("<br>")}</td><td>${a.source === "email" ? "e-mail" : "ręczna"}${a.needs_review ? '<br><span class="pill p-warn">uzupełnij</span>' : ""}</td>
+    <td>${(a.plates || []).map(p => `<b>${esc(p)}</b>`).join("<br>")}</td><td>${a.source === "email" ? "e-mail" + (a.sk_email_inbox ? `<br><span class="muted" style="font-size:12px">${esc(a.sk_email_inbox.sender)}</span>` + (a.sk_email_inbox.attachments || []).map(f => ` <button class="btn sm sec" data-att="${esc(f.path)}" title="${esc(f.name)}">📎 PDF</button>`).join("") : "") : "ręczna"}${a.needs_review ? '<br><span class="pill p-warn">uzupełnij</span>' : ""}</td>
     <td><span class="pill ${AW_ST[a.status] || ""}">${esc(a.status)}</span></td><td><button class="btn sm sec" data-aedit="${esc(a.id)}">Edytuj</button></td></tr>`).join("") || `<tr><td class="muted" colspan="7">Brak awizacji.</td></tr>`;
 }
 $("awizFilter").onchange = loadAwiz; $("awizSearch").oninput = renderAwiz;
@@ -446,7 +446,9 @@ function awizForm(a) {
   $("awPersons").value = (a?.persons || []).map(p => (p.name || p) + (p.pass ? "; " + p.pass : "")).join("\n"); $("awNotes").value = a?.notes || "";
   $("btnAwizCancel").classList.toggle("hidden", !a);
 }
-$("awizBody").onclick = e => { const b = e.target.closest("button[data-aedit]"); if (b) { awizForm(awizRows.find(a => a.id === b.dataset.aedit)); $("formAwiz").scrollIntoView(); } };
+$("awizBody").onclick = async e => { const f = e.target.closest("button[data-att]");
+  if (f) { const { data, error } = await db.storage.from("sk-files").createSignedUrl(f.dataset.att, 300); return error ? toast(error.message) : window.open(data.signedUrl, "_blank"); }
+  const b = e.target.closest("button[data-aedit]"); if (b) { awizForm(awizRows.find(a => a.id === b.dataset.aedit)); $("formAwiz").scrollIntoView(); } };
 $("btnAwizCancel").onclick = () => awizForm(null);
 $("formAwiz").onsubmit = async e => { e.preventDefault();
   const row = { kind: $("awKind").value, company: $("awCompany").value.trim() || null,

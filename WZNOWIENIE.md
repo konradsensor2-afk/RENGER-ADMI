@@ -1,8 +1,8 @@
 # WZNOWIENIE PRACY
 
-**Ostatnio zakończone (2026-12-20, sesja 2):** baza operacyjna 0002/0003, Kreator/Kopie/Diagnostyka w Studio, RENGER Operacje (Manager Online + Ochrona), instalatory Windows 32-bit i START.exe. Testy: 148 SQL, 55 UI, test dymny Electron.
+**Ostatnio zakończone (2026-12-20, sesja 3):** moduł poczty (0004, mail-intake, Studio, Operacje, instrukcja). Testy: 165 SQL, 14 Deno (w tym integracja IMAP), 58 UI.
 
-**Następne zadanie:** TODO.md → sekcja 5–7 → „Moduł poczty” (odbiór awizacji e-mail z weryfikacją nadawcy). Potem NFC Patrol na schemacie sk_* i APK.
+**Następne zadanie:** TODO.md → 5–7 → wysyłka e-maili z Managera (SMTP/API), potem Manager: statystyki i raporty PDF zbiorcze; potem NFC Patrol na schemacie sk_* (wymaga budowania Flutter – GitHub Actions zablokowane, B9).
 
 Budowanie instalatorów: `cd enterprise/desktop && npm install && ./build-windows.sh` (wynik w `dist/out`, poza gitem).
 

@@ -34,7 +34,9 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 
 ## 5–7. Ochrona, Manager, Manager Online
 - [x] „RENGER Operacje” (Manager Online + Ochrona) na schemacie sk_*: role, brama, awizacje, alarmy, książka, klucze, patrole, polecenia, procedury, łączność, SOS, offline
-- [ ] **NASTĘPNE:** Moduł poczty: funkcja Edge odbierająca e-maile (IMAP lub API dostawcy), weryfikacja nadawcy z listy + SPF/DKIM/DMARC (Authentication-Results), parsowanie awizacji, załączniki PDF do Storage, `needs_review` dla braków, test połączenia w Studio
+- [x] Moduł poczty (IMAP): nadawcy + SPF/DKIM/DMARC, parser, PDF, needs_review, test połączenia, harmonogram
+- [ ] Poczta Microsoft 365 (Graph/OAuth) – jeśli SK Nexilis używa M365
+- [ ] **NASTĘPNE:** Wysyłka e-maili z Managera (SMTP/API dostawcy) – polecenia i raporty do osób spoza systemu
 - [ ] Manager: statystyki, raporty PDF zbiorcze (z szablonów raportów), grafik
 - [ ] NFC Patrol: przełączenie na schemat sk_* (patrz sekcja 4)
 - [ ] Ochrona: poczta IMAP/SMTP w funkcji serwera, weryfikacja nadawcy (SPF/DKIM), awizacje, sygnał, wjazd/wyjazd, książka służby, alarmy pożarowe, PDF

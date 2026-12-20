@@ -18,6 +18,8 @@
     sk_form_definitions: [], sk_command_templates: [], sk_report_templates: [], sk_route_points: [], sk_patrol_schedules: [], sk_keys: [],
     sk_checkpoints: [{ id: "cp1", tag_uid: "TAG-A", name: "Brama główna", is_active: true }],
     sk_routes: [{ id: "r1", name: "Obchód nocny", max_duration_min: 60, is_active: true }],
+    sk_email_inbox: [{ received_at: new Date().toISOString(), sender: "logistyka@sknexilis.test", subject: "Awizacja dostawy", spf: "pass", dkim: "pass", dmarc: "pass", auth_aligned: true, accepted: true },
+                     { received_at: new Date().toISOString(), sender: "oszust@example.test", subject: "Pilne", spf: "fail", dkim: "none", dmarc: "fail", auth_aligned: false, accepted: false, reject_reason: "Nadawca spoza listy zatwierdzonych" }],
     sk_backups: [{ id: "b1", kind: "dane", created_at: new Date().toISOString(), size_bytes: 52000, sha256: "a".repeat(64), storage_path: "2026-12/k.json.gz" }], sk_audit_log: [{ at: new Date().toISOString(), actor_email: "adam.test@sknexilis.test", action: "user.role_changed", target_type: "user", details: { email: "patrol1@sknexilis.test" } }]
   };
   function builder(t) {
@@ -58,6 +60,8 @@
       return { data: null, error: null }; },
     storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: "#pobrano" }, error: null }) }) },
     functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.body]);
+      if (n === "mail-intake" && o.body.action === "test") return { data: { ok: true, mailbox: "INBOX", messages: 12, unseen: 2, warning: null }, error: null };
+      if (n === "mail-intake" && o.body.action === "run") return { data: { ok: true, processed: 2, accepted: 1, needs_review: 0, rejected: 1, duplicates: 0, errors: [] }, error: null };
       if (n === "admin-backup" && o.body.action === "backup") return { data: { ok: true, size_bytes: 53000, sha256: "b".repeat(64) }, error: null };
       return { data: { ok: true }, error: null }; } },
     channel() { const c = { state: "joined", on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} }; } };

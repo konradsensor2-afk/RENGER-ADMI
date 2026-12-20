@@ -1,5 +1,11 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## [Enterprise 0.4.0] – 2026-12-20
+### Dodano
+- Odbiór awizacji e-mail: migracja 0004, funkcja Edge `mail-intake` (IMAP), harmonogram co minutę, Studio (test, odbiór, rejestr), Operacje (nadawca, PDF), instrukcja `docs/KONFIGURACJA_POCZTY.md`.
+### Naprawiono
+- Weryfikacja poczty przy braku wyniku DMARC (NULL).
+
 ## [Enterprise 0.3.0] – 2026-12-20
 ### Dodano
 - RENGER Operacje (web): Manager Online + Ochrona, kolejka offline, sygnały dźwiękowe, raport PDF alarmu, PDF zmiany (druk).

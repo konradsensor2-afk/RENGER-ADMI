@@ -2,9 +2,9 @@
 \set ON_ERROR_STOP on
 create schema if not exists t;
 create table if not exists t.results(id serial, name text, ok boolean, info text);
-grant usage on schema t to authenticated, anon;
-grant insert, select on t.results to authenticated, anon;
-grant usage on sequence t.results_id_seq to authenticated, anon;
+grant usage on schema t to authenticated, anon, service_role;
+grant insert, select on t.results to authenticated, anon, service_role;
+grant usage on sequence t.results_id_seq to authenticated, anon, service_role;
 
 create or replace function t.login(p_email text, p_aal text default 'aal2', p_mfa_age int default 30, p_iat_age int default 5)
 returns void language plpgsql as $$
@@ -44,5 +44,8 @@ begin
 exception when others then
   insert into t.results(name, ok, info) values (p_name, false, 'BŁĄD: ' || sqlerrm);
 end $$;
-grant execute on all functions in schema t to authenticated, anon;
+grant execute on all functions in schema t to authenticated, anon, service_role;
 
+
+-- jak w Supabase: service_role ma uprawnienia do tabel public
+grant all on all tables in schema public to service_role;
