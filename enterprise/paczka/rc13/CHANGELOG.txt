@@ -20,4 +20,4 @@ APLIKACJE
 + Manager/Ochrona (Operacje) i NFC Patrol 4.1: pliki przez storage-gateway, zgodność wstecz z Supabase Storage
 + APK: workflow ustawiony na ARM64 (budowanie wstrzymane – płatności GitHub Actions)
 
-DOKUMENTACJA: 11 instrukcji PDF; film demonstracyjny Server Configuration (MP4 + napisy)
+DOKUMENTACJA: 11 instrukcji PDF; filmy: Server Configuration, Ochrona, Manager (nagrania demonstracyjne) i NFC Patrol (instrukcja ilustrowana)

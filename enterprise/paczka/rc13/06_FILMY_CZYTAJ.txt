@@ -1,10 +1,13 @@
-FILMY INSTRUKTAŻOWE – RC 1.3
+FILMY INSTRUKTAŻOWE – RC 1.3 (MP4 1366×768, napisy wbudowane + plik .srt, tekst lektora .txt, bez głosu)
 
-05_RENGER_SERVER_CONFIGURATION_DEMO.mp4 (Full HD 1366×768, ok. 1:50, napisy wbudowane + .srt, tekst lektora .txt)
-– NAGRANIE DEMONSTRACYJNE: prawdziwy interfejs Administrator Studio (zakładka Server Configuration, kreator,
-  test magazynów, miejsca zapisu, migracja, kopie), ATRAPA serwera, dane fikcyjne. Bez głosu lektora.
+05_RENGER_SERVER_CONFIGURATION_DEMO.mp4  (ok. 1:50) – Administrator Studio: kreator serwera, magazyny, miejsca zapisu, migracje, kopie
+06_RENGER_OCHRONA_INSTRUKCJA.mp4         (ok. 1:25) – brama i kontrola tablic, awizacje, alarmy pożarowe, książka służby offline, polecenia, SOS
+07_RENGER_MANAGER_INSTRUKCJA.mp4         (ok. 1:00) – pulpit, patrole, polecenia z szablonu, procedury, raporty PDF/CSV, łączność
+   → 05–07: NAGRANIA DEMONSTRACYJNE prawdziwego interfejsu programów, z ATRAPĄ serwera i danymi fikcyjnymi.
 
-NIE nagrano filmów z rzeczywistej instalacji serwera i telefonów: środowisko kompilacji nie ma dostępu do obrazów
-kontenerów Supabase, Flutter/Android SDK ani fizycznych urządzeń. Instrukcje krok po kroku są w 05_DOKUMENTACJA.
-01_RENGER_NFC_PATROL_* – scenariusz, napisy i tekst lektora filmu o aplikacji Android (do nagrania po zbudowaniu APK).
-Filmy 02–04 z wydania 0.5.0 nie były w repozytorium i nie zostały dołączone.
+08_RENGER_NFC_PATROL_INSTRUKCJA_ILUSTROWANA.mp4 (ok. 1:40) – 15 kroków pracy patrolu na telefonie
+   → INSTRUKCJA ILUSTROWANA: schematy ekranów, NIE nagranie aplikacji. APK nie jest jeszcze zbudowany
+     (blokada płatności GitHub Actions); nagranie z telefonu – po zbudowaniu APK wg 01_RENGER_NFC_PATROL_SCENARIUSZ.md.
+
+Nie nagrano filmów z rzeczywistej instalacji serwera i telefonów (brak infrastruktury klienta w środowisku kompilacji).
+Skrypty nagrań: nagraj_rc13.py, nagraj_filmy_aplikacji.py.
