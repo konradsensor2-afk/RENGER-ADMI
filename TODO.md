@@ -1,5 +1,21 @@
 # TODO – kolejność wg specyfikacji
 
+## RC 1.3 Enterprise Multi-Server Edition
+- [x] Kopia zapasowa przed RC 1.3, analiza 394c59f vs repozytorium
+- [x] Migracja 0006: profil serwera, magazyny, 11 kategorii, indeks SHA-256, migracje, retencja, kopie, eksport/import
+- [x] storage-gateway (S3, R2, Azure Blob, NAS/SMB i dysk przez Storage Agent, Supabase) + testy integracyjne
+- [x] Pakiet Supabase Self-Hosted: compose, HTTPS, instalacja, kopie, przywracanie, aktualizacja, offline
+- [x] Administrator Studio: SERVER CONFIGURATION + kreator
+- [x] Windows x64 + ia32: Manager, Ochrona, Administrator Studio, Server Configuration, START_RENGER.exe, diagnostyka.ps1
+- [x] Operacje i NFC Patrol: pliki przez gateway (zgodność wstecz)
+- [x] 11 instrukcji PDF, film demonstracyjny, paczka USB RC 1.3
+- [ ] APK ARM64 (B9) + `flutter analyze`
+- [ ] Odbiór u klienta: pełny stos Self-Hosted na VM, NAS SMB, S3/R2/Azure na kontach SK Nexilis, instalatory na Windows (lista w paczce)
+- [ ] Certyfikat podpisywania kodu (OV/EV) i klucz APK (B6) – ponowny podpis
+- [ ] Nagrania z rzeczywistej instalacji (po odbiorze)
+- [ ] Archiwum rekordów bazy (eksport kategorii „records” do magazynu archiwum) – trasa zapisuje wybór, eksport do zrobienia
+
+
 Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · (B#) blokada
 
 ## 1. Analiza i kopie

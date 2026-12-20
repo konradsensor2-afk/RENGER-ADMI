@@ -218,6 +218,28 @@ const hhmm = t => t ? new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit",
 const normPlate = p => String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const localDT = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 const setMsg = (id, t, k = "err") => { const e = $(id); e.textContent = t || ""; e.className = "msg " + (t ? k : ""); };
+// RC 1.3: pliki przez storage-gateway (magazyn wybrany w SERVER CONFIGURATION: NAS, serwer lokalny, S3, R2, Azure, Supabase).
+// Zgodność: gdy funkcja storage-gateway nie jest jeszcze wdrożona (404 bez odpowiedzi gateway) – bezpośrednio Supabase Storage.
+const GW = (op, category, key) => "storage-gateway?" + new URLSearchParams({ op, category, key });
+async function gwError(error) {
+  const body = await error?.context?.json?.().catch(() => null);
+  return { status: error?.context?.status, msg: body?.error || null, text: body?.error || error?.message };
+}
+async function fileOpen(category, path) {
+  const { data, error } = await db.functions.invoke(GW("get", category, path), { method: "GET" });
+  if (!error && data instanceof Blob) return window.open(URL.createObjectURL(data), "_blank");
+  const e = await gwError(error);
+  if (error && !(e.status === 404 && !e.msg)) return toast("Plik: " + e.text);
+  const r = await db.storage.from("sk-files").createSignedUrl(path, 300);
+  r.error ? toast(r.error.message) : window.open(r.data.signedUrl, "_blank");
+}
+async function fileUpload(category, path, file) {
+  const { error } = await db.functions.invoke(GW("put", category, path), { method: "PUT", body: file, headers: { "Content-Type": file.type || "application/pdf" } });
+  if (!error) return null;
+  const e = await gwError(error);
+  if (e.status === 404 && !e.msg) { const r = await db.storage.from("sk-files").upload(path, file, { contentType: file.type || "application/pdf" }); return r.error; }
+  return new Error(e.text);
+}
 function toast(t) { const d = document.createElement("div"); d.textContent = t; $("toast").appendChild(d); setTimeout(() => d.remove(), 7000); }
 const VIEWS = ["viewLogin","viewMfa","viewConfig","viewDenied","viewApp"];
 const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); $("btnLogout").classList.toggle("hidden", id !== "viewApp" && id !== "viewDenied"); };
@@ -457,7 +479,7 @@ function awizForm(a) {
   $("btnAwizCancel").classList.toggle("hidden", !a);
 }
 $("awizBody").onclick = async e => { const f = e.target.closest("button[data-att]");
-  if (f) { const { data, error } = await db.storage.from("sk-files").createSignedUrl(f.dataset.att, 300); return error ? toast(error.message) : window.open(data.signedUrl, "_blank"); }
+  if (f) return fileOpen("pdf_documents", f.dataset.att);
   const b = e.target.closest("button[data-aedit]"); if (b) { awizForm(awizRows.find(a => a.id === b.dataset.aedit)); $("formAwiz").scrollIntoView(); } };
 $("btnAwizCancel").onclick = () => awizForm(null);
 $("formAwiz").onsubmit = async e => { e.preventDefault();
@@ -610,7 +632,7 @@ $("procList").onclick = async e => {
   if (a) { const r = await save("sk_procedure_acks", { version_id: a.dataset.ack, user_id: me.id }); r.error && !/duplicate/i.test(r.error.message) ? toast(r.error.message) : loadProc(); }
   if (p) { if (!confirm("Opublikować procedurę? Wszyscy pracownicy dostaną powiadomienie i prośbę o zapoznanie.")) return;
     const { error } = await db.rpc("sk_publish_procedure", { p_version: p.dataset.pub }); error ? toast(error.message) : loadProc(); }
-  if (f) { const { data, error } = await db.storage.from("sk-files").createSignedUrl(f.dataset.pdf, 300); error ? toast(error.message) : window.open(data.signedUrl, "_blank"); }
+  if (f) await fileOpen("pdf_documents", f.dataset.pdf);
 };
 $("formProc").onsubmit = async e => { e.preventDefault();
   let procId = $("prExisting").value, version = 1;
@@ -620,7 +642,7 @@ $("formProc").onsubmit = async e => { e.preventDefault();
   else { const { data } = await db.from("sk_procedure_versions").select("version").eq("procedure_id", procId).order("version", { ascending: false }).limit(1); version = (data?.[0]?.version || 0) + 1; }
   let pdf_path = null; const file = $("prPdf").files[0];
   if (file) { pdf_path = `${me.id}/procedury/${procId}_v${version}.pdf`;
-    const { error } = await db.storage.from("sk-files").upload(pdf_path, file, { contentType: "application/pdf" }); if (error) return setMsg("procMsg", "PDF: " + error.message); }
+    const error = await fileUpload("pdf_documents", pdf_path, file); if (error) return setMsg("procMsg", "PDF: " + error.message); }
   const { error } = await db.from("sk_procedure_versions").insert({ procedure_id: procId, version, body: $("prBody").value.trim() || null, pdf_path, effective_from: $("prFrom").value || new Date().toISOString().slice(0, 10), created_by: me.id });
   if (error) return setMsg("procMsg", error.message);
   setMsg("procMsg", `Zapisano projekt wersji ${version}. ${role === "super_admin" ? "Możesz go opublikować poniżej." : "Super Administrator zatwierdzi i opublikuje."}`, "ok"); e.target.reset(); loadProc(); };

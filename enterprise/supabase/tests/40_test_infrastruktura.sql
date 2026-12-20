@@ -92,6 +92,7 @@ reset role;
 select t.login('pat2@sk.test','aal1'); set role authenticated;
 select t.fail($$ select public.sk_storage_authorize('incident_photos', t.uid('pat@sk.test') || '/inc/1.jpg', 'get') $$, '48 patrol nie odczyta zdjęcia innego patrolu');
 select t.fail($$ select public.sk_storage_register('{"category":"incident_photos","key":"x/y.jpg","target_id":"00000000-0000-0000-0000-000000000000","sha256":"00","size_bytes":1}') $$, '49 aplikacja nie zarejestruje pliku z pominięciem gateway');
+select t.eq($$ select jsonb_typeof(public.sk_storage_authorize('incident_photos', t.uid('pat2@sk.test') || '/stare/zdj.jpg', 'get')->'existing') = 'null' $$, 'true', '49a plik sprzed RC 1.3 (bez indeksu) – odczyt z bieżącego magazynu kategorii');
 reset role;
 select set_config('request.jwt.claims', '{"role":"anon"}', false); set role anon;
 select t.fail($$ select public.sk_storage_authorize('incident_photos', 'a/b.jpg', 'get') $$, '50 anon bez dostępu do plików');

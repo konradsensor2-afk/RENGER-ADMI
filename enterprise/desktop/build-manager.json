@@ -17,10 +17,7 @@
   "win": {
     "target": [
       {
-        "target": "dir",
-        "arch": [
-          "ia32"
-        ]
+        "target": "dir"
       }
     ],
     "icon": "build/icon.ico",

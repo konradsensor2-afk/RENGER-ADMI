@@ -18,7 +18,7 @@ import 'package:nfc_manager/nfc_manager_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const appVersion = '4.0.0';
+const appVersion = '4.1.0';
 const kBg = Color(0xFF0D0F12);
 const kPanel = Color(0xFF161A20);
 const kAcc = Color(0xFFFF5A1F);
@@ -151,6 +151,44 @@ class Sync extends ChangeNotifier {
     await flush();
   }
 
+  /// RC 1.3: plik przez funkcję serwera storage-gateway – trafia do magazynu wybranego w SERVER CONFIGURATION
+  /// (NAS, serwer SK Nexilis, S3, R2, Azure lub Supabase). Telefon nie zna haseł do NAS ani kluczy magazynów.
+  /// Ponowienie z kolejki offline jest bezpieczne (serwer rozpoznaje ten sam plik po SHA-256).
+  /// Zgodność: gdy funkcja nie jest wdrożona (404 bez odpowiedzi gateway) – bezpośrednio Supabase Storage.
+  Future<void> _sendFile(Map<String, dynamic> q, File f) async {
+    final isVehicle = q['table'] == 'sk_vehicle_movements';
+    final category = (q['category'] as String?) ?? (isVehicle ? 'anpr_photos' : 'incident_photos');
+    // zdjęcie pojazdu jest w kolejce wyłącznie po potwierdzeniu pracownika (ekran „Wysłanie zdjęcia”)
+    final consent = isVehicle && q['row']?['photo_consent'] == true ? '1' : '0';
+    final base = _p?.getString('renger_url') ?? '';
+    final uri = Uri.parse('$base/functions/v1/storage-gateway')
+        .replace(queryParameters: {'op': 'put', 'category': category, 'key': q['path'] as String, 'consent': consent});
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final bytes = await f.readAsBytes();
+      final req = await client.openUrl('PUT', uri);
+      req.headers.set('authorization', 'Bearer ${db.auth.currentSession?.accessToken ?? ''}');
+      req.headers.set('apikey', _p?.getString('renger_key') ?? '');
+      req.headers.contentType = ContentType('image', 'jpeg');
+      req.contentLength = bytes.length;
+      req.add(bytes);
+      final res = await req.close().timeout(const Duration(seconds: 90));
+      final body = await res.transform(utf8.decoder).join();
+      if (res.statusCode == 200) return;
+      String? err;
+      try {
+        err = (jsonDecode(body) as Map)['error'] as String?;
+      } catch (_) {}
+      if (res.statusCode == 404 && err == null) {
+        await db.storage.from('sk-files').upload(q['path'], f, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+        return;
+      }
+      throw Exception('Zapis pliku: ${err ?? 'HTTP ${res.statusCode}'}');
+    } finally {
+      client.close();
+    }
+  }
+
   /// Zdjęcie (tylko po decyzji pracownika) + wiersz zapisywany po wysłaniu pliku.
   Future<void> upload(String localPath, String storagePath, String table, Map<String, dynamic> row) async {
     row['client_uuid'] ??= uuid4();
@@ -175,9 +213,7 @@ class Sync extends ChangeNotifier {
             await db.rpc(q['fn'], params: Map<String, dynamic>.from(q['args']));
           } else if (q['t'] == 'upload') {
             final f = File(q['file']);
-            if (await f.exists()) {
-              await db.storage.from('sk-files').upload(q['path'], f, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
-            }
+            if (await f.exists()) await _sendFile(q, f);
             await db.from(q['table']).upsert(q['row'], onConflict: 'client_uuid', ignoreDuplicates: true);
           }
           queue.removeAt(0);

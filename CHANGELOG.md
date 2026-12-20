@@ -1,5 +1,29 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## RC 1.3 Enterprise Multi-Server Edition – 2026-12-20 (gałąź sk-nexilis-rc13)
+### BAZA
+- Profil infrastruktury: Supabase Cloud / Self-Hosted / wewnętrzny serwer / hybrydowy; osobno baza, Auth, HTTPS, klucz publiczny
+- Magazyny: Supabase Storage, Amazon S3, Cloudflare R2, Azure Blob, NAS/SMB, lokalny magazyn serwera – bez sekretów (secret_ref)
+- 11 kategorii danych z niezależnym miejscem zapisu i retencją; rekordy bazy nie mogą trafić na NAS
+- Indeks plików z SHA-256, deduplikacja, migracje z weryfikacją, historia błędów, harmonogram kopii, eksport/import bez sekretów
+- Autoryzacja plików w bazie (zgoda na zdjęcie pojazdu, własny katalog, kopie i usuwanie tylko Super Admin z 2FA), audyt zmian
+
+### SERWER
+- Funkcja storage-gateway (warstwa integracyjna magazynów, zadanie okresowe: stan, migracje, retencja RODO, kopie)
+- RENGER Storage Agent (NAS/SMB/dysk: HMAC, ochrona przed powtórzeniem, zapis atomowy, SHA-256, wolne miejsce)
+- Pakiet Supabase Self-Hosted (oficjalny, 20.12.2026) + nakładka RENGER: migrator, Caddy HTTPS (internal / Let's Encrypt / własny),
+  instalacja, diagnostyka, kopie (pg_dump + pliki + zaszyfrowana konfiguracja), przywracanie, aktualizacja, obrazy offline
+
+### APLIKACJE
+- Administrator Studio: zakładka SERVER CONFIGURATION z kreatorem pierwszego uruchomienia
+- RENGER Server Configuration – osobny program Windows; RENGER Administrator Studio – osobny instalator
+- Windows x64 (nowe) i ia32 (32-bit, jak dotąd); START_RENGER.exe – kreator 11 kroków, diagnostyka.ps1, kontrola SHA-256
+- Manager/Ochrona (Operacje) i NFC Patrol 4.1: pliki przez storage-gateway, zgodność wstecz z Supabase Storage
+- APK: workflow ustawiony na ARM64 (budowanie wstrzymane – płatności GitHub Actions)
+
+### DOKUMENTACJA
+- 11 instrukcji PDF dla informatyka; film demonstracyjny Server Configuration (MP4 + napisy)
+
 ## [Enterprise 0.5.0] – 2026-12-20
 ### Dodano
 - NFC Patrol 4.0 (Android) na schemacie sk_*, workflow APK; migracja 0005; APK + QR w Studio; Raporty w Managerze.

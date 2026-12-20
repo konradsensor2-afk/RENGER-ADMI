@@ -1,8 +1,13 @@
 ; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG
-; Instalator komponentu Windows (32-bit). Parametry: /DPRODUCT /DEXE_NAME /DSRC_DIR /DOUTFILE /DICON /DLICENSE /DVERSION
+; Instalator komponentu Windows (x64 lub ia32). Parametry: /DPRODUCT /DEXE_NAME /DSRC_DIR /DOUTFILE /DICON /DLICENSE /DVERSION /DARCH
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
+!include "x64.nsh"
+!ifndef ARCH
+  !define ARCH "ia32"
+!endif
 Name "${PRODUCT}"
 Caption "${PRODUCT} – instalacja"
 OutFile "${OUTFILE}"
@@ -12,7 +17,7 @@ BrandingText "SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1045 "ProductName" "${PRODUCT}"
 VIAddVersionKey /LANG=1045 "CompanyName" "CCTVG Konrad Szewc dla SK Nexilis Poland"
-VIAddVersionKey /LANG=1045 "FileDescription" "Instalator ${PRODUCT}"
+VIAddVersionKey /LANG=1045 "FileDescription" "Instalator ${PRODUCT} (${ARCH})"
 VIAddVersionKey /LANG=1045 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK Nexilis Poland"
 !define MUI_ICON "${ICON}"
@@ -31,6 +36,15 @@ VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Polish"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RENGER ${PRODUCT}"
+
+Function .onInit
+  !if "${ARCH}" == "x64"
+    ${IfNot} ${RunningX64}
+      MessageBox MB_ICONSTOP "To jest wersja 64-bitowa (x64). Na tym komputerze (Windows 32-bit) użyj instalatora z folderu ia32."
+      Abort
+    ${EndIf}
+  !endif
+FunctionEnd
 
 Section "Program" SecMain
   SectionIn RO

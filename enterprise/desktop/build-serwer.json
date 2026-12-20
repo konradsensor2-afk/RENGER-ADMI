@@ -1,12 +1,12 @@
 {
-  "appId": "pl.sknexilis.renger.konfigurator",
-  "productName": "RENGER KONFIGURATOR SERWERA",
+  "appId": "pl.sknexilis.renger.serverconfig",
+  "productName": "RENGER SERVER CONFIGURATION",
   "extraMetadata": {
-    "rengerApp": "konfigurator",
-    "productName": "RENGER KONFIGURATOR SERWERA"
+    "rengerApp": "serwer",
+    "productName": "RENGER SERVER CONFIGURATION"
   },
   "directories": {
-    "output": "dist/konfigurator"
+    "output": "dist/serwer"
   },
   "files": [
     "main.js",
@@ -17,10 +17,7 @@
   "win": {
     "target": [
       {
-        "target": "dir",
-        "arch": [
-          "ia32"
-        ]
+        "target": "dir"
       }
     ],
     "icon": "build/icon.ico",

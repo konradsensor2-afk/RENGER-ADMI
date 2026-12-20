@@ -6,10 +6,13 @@ const { pathToFileURL } = require("url");
 const pkg = require("./package.json");
 
 const APPS = {
-  ochrona:      { entry: "operacje/index.html",     title: "RENGER OCHRONA · SK NEXILIS POLAND" },
-  manager:      { entry: "operacje/index.html",     title: "RENGER MANAGER · SK NEXILIS POLAND" },
-  konfigurator: { entry: "admin-studio/index.html", title: "RENGER KONFIGURATOR SERWERA · SK NEXILIS POLAND" }
+  ochrona: { entry: "operacje/index.html",     title: "RENGER OCHRONA · SK NEXILIS POLAND" },
+  manager: { entry: "operacje/index.html",     title: "RENGER MANAGER · SK NEXILIS POLAND" },
+  studio:  { entry: "admin-studio/index.html", title: "RENGER ADMINISTRATOR STUDIO · SK NEXILIS POLAND" },
+  // RC 1.3: osobny program do konfiguracji infrastruktury – otwiera Studio w zakładce SERVER CONFIGURATION
+  serwer:  { entry: "admin-studio/index.html", hash: "server", title: "RENGER SERVER CONFIGURATION · SK NEXILIS POLAND" }
 };
+APPS.konfigurator = APPS.serwer; // zgodność z instalacjami RC 1.2
 const cfg = APPS[pkg.rengerApp] || APPS.manager;
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const LOCAL_SUPABASE = pathToFileURL(path.join(__dirname, "app", "vendor", "supabase.js")).toString();
@@ -26,10 +29,11 @@ function createWindow() {
   // Linki zewnętrzne (mapa SOS, pobieranie) w przeglądarce systemowej
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) shell.openExternal(url);
-    return { action: url === "about:blank" || url === "" ? "allow" : "deny" }; // raport PDF (okno do druku)
+    // raport PDF (okno do druku) i pliki z magazynu pobrane przez storage-gateway (blob:)
+    return { action: url === "about:blank" || url === "" || url.startsWith("blob:file://") || url.startsWith("blob:null") ? "allow" : "deny" };
   });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file://")) { e.preventDefault(); if (url.startsWith("https://")) shell.openExternal(url); } });
-  win.loadFile(path.join(__dirname, "app", cfg.entry));
+  win.loadFile(path.join(__dirname, "app", cfg.entry), cfg.hash ? { hash: cfg.hash } : undefined);
 }
 
 app.whenReady().then(() => {

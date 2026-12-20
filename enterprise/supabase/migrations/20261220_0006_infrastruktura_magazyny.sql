@@ -562,8 +562,8 @@ begin
     elsif not (v_own or v_role in ('super_admin','komendant','ochrona')) then
       raise exception 'Brak uprawnień do pliku' using errcode = '42501';
     end if;
-    if o.id is null then raise exception 'Plik nie istnieje' using errcode = 'P0002'; end if;
-    v_target := o.target_id;
+    -- plik sprzed RC 1.3 (bez wpisu w indeksie): odczyt z bieżącego magazynu kategorii, bez kontroli SHA256
+    v_target := coalesce(o.target_id, r.target_id);
   else -- delete
     if not public.sk_admin_ok() then raise exception 'Usuwanie plików tylko Super Admin z 2FA' using errcode = '42501'; end if;
     if o.id is null then raise exception 'Plik nie istnieje' using errcode = 'P0002'; end if;

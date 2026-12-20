@@ -32,6 +32,11 @@
     rpc: async (fn, a) => { S.calls.push(["rpc", fn, a]);
       if (fn === "sk_check_plate") return { data: a.p_plate === "AB123CD" ? [{ awizacja_id: "a1", kind: "dostawa", company: "Firma Testowa", valid_to: iso(now + 36e5) }] : [], error: null };
       return { data: null, error: null }; },
-    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: "#" }, error: null }) }) },
+    storage: { from: () => ({ createSignedUrl: async (p) => { S.calls.push(["signed", p]); return { data: { signedUrl: "#" }, error: null }; },
+      upload: async (p) => { S.calls.push(["upload", p]); return { error: null }; } }) },
+    // storage-gateway: S.noGateway = funkcja niewdrożona (404 bez odpowiedzi gateway) → zgodność wstecz
+    functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.method || "POST"]);
+      if (S.noGateway) return { data: null, error: { message: "not found", context: { status: 404, json: async () => ({}) } } };
+      return { data: n.includes("op=get") ? new Blob(["%PDF-1.4"], { type: "application/pdf" }) : { ok: true }, error: null }; } },
     channel() { const c = { state: "joined", on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} }; } };
 })();

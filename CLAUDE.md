@@ -4,7 +4,7 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 
 ## Zanim cokolwiek zmienisz
 1. Przeczytaj `WZNOWIENIE.md` (ostatnie zadanie i następny krok), potem `POSTEP_PRAC.md` i `TODO.md`.
-2. Pracuj na gałęzi **`sk-nexilis-enterprise`** prywatnego repozytorium `konradsensor2-afk/RENGER-ADMI`.
+2. Pracuj na gałęzi **`sk-nexilis-rc13`** (RC 1.3 Enterprise Multi-Server Edition; odbita od `sk-nexilis-enterprise` f84961d) prywatnego repozytorium `konradsensor2-afk/RENGER-ADMI`. Scalenie do `sk-nexilis-enterprise` – po akceptacji właściciela.
    Nie wypychaj prac Enterprise do publicznego `renger-2.0.` ani do `main` bez zgody właściciela.
 3. **Nie zaczynaj od nowa.** Kontynuuj od pierwszego niezakończonego zadania w `TODO.md`.
 
@@ -17,20 +17,24 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 - Zdjęcie nieawizowanego pojazdu wysyłane tylko po ręcznej decyzji pracownika.
 - Moduł pożarowy tylko rejestruje i powiadamia – nie steruje SSP (brak resetu/wyciszania).
 - Nie deklaruj wdrożenia, MP4 ani instalatora bez dowodu. Atrapy nie liczą się jako ukończone funkcje.
-- Windows: buildy **32-bit (ia32)** – życzenie właściciela.
+- Windows: od RC 1.3 buildy **x64 i ia32** (specyfikacja RC 1.3 wymaga x64; ia32 zostaje dla starszych stanowisk).
+- Pliki aplikacji zawsze przez `storage-gateway` (z zachowaniem zgodności wstecz z Supabase Storage); NAS/S3/R2/Azure nie zastępują bazy.
 
 ## Po każdym zadaniu
-1. Uruchom testy: `bash enterprise/supabase/tests/run_tests.sh` (PostgreSQL) i `python3 -I enterprise/manager-online/tests/test_admin_studio_ui.py`.
+1. Uruchom testy: `bash enterprise/supabase/tests/run_tests.sh` (PostgreSQL), `enterprise/supabase/functions/storage-gateway/run_gateway_tests.sh`, `enterprise/server/scripts/test_serwer_lokalnie.sh` oraz testy UI w `enterprise/manager-online/tests/` (Studio, Server Configuration, Operacje).
 2. Zaktualizuj `POSTEP_PRAC.md`, `TODO.md`, `TESTY.md`, `CHANGELOG.md`, `WZNOWIENIE.md`.
-3. Commit z opisem po polsku i push gałęzi `sk-nexilis-enterprise`.
+3. Commit z opisem po polsku i push gałęzi `sk-nexilis-rc13`.
 
 ## Mapa katalogów
 - `/` – istniejący RENGER MANAGER (Electron + `index.html`), zachowany bez zmian funkcjonalnych.
 - `enterprise/supabase/` – migracje SQL, funkcje Edge, testy RLS dla osobnego projektu SK Nexilis.
 - `enterprise/manager-online/admin-studio/` – Administrator Studio (web, telefon + laptop).
 - `enterprise/manager-online/tests/` – testy interfejsu (Playwright, atrapa backendu).
+- `enterprise/server/` – pakiet serwera własnego (Supabase Self-Hosted + nakładka RENGER, Storage Agent, skrypty).
+- `enterprise/dokumentacja/rc13/` – 11 instrukcji dla informatyka (PDF: `generuj_pdf.py`).
+- `enterprise/paczka/zbuduj_paczke_rc13.sh` – paczka USB RC 1.3.
 - `docs/` – instrukcje wdrożenia i utrzymania.
-- `backups/2026-12-20/` – migawki źródeł wszystkich repozytoriów z SHA256.
+- `backups/2026-12-20/` – migawki źródeł wszystkich repozytoriów z SHA256; `backups/2026-12-20-rc13/` – kopia przed RC 1.3.
 
 ## Komenda wznowienia
 „Kontynuuj projekt SK Nexilis Renger zgodnie z CLAUDE.md i POSTEP_PRAC.md od ostatniego niezakończonego zadania”.

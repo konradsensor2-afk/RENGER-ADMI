@@ -1,5 +1,9 @@
 # TESTY
 
+## RC 1.3 (2026-12-20)
+Szczegóły i logi: paczka `08_TESTY/00_PODSUMOWANIE_TESTOW.md`. SQL 257/257 · storage-gateway 16/16 (moto IAM/SigV4, Azurite, Storage Agent) · skrypty serwera 12/12 · poczta 13/13 · UI 104/104 · Electron 4/4 · docker compose config OK · deno check OK.
+Niewykonane: pełny stos kontenerów, Windows, APK/telefony, prawdziwe konta chmurowe, NAS SMB – lista `enterprise/paczka/rc13/TESTY_DO_WYKONANIA_U_KLIENTA.md`.
+
 ## Automatyczne
 | Data | Zakres | Narzędzie | Wynik | Dowód |
 |---|---|---|---|---|

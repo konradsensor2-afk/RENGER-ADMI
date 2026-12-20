@@ -1,0 +1,12 @@
+PODPISY CYFROWE – RC 1.3
+
+Pliki EXE podpisano CERTYFIKATEM TESTOWYM „RENGER TEST CODE SIGNING – NIE JEST ZAUFANYM CERTYFIKATEM PRODUCENTA”.
+To NIE jest komercyjny certyfikat podpisywania kodu. Windows pokaże „Nieznany wydawca” / ostrzeżenie SmartScreen.
+Podpis testowy pozwala tylko sprawdzić, że plik nie został zmieniony po zbudowaniu (raport: RAPORT_PODPISOW.txt).
+Integralność całej paczki: SHA256SUMS.txt (START_RENGER.exe → „Sprawdź sumy SHA-256 nośnika”).
+
+Klucz prywatny certyfikatu testowego został wygenerowany jednorazowo w środowisku kompilacji i NIE jest dołączony.
+RENGER_TEST_CODE_SIGNING.cer – publiczna część (do porównania odcisku), NIE importuj jej jako zaufanej.
+
+Do wdrożenia produkcyjnego: certyfikat podpisywania kodu (OV/EV) wystawiony dla producenta lub SK Nexilis
+oraz klucz podpisu APK SK Nexilis. Instalatory należy wtedy podpisać ponownie (signtool / osslsigncode).

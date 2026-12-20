@@ -1,0 +1,10 @@
+FILMY INSTRUKTAŻOWE – RC 1.3
+
+05_RENGER_SERVER_CONFIGURATION_DEMO.mp4 (Full HD 1366×768, ok. 1:50, napisy wbudowane + .srt, tekst lektora .txt)
+– NAGRANIE DEMONSTRACYJNE: prawdziwy interfejs Administrator Studio (zakładka Server Configuration, kreator,
+  test magazynów, miejsca zapisu, migracja, kopie), ATRAPA serwera, dane fikcyjne. Bez głosu lektora.
+
+NIE nagrano filmów z rzeczywistej instalacji serwera i telefonów: środowisko kompilacji nie ma dostępu do obrazów
+kontenerów Supabase, Flutter/Android SDK ani fizycznych urządzeń. Instrukcje krok po kroku są w 05_DOKUMENTACJA.
+01_RENGER_NFC_PATROL_* – scenariusz, napisy i tekst lektora filmu o aplikacji Android (do nagrania po zbudowaniu APK).
+Filmy 02–04 z wydania 0.5.0 nie były w repozytorium i nie zostały dołączone.

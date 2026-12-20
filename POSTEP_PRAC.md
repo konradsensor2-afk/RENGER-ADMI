@@ -1,5 +1,28 @@
 # POSTĘP PRAC – SK NEXILIS · RENGER SECURITY ENTERPRISE
 
+## RC 1.3 Enterprise Multi-Server Edition (2026-12-20, gałąź `sk-nexilis-rc13`)
+Procent = funkcje zaimplementowane **i** sprawdzone testem automatycznym; elementy wymagające infrastruktury klienta liczone w połowie.
+
+| Punkt specyfikacji RC 1.3 | Stan | % |
+|---|---|---:|
+| 1. Rozbudowa 394c59f + kopia zapasowa | archiwum zweryfikowane (różni się od f84961d jednym skryptem), SHA-256 w `backups/2026-12-20-rc13` | 100 |
+| 2. Server Configuration – 9 trybów/magazynów, rozdział baza/Auth/pliki | migracja 0006, adaptery S3/R2/Azure/NAS/lokalny/Supabase; testy na emulatorach, nie na kontach klienta | 85 |
+| 3. Niezależny wybór miejsca zapisu (11 kategorii), NAS przez API | trasy + storage-gateway + Storage Agent (HMAC) | 90 |
+| 4. Pakiet Supabase Self-Hosted | oficjalny compose + nakładka, instalacja, HTTPS, kopie, przywracanie, Windows Server (VM); pełny stos nieuruchomiony | 70 |
+| 5. Administrator Studio – SERVER CONFIGURATION | wszystkie funkcje ze specyfikacji + kreator; testy UI 38/38 | 90 |
+| 6. Aktualizacja aplikacji, synchronizacja, kolejka, duplikaty | Operacje i Windows – gotowe; Android 4.1 – kod, nieskompilowany | 60 |
+| 7. Zachowanie funkcji | regresja: wszystkie dotychczasowe testy przechodzą | 95 |
+| 8. Bezpieczeństwo i RODO | RLS, brak sekretów w klientach i bazie, audyt, retencja, telemetria domyślnie wyłączona | 85 |
+| 9. START_RENGER.exe (11 kroków), QR do APK | zbudowany; nieprzetestowany na Windows; APK brak | 65 |
+| 10. Testy | automatyczne: 257 SQL, 16 integracyjnych, 12 skryptów, 13 poczty, 104 UI, 4 dymne; fizyczne – do wykonania | 55 |
+| 11. Kompilacja i podpisy | Windows x64 + ia32 + START + SHA-256 + raporty; podpis TESTOWY; APK ARM64 – brak (B9) | 60 |
+| 12. Dokumentacja PDF + filmy | 11 PDF; film demonstracyjny (atrapa serwera) – brak nagrań z instalacji | 75 |
+| 13. Pakiet końcowy | `RENGER_SK_NEXILIS_USB_RC_1.3_ENTERPRISE.zip` (struktura ze specyfikacji) | 90 |
+| **Razem RC 1.3 (średnia)** | | **≈ 78** |
+
+Blokady RC 1.3: B1–B9 jak niżej + **B11** brak dostępu do rejestrów obrazów kontenerów w środowisku kompilacji (pełny stos Self-Hosted uruchamia informatyk), **B12** brak maszyny Windows do testu instalatorów.
+
+
 Ostatnia aktualizacja: 2026-12-20 (sesja 4 Enterprise)
 
 ## Procent ukończenia (ostrożnie – atrapy i nieprzetestowany kod nie liczą się jako gotowe)

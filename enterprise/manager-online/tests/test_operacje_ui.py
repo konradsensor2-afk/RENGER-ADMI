@@ -19,7 +19,8 @@ def open_page(br, init, vp={"width": 1280, "height": 800}):
     return ctx, pg
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    exe = __import__('shutil').which('google-chrome')
+    br = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
     # Ochrona
     ctx, pg = open_page(br, {})
     check("01 ekran logowania", pg.is_visible("#viewLogin") and "SK NEXILIS POLAND" in pg.inner_text("#viewLogin"))
@@ -95,6 +96,17 @@ with sync_playwright() as p:
     check("23 klucz serwisowy odrzucony", "serwisowy" in pg.inner_text("#cfgMsg"))
     pg.fill("#cfgKey", "sb_publishable_ok"); pg.click("#btnCfgSave"); pg.wait_for_timeout(300)
     check("24 po zapisaniu konfiguracji – logowanie", pg.is_visible("#viewLogin"))
+    ctx.close()
+    # RC 1.3: pliki przez storage-gateway + zgodność wstecz (funkcja niewdrożona → Supabase Storage)
+    ctx, pg = open_page(br, {"loggedIn": True, "role": "komendant"})
+    pg.evaluate("window.open = (u) => { window.__opened = u; return null; }")
+    r = pg.evaluate("""async () => { const f = new File(["%PDF-1.4"], "p.pdf", { type: "application/pdf" });
+      const e1 = await fileUpload("pdf_documents", "u-me/procedury/p1_v1.pdf", f); await fileOpen("pdf_documents", "u-me/procedury/p1_v1.pdf");
+      const opened1 = window.__opened; window.__mock.noGateway = true;
+      const e2 = await fileUpload("pdf_documents", "u-me/procedury/p1_v2.pdf", f); await fileOpen("pdf_documents", "u-me/procedury/p1_v2.pdf");
+      return { e1: e1 && e1.message, e2: e2 && e2.message, opened1, opened2: window.__opened, calls: window.__mock.calls.filter(c => ["fn","upload","signed"].includes(c[0])) }; }""")
+    check("27 PDF zapisany przez storage-gateway (PUT) i otwarty z magazynu", r["e1"] is None and ["fn", "storage-gateway?op=put&category=pdf_documents&key=u-me%2Fprocedury%2Fp1_v1.pdf", "PUT"] in r["calls"] and r["opened1"].startswith("blob:"))
+    check("28 bez wdrożonej funkcji – zgodność wstecz (Supabase Storage)", r["e2"] is None and ["upload", "u-me/procedury/p1_v2.pdf"] in r["calls"] and ["signed", "u-me/procedury/p1_v2.pdf"] in r["calls"])
     ctx.close()
     # Super Admin bez 2FA
     ctx, pg = open_page(br, {"loggedIn": True, "role": "super_admin", "aal": "aal1", "next": "aal1"})
