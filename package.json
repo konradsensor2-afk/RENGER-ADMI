@@ -31,7 +31,7 @@
         {
           "target": "nsis",
           "arch": [
-            "x64"
+            "ia32"
           ]
         }
       ]
@@ -41,7 +41,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "RENGER MANAGER"
+      "shortcutName": "RENGER MANAGER",
+      "artifactName": "RENGER_MANAGER_Setup_${version}_32bit.${ext}"
     }
   }
 }

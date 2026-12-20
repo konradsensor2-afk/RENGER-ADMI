@@ -1,0 +1,7 @@
+renger-2.0._awizacje-tablice 8b179410fbb5a463c42708e241898d666e6f8d94
+renger-2.0._main e07a5dffb83c7e5c7f4332cf82c089c2edee6574
+RengerNFCpatrol-2.0_main 40844456a9f6d69f581f55985d2df1c554eb8d4b
+renger-nfc-patrol_main d5f5bd0ace9c73855c369117d365470865d7f720
+RENGER-ADMI_awizacje-ochrona 79a90ea16322e246a0e906a56d35576cc252fd9f
+RENGER-ADMI_main baa4a59f7487508eb126988529a7bd28eff744d2
+RENGER-ADMI_nadawanie-rol-super-admin d7f4d5016361d7bdc666e80af1a662e5c0beb67b

@@ -1,0 +1,55 @@
+# POSTĘP PRAC – SK NEXILIS · RENGER SECURITY ENTERPRISE
+
+Ostatnia aktualizacja: 2026-12-20 (sesja 1 Enterprise)
+
+## Procent ukończenia (ostrożnie – atrapy i nieprzetestowany kod nie liczą się jako gotowe)
+| Obszar | Waga | Postęp | Wkład |
+|---|---:|---:|---:|
+| Administrator Studio | 15 | 40% | 6,0 |
+| Infrastruktura (Supabase SK Nexilis, offline) | 12 | 15% | 1,8 |
+| RENGER NFC Patrol (Android) | 12 | 30% | 3,6 |
+| RENGER Ochrona | 12 | 10% | 1,2 |
+| RENGER Manager | 8 | 25% | 2,0 |
+| RENGER Manager Online | 8 | 15% | 1,2 |
+| Testy i odbiór | 10 | 10% | 1,0 |
+| Instalatory (START.exe, Setup.exe, APK, QR) | 8 | 5% | 0,4 |
+| Filmy instruktażowe | 5 | 0% | 0,0 |
+| Dokumentacja | 6 | 10% | 0,6 |
+| Paczka ZIP | 4 | 0% | 0,0 |
+| **Razem** | **100** | | **≈ 18%** |
+
+**Metoda ważenia:** wagi odzwierciedlają priorytet i pracochłonność ze specyfikacji (Administrator Studio najwyższy priorytet). Procent obszaru = udział funkcji ze specyfikacji, które są zaimplementowane **i** mają test automatyczny; funkcje istniejące, ale niezweryfikowane w tej sesji, liczone w połowie. Całość = Σ(waga × postęp).
+
+## Rozróżnienie stanu funkcji
+### Istniejące (zastane, zachowane, nieprzetestowane w tej sesji)
+- Manager: logowanie Supabase, odzyskiwanie hasła, patrole, zgłoszenia, pojazdy, zdjęcia, awizacje ze statusami kontroli tablic, raporty, licencje, użytkownicy firm, Google Drive (RENGER-ADMI `awizacje-ochrona`).
+- NFC Patrol 3.2.0: patrol NFC, OCR tablic, porównanie z awizacjami, alert, zgoda na zdjęcie, zgłoszenia, raporty, launcher, stan internetu (renger-2.0. `awizacje-tablice`).
+### Dodane w tej sesji
+- Migracja `20261220_0001_core_auth_rbac.sql`: role, zaproszenia na zweryfikowane domeny, 2FA (aal2 + świeże TOTP dla operacji krytycznych), ochrona ostatniego Super Admina, audyt tylko do dopisywania, powiadomienia o zmianach uprawnień, kontrola sesji, urządzenia z limitem 2 telefonów i blokadą zgubionych, konfiguracja z historią i blokadą sekretów, zatwierdzeni nadawcy, odzyskiwanie dostępu (reset 2FA przez drugiego Super Admina), bootstrap pierwszego Super Admina tylko przez właściciela projektu.
+- Funkcje Edge: `admin-invite`, `admin-mfa-reset`.
+- Administrator Studio (`enterprise/manager-online/admin-studio/index.html`): ekran „SK NEXILIS POLAND / Witaj, Adam! / RENGER ADMINISTRATOR STUDIO / By CCTVG”, logowanie + wymuszone 2FA TOTP, pulpit, użytkownicy i role, zaproszenia, urządzenia, domeny i nadawcy, konfiguracja modułów, audyt, własne 2FA, powiadomienia Realtime; widok telefonu i laptopa.
+- Build Windows przełączony na 32-bit (ia32); CI testów Enterprise.
+- Kopie zapasowe źródeł wszystkich repozytoriów (`backups/2026-12-20`, SHA256).
+### Naprawione
+- brak (w tej sesji nie zmieniano istniejącego kodu Managera ani aplikacji Android).
+### Przetestowane (automatycznie)
+- 57/57 testów RLS/uprawnień na PostgreSQL 16 z atrapą Supabase Auth.
+- 22/22 testów interfejsu Administrator Studio (Playwright, atrapa backendu).
+### Oczekujące na integrację / dostęp
+- Wdrożenie w prawdziwym projekcie Supabase SK Nexilis (blokada B1), test funkcji Edge i e-maili zaproszeń.
+
+## Blokady
+- **B1** Brak projektu Supabase należącego do SK Nexilis – migracje i instrukcja gotowe (`docs/WDROZENIE_SUPABASE.md`); projekt musi założyć uprawniona osoba SK Nexilis.
+- **B2** Dane serwera poczty SK Nexilis (IMAP/SMTP lub API) – potrzebne do awizacji e-mail.
+- **B3** Domena służbowa do zaproszeń i wskazanie drugiego Super Administratora przez kierownictwo.
+- **B4** Zgoda na oficjalne logo SK Nexilis (do tego czasu znak „R”).
+- **B5** Kamery IP/ANPR – weryfikacja infrastruktury na terenie zakładu.
+- **B6** Certyfikat podpisu kodu Windows i klucz podpisu APK (bez nich instalatory oznaczone jako niepodpisane).
+- **B7** Testy fizyczne: dwa telefony Android z NFC, tagi, czysty Windows 32/64-bit.
+- **B8** Źródła Androida leżą w **publicznym** repo `renger-2.0.` – zalecane ustawienie go jako prywatnego (decyzja właściciela).
+
+## Pozostałe zadania (kolejność ze specyfikacji)
+Patrz `TODO.md`.
+
+## Szacunek czasu (ostrożny)
+Około 25–40 dalszych sesji pracy Claude dla części programistycznej i dokumentacji, plus testy fizyczne na terenie zakładu po usunięciu blokad B1–B7. Filmy MP4 możliwe dopiero po wdrożeniu działających aplikacji.

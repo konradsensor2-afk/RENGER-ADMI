@@ -2,7 +2,7 @@ name: Build RENGER MANAGER single Windows installer
 
 on:
   push:
-    branches: [main]
+    branches: [main, sk-nexilis-enterprise]
   workflow_dispatch:
 
 permissions:
