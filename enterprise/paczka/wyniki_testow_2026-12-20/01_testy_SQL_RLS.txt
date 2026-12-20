@@ -1,0 +1,1336 @@
+== testy: 10_test_core_auth_rbac.sql
+ eq 
+----
+ 
+(1 row)
+
+ sk_bootstrap_first_super_admin 
+--------------------------------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+   set_config    
+-----------------
+ {"role":"anon"}
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+
+===== WYNIKI =====
+ nr | wynik |                         test                          |                                                     info                                                     
+----+-------+-------------------------------------------------------+--------------------------------------------------------------------------------------------------------------
+  1 | OK    | 01 konto bez zaproszenia jest zablokowane i bez roli  | wynik=brak/false oczekiwano=brak/false
+  2 | OK    | 02 bootstrap tworzy pierwszego Super Admina           | wynik=super_admin oczekiwano=super_admin
+  3 | OK    | 03 drugi bootstrap jest zablokowany                   | zablokowano: Super Administrator już istnieje – kolejne konta tylko przez zaproszenie w Administrator Studio
+  4 | OK    | 04 zaproszenie bez 2FA zablokowane                    | zablokowano: Wymagane logowanie dwuskładnikowe (2FA)
+  5 | OK    | 05 bootstrap niedostępny przez API                    | zablokowano: permission denied for function sk_bootstrap_first_super_admin
+  6 | OK    | 06 audyt niewidoczny bez 2FA                          | wynik=0 oczekiwano=0
+  7 | OK    | 07 zaproszenie na niezweryfikowaną domenę zablokowane | zablokowano: Domena gmail.com nie jest na liście zweryfikowanych domen służbowych
+  8 | OK    | 08 Super Admin z 2FA dodaje zweryfikowaną domenę      | 
+  9 | OK    | 09 zaproszenie drugiego Super Admina                  | 
+ 10 | OK    | 10 zaproszenie Komendanta                             | 
+ 11 | OK    | 11 zaproszenie pracownika patrolu                     | 
+ 12 | OK    | 12 rola dowódcy zmiany nie istnieje                   | zablokowano: new row for relation "sk_invitations" violates check constraint "sk_invitations_role_check"
+ 13 | OK    | 13 zaproszenie Super Admina wymaga świeżego 2FA       | zablokowano: Operacja krytyczna: potwierdź ponownie kodem 2FA
+ 14 | OK    | 14 drugi Super Admin aktywny z zaproszenia            | wynik=super_admin/true oczekiwano=super_admin/true
+ 15 | OK    | 15 konto bez zaproszenia zablokowane                  | wynik=brak/false oczekiwano=brak/false
+ 16 | OK    | 16 zaproszenie oznaczone jako przyjęte                | wynik=accepted oczekiwano=accepted
+ 17 | OK    | 17 Adam dostaje powiadomienia o zmianach uprawnień    | wynik=7 oczekiwano=7
+ 18 | OK    | 18 konto zablokowane widzi tylko siebie               | wynik=1 oczekiwano=1
+ 19 | OK    | 19 konto zablokowane nie ma roli                      | wynik=brak oczekiwano=brak
+ 20 | OK    | 20 samodzielne nadanie roli zablokowane               | zablokowano: Zmiana roli, aktywności, e-maila lub sesji wymaga funkcji Administrator Studio
+ 21 | OK    | 21 konto zablokowane nie rejestruje urządzeń          | zablokowano: Konto nieaktywne lub bez roli
+ 22 | OK    | 22 Komendant widzi listę pracowników                  | wynik=5 oczekiwano=5
+ 23 | OK    | 23 Komendant nie widzi audytu                         | wynik=0 oczekiwano=0
+ 24 | OK    | 24 Komendant nie nadaje uprawnień                     | zablokowano: Brak uprawnień: wymagany Super Administrator
+ 25 | OK    | 25 Komendant nie zmienia zatwierdzonych nadawców      | zablokowano: new row violates row-level security policy for table "sk_approved_senders"
+ 26 | OK    | 26 Komendant nie zmienia konfiguracji serwera         | zablokowano: Brak uprawnień: wymagany Super Administrator
+ 27 | OK    | 27 Komendant nie widzi ustawień systemowych           | wynik=0 oczekiwano=0
+ 28 | OK    | 28 Komendant zmienia własny telefon                   | 
+ 29 | OK    | 29 pracownik rejestruje telefon 1                     | 
+ 30 | OK    | 30 rejestracja telefonu 2                             | 
+ 31 | OK    | 31 rejestracja telefonu 3 (oczekuje)                  | 
+ 32 | OK    | 32 aktywacja telefonu 1                               | 
+ 33 | OK    | 33 aktywacja telefonu 2                               | 
+ 34 | OK    | 34 trzeci aktywny telefon odrzucony (limit 2)         | zablokowano: Osiągnięto limit aktywnych telefonów służbowych – najpierw wycofaj lub zablokuj inny telefon
+ 35 | OK    | 35 zgubiony telefon zablokowany                       | 
+ 36 | OK    | 36 zgubiony telefon dostaje status lost               | wynik=lost oczekiwano=lost
+ 37 | OK    | 37 zmiana roli wymaga przepisania e-maila             | zablokowano: Potwierdzenie nie zgadza się z adresem e-mail użytkownika
+ 38 | OK    | 38 zmiana roli patrol → ochrona                       | 
+ 39 | OK    | 39 odebranie roli drugiemu adminowi (zostaje Adam)    | 
+ 40 | OK    | 40 ostatni Super Admin nie może stracić roli          | zablokowano: Nie można odebrać uprawnień ani zablokować ostatniego aktywnego Super Administratora
+ 41 | OK    | 41 ostatni Super Admin nie może zostać zablokowany    | zablokowano: Nie można odebrać uprawnień ani zablokować ostatniego aktywnego Super Administratora
+ 42 | OK    | 42 przywrócenie drugiego Super Admina                 | 
+ 43 | OK    | 43 sekrety w konfiguracji odrzucone                   | zablokowano: Konfiguracja nie może zawierać sekretów – użyj sekretów Edge Functions / Vault
+ 44 | OK    | 44 konfiguracja poczty bez sekretów zapisana          | 
+ 45 | OK    | 45 historia konfiguracji                              | wynik=1 oczekiwano=1
+ 46 | OK    | 46 wylogowanie Komendanta ze wszystkich urządzeń      | 
+ 47 | OK    | 46a nie można zresetować własnego 2FA                 | zablokowano: Własnego 2FA nie można zresetować – reset wykonuje drugi Super Administrator
+ 48 | OK    | 46b drugi Super Admin autoryzuje reset 2FA            | 
+ 49 | OK    | 47 audyt nieedytowalny dla Super Admina               | zablokowano: permission denied for table sk_audit_log
+ 50 | OK    | 48 audyt zawiera operacje                             | wynik=true oczekiwano=true
+ 51 | OK    | 48a sesje i tokeny odświeżania Komendanta usunięte    | wynik=0 oczekiwano=0
+ 52 | OK    | 49 stary token po wylogowaniu jest nieważny           | wynik=brak oczekiwano=brak
+ 53 | OK    | 50 nowe logowanie przywraca dostęp                    | wynik=komendant oczekiwano=komendant
+ 54 | OK    | 51 audytu nie usunie nawet właściciel bazy            | zablokowano: Dziennik audytu jest tylko do dopisywania (operacja DELETE zablokowana)
+ 55 | OK    | 52 nie można usunąć konta ostatniego Super Admina     | zablokowano: Nie można usunąć ostatniego aktywnego Super Administratora
+ 56 | OK    | 53 anon nie ma dostępu do profili                     | zablokowano: permission denied for table sk_profiles
+ 57 | OK    | 54 anon nie wywoła funkcji administracyjnych          | zablokowano: permission denied for function sk_admin_create_invitation
+(57 rows)
+
+ zaliczone | niezaliczone | razem 
+-----------+--------------+-------
+        57 |            0 |    57
+(1 row)
+
+== testy: 20_test_operacje.sql
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+   set_config    
+-----------------
+ {"role":"anon"}
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ ok 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+
+===== WYNIKI =====
+ nr | wynik |                            test                             |                                                       info                                                       
+----+-------+-------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------
+  1 | OK    | 01 patrol nie tworzy punktów NFC                            | zablokowano: new row violates row-level security policy for table "sk_checkpoints"
+  2 | OK    | 02 Super Admin tworzy punkty NFC                            | 
+  3 | OK    | 03 trasa                                                    | 
+  4 | OK    | 04 punkty trasy                                             | 
+  5 | OK    | 05 szablon polecenia (kreator)                              | 
+  6 | OK    | 06 Komendant nie zmienia kreatora                           | zablokowano: new row violates row-level security policy for table "sk_event_categories"
+  7 | OK    | 07 rozpoczęcie patrolu                                      | 
+  8 | OK    | 08 ponowna synchronizacja tego samego patrolu               | 
+  9 | OK    | 09 brak duplikatu po synchronizacji offline                 | wynik=1 oczekiwano=1
+ 10 | OK    | 10 odczyty NFC (w tym offline)                              | 
+ 11 | OK    | 11 UID tagu dopasowany do punktu                            | wynik=2 oczekiwano=2
+ 12 | OK    | 12 nie można dopisać odczytu do cudzego patrolu             | zablokowano: new row violates row-level security policy for table "sk_scans"
+ 13 | OK    | 13 pracownik nie widzi cudzych patroli                      | wynik=0 oczekiwano=0
+ 14 | OK    | 14 zakończenie patrolu – 1 pominięty punkt                  | wynik=1 oczekiwano=1
+ 15 | OK    | 15 status niepełny, pominięty Parking                       | wynik=niepelny:Parking oczekiwano=niepelny:Parking
+ 16 | OK    | 16 Komendant widzi patrole                                  | wynik=1 oczekiwano=1
+ 17 | OK    | 17 Komendant dostaje alert o pominiętych punktach           | wynik=1 oczekiwano=1
+ 18 | OK    | 18 ochrona dodaje awizację ręcznie                          | 
+ 19 | OK    | 19 tablice znormalizowane                                   | wynik=AB123CD,RSW1234 oczekiwano=AB123CD,RSW1234
+ 20 | OK    | 20 patrol nie tworzy awizacji                               | zablokowano: new row violates row-level security policy for table "sk_awizacje"
+ 21 | OK    | 21 ANPR: tablica awizowana rozpoznana                       | wynik=1 oczekiwano=1
+ 22 | OK    | 22 ANPR: tablica nieawizowana                               | wynik=0 oczekiwano=0
+ 23 | OK    | 23 zdjęcie bez ręcznej zgody odrzucone                      | zablokowano: new row for relation "sk_vehicle_movements" violates check constraint "sk_vehicle_movements_check"
+ 24 | OK    | 24 zdjęcie po ręcznej zgodzie przyjęte                      | 
+ 25 | OK    | 25 pojazd nieawizowany, korekta ręczna odnotowana           | wynik=false/true oczekiwano=false/true
+ 26 | OK    | 26 wjazd wymaga decyzji ochrony                             | zablokowano: new row for relation "sk_vehicle_movements" violates check constraint "sk_vehicle_movements_check1"
+ 27 | OK    | 27 wjazd pojazdu awizowanego                                | 
+ 28 | OK    | 28 awizacja: pojazd na terenie                              | wynik=na_terenie oczekiwano=na_terenie
+ 29 | OK    | 29 lista pojazdów na terenie                                | wynik=1 oczekiwano=1
+ 30 | OK    | 30 wyjazd                                                   | 
+ 31 | OK    | 31 awizacja zakończona po wyjeździe                         | wynik=zakonczona oczekiwano=zakonczona
+ 32 | OK    | 31a po wyjeździe pojazd znika z listy na terenie            | wynik=0 oczekiwano=0
+ 33 | OK    | 32 patrol zgłasza alarm pożarowy                            | 
+ 34 | OK    | 33 patrol nie zmienia statusu alarmu                        | wynik=0 oczekiwano=0
+ 35 | OK    | 34 Komendant dostaje powiadomienie o alarmie                | wynik=1 oczekiwano=1
+ 36 | OK    | 35 zakończenie alarmu wymaga daty zakończenia               | zablokowano: new row for relation "sk_fire_alarms" violates check constraint "sk_fire_alarms_check"
+ 37 | OK    | 36 ochrona zamyka alarm z opisem działań                    | 
+ 38 | OK    | 37 wersja wiersza rośnie (konflikty)                        | wynik=2 oczekiwano=2
+ 39 | OK    | 38 patrol nie wydaje poleceń                                | zablokowano: new row violates row-level security policy for table "sk_commands"
+ 40 | OK    | 39 Komendant wydaje polecenie dla patrolu                   | 
+ 41 | OK    | 40 ochrona nie widzi polecenia dla patrolu                  | wynik=0 oczekiwano=0
+ 42 | OK    | 41 nie-odbiorca nie zmienia statusu                         | zablokowano: Status zmienia odbiorca polecenia
+ 43 | OK    | 42 odbiorca dostaje powiadomienie o poleceniu               | wynik=1 oczekiwano=1
+ 44 | OK    | 43 potwierdzenie odbioru                                    | 
+ 45 | OK    | 44 przyjęcie                                                | 
+ 46 | OK    | 45 nie można cofnąć statusu                                 | zablokowano: Nie można cofnąć statusu z przyjete na odebrane
+ 47 | OK    | 46 konflikt wersji wykryty                                  | zablokowano: Konflikt: polecenie zostało zmienione na innym urządzeniu (wersja 3)
+ 48 | OK    | 47 potwierdzenie wykonania                                  | 
+ 49 | OK    | 48 historia statusów polecenia                              | wynik=4 oczekiwano=4
+ 50 | OK    | 49 zlecający wie o wykonaniu                                | wynik=1 oczekiwano=1
+ 51 | OK    | 50 polecenie z minionym terminem                            | 
+ 52 | OK    | 51 polecenie cykliczne                                      | 
+ 53 | OK    | 52 zadanie okresowe: przeterminowanie + polecenie cykliczne | wynik={"created": 1, "overdue": 1} oczekiwano={"created": 1, "overdue": 1}
+ 54 | OK    | 53 status przeterminowane                                   | wynik=przeterminowane oczekiwano=przeterminowane
+ 55 | OK    | 54 następne uruchomienie przesunięte                        | wynik=true oczekiwano=true
+ 56 | OK    | 55 Komendant tworzy projekt procedury                       | 
+ 57 | OK    | 56 wersja 1 procedury                                       | 
+ 58 | OK    | 57 Komendant nie publikuje procedury                        | zablokowano: Brak uprawnień: wymagany Super Administrator
+ 59 | OK    | 58 projekt niewidoczny dla pracowników                      | wynik=0 oczekiwano=0
+ 60 | OK    | 59 Super Admin zatwierdza i publikuje                       | 
+ 61 | OK    | 60 opublikowanej wersji nie można zmienić                   | zablokowano: permission denied for table sk_procedure_versions
+ 62 | OK    | 61 pracownik widzi opublikowaną procedurę                   | wynik=1 oczekiwano=1
+ 63 | OK    | 62 potwierdzenie zapoznania                                 | 
+ 64 | OK    | 63 podwójne potwierdzenie odrzucone                         | zablokowano: duplicate key value violates unique constraint "sk_procedure_acks_pkey"
+ 65 | OK    | 64 SOS z telefonu                                           | 
+ 66 | OK    | 65 patrol nie potwierdza SOS                                | wynik=0 oczekiwano=0
+ 67 | OK    | 66 zgłoszenie incydentu z kategorią z kreatora              | 
+ 68 | OK    | 67 wiadomość na kanał ochrony                               | 
+ 69 | OK    | 68 ochrona dostaje SOS                                      | wynik=1 oczekiwano=1
+ 70 | OK    | 69 ochrona potwierdza SOS                                   | 
+ 71 | OK    | 70 ochrona widzi wiadomość                                  | wynik=1 oczekiwano=1
+ 72 | OK    | 71 wpis do książki służby                                   | 
+ 73 | OK    | 72 klucz w ewidencji                                        | 
+ 74 | OK    | 73 wydanie klucza                                           | 
+ 75 | OK    | 74 klucz już wydany – drugie wydanie odrzucone              | zablokowano: duplicate key value violates unique constraint "sk_key_one_open_loan"
+ 76 | OK    | 75 patrol nie czyta książki ochrony                         | wynik=0 oczekiwano=0
+ 77 | OK    | 76 patrol nie widzi ewidencji kluczy                        | wynik=0 oczekiwano=0
+ 78 | OK    | 77 konto bez roli nie pisze                                 | zablokowano: new row violates row-level security policy for table "sk_messages"
+ 79 | OK    | 78 konto bez roli nie widzi awizacji                        | wynik=0 oczekiwano=0
+ 80 | OK    | 78a anon nie anuluje polecenia                              | zablokowano: permission denied for function sk_command_set_status
+ 81 | OK    | 78b anon nie zamyka patrolu                                 | zablokowano: permission denied for function sk_finish_patrol
+ 82 | OK    | 78c zadania okresowe tylko po stronie serwera               | zablokowano: permission denied for function sk_run_command_jobs
+ 83 | OK    | 78d odbiorca nie anuluje cudzego polecenia                  | zablokowano: Tylko zlecający anuluje polecenie
+ 84 | OK    | 78e rozpoczęcie służby                                      | 
+ 85 | OK    | 78f zakończenie służby z telefonu                           | 
+ 86 | OK    | 78g czas zakończenia zapisany                               | wynik=true oczekiwano=true
+ 87 | OK    | 78h nie można zakończyć cudzej służby                       | zablokowano: Nie ma takiej służby lub nie należy do Ciebie
+ 88 | OK    | 79 Komendant bez diagnostyki systemu                        | zablokowano: Brak uprawnień: wymagany Super Administrator
+ 89 | OK    | 80 diagnostyka: wersja schematu                             | wynik=5 oczekiwano=5
+ 90 | OK    | 81 diagnostyka: przeterminowane polecenia                   | wynik=1 oczekiwano=1
+ 91 | OK    | 83 przywrócenie wymaga wpisania PRZYWRÓĆ                    | zablokowano: Wpisz PRZYWRÓĆ, aby potwierdzić
+ 92 | OK    | 84 zmiana w kreatorze                                       | 
+ 93 | OK    | 85 przywrócenie konfiguracji z kopii                        | 
+ 94 | OK    | 86 kategoria przywrócona                                    | wynik=1 oczekiwano=1
+ 95 | OK    | 87 przywrócenie wymaga świeżego 2FA                         | zablokowano: Operacja krytyczna: potwierdź ponownie kodem 2FA
+(95 rows)
+
+ zaliczone | niezaliczone | razem 
+-----------+--------------+-------
+        95 |            0 |    95
+(1 row)
+
+== testy: 30_test_poczta.sql
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+ login 
+-------
+ 
+(1 row)
+
+ eq 
+----
+ 
+(1 row)
+
+   set_config    
+-----------------
+ {"role":"anon"}
+(1 row)
+
+ fail 
+------
+ 
+(1 row)
+
+
+===== WYNIKI =====
+ nr | wynik |                                test                                |                                          info                                          
+----+-------+--------------------------------------------------------------------+----------------------------------------------------------------------------------------
+  1 | OK    | 01 zatwierdzony nadawca z DMARC – przyjęty                         | wynik=true oczekiwano=true
+  2 | OK    | 02 ta sama wiadomość drugi raz – duplikat                          | wynik=true oczekiwano=true
+  3 | OK    | 03 jedna awizacja mimo powtórzenia                                 | wynik=1 oczekiwano=1
+  4 | OK    | 04 nadawca spoza listy odrzucony                                   | wynik=Nadawca spoza listy zatwierdzonych oczekiwano=Nadawca spoza listy zatwierdzonych
+  5 | OK    | 05 podszyty adres zatwierdzonego nadawcy (brak SPF/DKIM) odrzucony | wynik=false oczekiwano=false
+  6 | OK    | 06 DKIM obcej domeny (bez zgodności) odrzucony                     | wynik=false oczekiwano=false
+  7 | OK    | 07 domena zatwierdzona + DKIM; brak dat → do uzupełnienia          | wynik=true oczekiwano=true
+  8 | OK    | 08 nadawca bez wymogu weryfikacji przyjęty                         | wynik=true oczekiwano=true
+  9 | OK    | 09 nieznany rodzaj i zła data → osoba, do uzupełnienia             | wynik=osoba/true oczekiwano=osoba/true
+ 10 | OK    | 10 brak Message-ID odrzucony                                       | zablokowano: Brak Message-ID
+ 11 | OK    | 11 tablica z e-maila znormalizowana                                | wynik=KR1234A oczekiwano=KR1234A
+ 12 | OK    | 12 odrzucone wiadomości zapisane w rejestrze                       | wynik=3 oczekiwano=3
+ 13 | OK    | 13 ochrona dostaje powiadomienia o awizacjach e-mail               | wynik=3 oczekiwano=3
+ 14 | OK    | 14 ochrona widzi rejestr poczty                                    | wynik=6 oczekiwano=6
+ 15 | OK    | 15 pracownik nie wstrzyknie e-maila przez API                      | zablokowano: permission denied for function sk_intake_email
+ 16 | OK    | 16 patrol nie widzi poczty                                         | wynik=0 oczekiwano=0
+ 17 | OK    | 17 anon nie wstrzyknie e-maila                                     | zablokowano: permission denied for function sk_intake_email
+(17 rows)
+
+ zaliczone | niezaliczone | razem 
+-----------+--------------+-------
+        17 |            0 |    17
+(1 row)
+
+WSZYSTKIE TESTY ZALICZONE

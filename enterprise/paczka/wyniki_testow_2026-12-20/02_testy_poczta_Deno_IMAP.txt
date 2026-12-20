@@ -1,0 +1,21 @@
+NOTICE:  database "renger_mail_it" does not exist, skipping
+IMAP test na porcie 11143
+running 1 test from ./intake_test.ts
+IMAP → awizacje (integracja) ... ok (1s)
+running 13 tests from ./logic_test.ts
+adres z nagłówka From ... ok (944µs)
+zgodność domen (subdomeny, bez zgadywania com.pl) ... ok (217µs)
+Authentication-Results naszego serwera – pass ... ok (998µs)
+nagłówek podrobiony przez nadawcę (inny authserv-id) – ignorowany ... ok (183µs)
+brak skonfigurowanego authserv-id – brak zaufania ... ok (114µs)
+DKIM obcej domeny nie jest zgodny ... ok (127µs)
+nagłówek zawinięty w kilku liniach ... ok (147µs)
+tablice ... ok (193µs)
+data zimą i latem w czasie polskim ... ok (940µs)
+awizacja – typowy e-mail logistyki ... ok (1ms)
+awizacja – format starego programu Awizacje (tygodniowa) ... ok (740µs)
+awizacja – od/do i tydzień ... ok (617µs)
+awizacja z brakami – do uzupełnienia ... ok (221µs)
+
+ok | 14 passed | 0 failed (1s)
+

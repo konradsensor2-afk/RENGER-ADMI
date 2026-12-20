@@ -1,0 +1,10 @@
+ochrona {"supabase":"function","title":"RENGER Operacje · SK NEXILIS POLAND","visible":["viewConfig"]} okno: RENGER OCHRONA · SK NEXILIS POLAND
+konfigurator {"supabase":"function","title":"RENGER Administrator Studio · SK NEXILIS POLAND","visible":["viewConfig"]} okno: RENGER KONFIGURATOR SERWERA · SK NEXILIS POLAND
+dist/out/01_START/START.exe:                        PE32 executable (GUI) Intel 80386, for MS Windows, Nullsoft Installer self-extracting archive, 5 sections
+dist/out/02_WINDOWS/KONFIGURATOR_SERWERA_Setup.exe: PE32 executable (GUI) Intel 80386, for MS Windows, Nullsoft Installer self-extracting archive, 5 sections
+dist/out/02_WINDOWS/RENGER_MANAGER_Setup.exe:       PE32 executable (GUI) Intel 80386, for MS Windows, Nullsoft Installer self-extracting archive, 5 sections
+dist/out/02_WINDOWS/RENGER_OCHRONA_Setup.exe:       PE32 executable (GUI) Intel 80386, for MS Windows, Nullsoft Installer self-extracting archive, 5 sections
+20aa53c39892d4c0ac5fc7f2a804aff6d1ab3ee8f8ebbb23f3684e36c426f345  01_START/START.exe
+20f90f2dd263225def63a862431eea8e09bce1eb537cc5058947a190a4b2e9e8  02_WINDOWS/KONFIGURATOR_SERWERA_Setup.exe
+b4b3f55b42330afe753b84e22318cd3695797c677e959e9164564dfe90668453  02_WINDOWS/RENGER_MANAGER_Setup.exe
+1b81c14e18971ee3668402de3d3e4e683537440d9a46d15ad21776c41d735101  02_WINDOWS/RENGER_OCHRONA_Setup.exe

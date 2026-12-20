@@ -1,0 +1,107 @@
+1
+00:00:00,009 --> 00:00:07,021
+RENGER OCHRONA – Instrukcja dla pracownika ochrony. Nagranie demonstracyjne: rzeczywista aplikacja, dane fikcyjne, serwer testowy. Nie jest to nagranie z wdrożenia w zakładzie.
+
+2
+00:00:07,026 --> 00:00:12,034
+Uruchom program RENGER OCHRONA ze skrótu na pulpicie. Zaloguj się służbowym e-mailem i hasłem.
+
+3
+00:00:15,255 --> 00:00:19,260
+Kliknij Zaloguj. Każdy pracownik ma własne konto – nie używamy wspólnych haseł.
+
+4
+00:00:20,768 --> 00:00:26,776
+Na górze widzisz stan połączenia i czas ostatniej synchronizacji. Pulpit pokazuje awizacje, pojazdy na terenie, alarmy i SOS.
+
+5
+00:00:26,788 --> 00:00:32,796
+Zielony znacznik ONLINE oznacza połączenie z serwerem. Bez internetu pojawi się OFFLINE i licznik wpisów w kolejce.
+
+6
+00:00:32,811 --> 00:00:38,817
+Zakładka Awizacje. Awizacje z e-maili od zatwierdzonych nadawców pojawiają się same, z sygnałem dźwiękowym.
+
+7
+00:00:39,476 --> 00:00:45,484
+Awizacja oznaczona „uzupełnij” ma braki – np. bez daty. Kliknij Edytuj i uzupełnij dane ręcznie.
+
+8
+00:00:45,490 --> 00:00:50,494
+Edycja awizacji: sprawdź firmę, osoby, tablice i daty, potem zapisz.
+
+9
+00:00:51,990 --> 00:00:57,996
+Nową awizację wpiszesz ręcznie w formularzu poniżej: rodzaj, firma, tablice, osoby z numerem przepustki i daty ważności.
+
+10
+00:01:01,560 --> 00:01:06,565
+Zapisz awizację. Program sam ujednolica zapis tablic – wielkie litery, bez spacji.
+
+11
+00:01:07,239 --> 00:01:11,243
+Zakładka Brama: kontrola tablicy przy wjeździe.
+
+12
+00:01:13,334 --> 00:01:19,338
+Wpisz numer i kliknij Sprawdź. Zielony komunikat – pojazd ma ważną awizację.
+
+13
+00:01:20,018 --> 00:01:26,025
+Decyzja o wjeździe należy do Ciebie. Kliknij Wjazd – wpuszczono. Wpis trafia do ewidencji ruchu.
+
+14
+00:01:27,981 --> 00:01:34,996
+Pojazd bez awizacji: czerwony komunikat i sygnał dźwiękowy. Postępuj zgodnie z procedurą – możesz odmówić wjazdu.
+
+15
+00:01:35,635 --> 00:01:41,640
+Lista „Pojazdy na terenie” pokazuje, kto wjechał i jeszcze nie wyjechał. Przycisk Wyjazd rejestruje wyjazd.
+
+16
+00:01:41,657 --> 00:01:48,662
+Alarmy pożarowe. RENGER tylko rejestruje alarm i powiadamia Adama i Komendanta – nie steruje centralą SSP.
+
+17
+00:01:54,189 --> 00:01:59,202
+Wpisz miejsce, czujkę lub strefę, rodzaj i opis, potem Zarejestruj alarm.
+
+18
+00:01:59,834 --> 00:02:06,838
+Przycisk „Działania / zamknij” pozwala wpisać podjęte działania, powiadomienie służb i zakończyć alarm. Przycisk PDF tworzy raport.
+
+19
+00:02:06,845 --> 00:02:11,850
+Elektroniczna książka służby: zdarzenia, usterki, osoby, przekazanie zmiany.
+
+20
+00:02:15,354 --> 00:02:20,359
+Dodaj wpis. Niżej ewidencja kluczy: wydanie i zwrot.
+
+21
+00:02:21,018 --> 00:02:27,028
+Polecenia od Adama i Komendanta. Potwierdź odbiór, potem przyjęcie, rozpoczęcie i wykonanie.
+
+22
+00:02:27,674 --> 00:02:32,678
+Kliknij „Potwierdź odbiór” – zlecający widzi to od razu.
+
+23
+00:02:33,326 --> 00:02:38,333
+Procedury: przeczytaj obowiązującą wersję i kliknij „Zapoznałem się”.
+
+24
+00:02:38,965 --> 00:02:44,977
+Łączność: wiadomości z patrolami i kierownictwem oraz lista SOS z przyciskiem potwierdzenia.
+
+25
+00:02:45,612 --> 00:02:53,618
+Praca bez internetu: wpisy zapisują się na komputerze i wysyłają automatycznie po odzyskaniu połączenia. Nowe e-maile z awizacjami dotrą dopiero po połączeniu.
+
+26
+00:02:53,621 --> 00:02:59,627
+Koniec zmiany: dodaj wpis „przekazanie zmiany” w książce służby, wydrukuj raport zmiany i wyloguj się.
+
+27
+00:02:59,640 --> 00:03:03,647
+RENGER OCHRONA – Dziękujemy

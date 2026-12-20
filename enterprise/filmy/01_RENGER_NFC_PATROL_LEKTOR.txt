@@ -1,0 +1,43 @@
+SK NEXILIS POLAND – RENGER NFC Patrol. Instrukcja dla pracownika patrolu.
+
+Instalację zaczynasz od zeskanowania kodu QR otrzymanego od administratora. Link działa tylko przez kilka dni.
+
+Pobierz plik RENGER_ANDROID.apk i zezwól na instalację z tego źródła. Aplikacja nie jest w Sklepie Play.
+
+Wpisz adres projektu i klucz publiczny podane przez administratora. Robisz to tylko raz.
+
+Zaloguj się własnym e-mailem i hasłem. Nadaj nazwę telefonu, np. Telefon 1.
+
+Telefon czeka na akceptację Super Administratora. Po akceptacji kliknij Sprawdź ponownie.
+
+Zielony pasek ONLINE i czas ostatniej synchronizacji. Bez internetu pasek jest czerwony, a wpisy czekają w kolejce.
+
+Rozpocznij służbę. Telefon pobierze trasy, punkty, awizacje na dziś i procedury – także do pracy offline.
+
+Wybierz trasę i kliknij Rozpocznij patrol.
+
+Przyłóż telefon do punktu NFC. Zielony komunikat i drgnięcie telefonu potwierdzają odczyt. Pasek pokazuje postęp.
+
+Kończąc patrol z pominiętym punktem, zobaczysz ostrzeżenie. Komendant dostanie powiadomienie.
+
+Kontrola pojazdu: zrób zdjęcie tablicy. Aplikacja odczyta numer w telefonie, bez internetu. Popraw go, jeśli trzeba.
+
+Sprawdź awizację. Zielony komunikat – pojazd awizowany. Zapisz kontrolę.
+
+Czerwony komunikat, sygnał i wibracja – brak awizacji. Decyzja o wjeździe należy do ochrony.
+
+Zdjęcie pojazdu wyślesz tylko wtedy, gdy sam zdecydujesz: przycisk Wyślij zdjęcie i potwierdzenie.
+
+Zgłoszenie: kategoria, priorytet, miejsce, opis i opcjonalne zdjęcie. Przełącznik „alarm pożarowy” tylko rejestruje alarm.
+
+Polecenie od Komendanta: potwierdź odbiór, przyjmij, rozpocznij, zgłoś wykonanie.
+
+Procedury są dostępne offline. Przeczytaj i potwierdź zapoznanie.
+
+SOS: przycisk i potwierdzenie. Bez internetu SOS czeka w kolejce – wtedy zadzwoń do ochrony.
+
+Pracujesz offline: wpisy czekają w kolejce. Po powrocie sieci wysyłają się same, bez duplikatów.
+
+Na koniec zakończ służbę i sprawdź, czy kolejka jest pusta.
+
+By CCTVG.

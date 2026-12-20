@@ -50,6 +50,7 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 - [x] QR_ANDROID.png do zabezpieczonego pobrania: Studio → Aplikacja Android (czasowy link z prywatnego magazynu, QR zweryfikowany dekoderem)
 - [ ] RENGER_ANDROID.apk – zbudować w GitHub Actions po odblokowaniu (B9); podpisy cyfrowe (B6)
 - [ ] Test instalatorów na czystym Windows (B7)
-- [ ] Filmy lub scenariusze + skrypty nagrań
-- [ ] Dokumentacja Word/PDF dla Adama, ochrony, Komendanta, administratorów, licencja
-- [ ] CCTVG_SK_NEXILIS_FINAL.zip + SHA256
+- [x] Filmy 02–04 (MP4 demonstracyjne, napisy PL) + film 01: scenariusz; skrypt nagrań `enterprise/filmy/nagraj.py`
+- [ ] Głos lektora (B10) i nagrania z wdrożenia u SK Nexilis; film 01 po zbudowaniu APK
+- [x] Dokumentacja Word/PDF dla Adama, ochrony, Komendanta, administratorów, licencja (`enterprise/dokumentacja/generuj.js`)
+- [x] CCTVG_SK_NEXILIS_FINAL.zip + SHA256 (`enterprise/paczka/zbuduj_paczke.sh`)

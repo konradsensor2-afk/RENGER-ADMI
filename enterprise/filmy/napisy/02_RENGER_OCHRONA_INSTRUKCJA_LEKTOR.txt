@@ -1,0 +1,53 @@
+RENGER OCHRONA – Instrukcja dla pracownika ochrony. Nagranie demonstracyjne: rzeczywista aplikacja, dane fikcyjne, serwer testowy. Nie jest to nagranie z wdrożenia w zakładzie.
+
+Uruchom program RENGER OCHRONA ze skrótu na pulpicie. Zaloguj się służbowym e-mailem i hasłem.
+
+Kliknij Zaloguj. Każdy pracownik ma własne konto – nie używamy wspólnych haseł.
+
+Na górze widzisz stan połączenia i czas ostatniej synchronizacji. Pulpit pokazuje awizacje, pojazdy na terenie, alarmy i SOS.
+
+Zielony znacznik ONLINE oznacza połączenie z serwerem. Bez internetu pojawi się OFFLINE i licznik wpisów w kolejce.
+
+Zakładka Awizacje. Awizacje z e-maili od zatwierdzonych nadawców pojawiają się same, z sygnałem dźwiękowym.
+
+Awizacja oznaczona „uzupełnij” ma braki – np. bez daty. Kliknij Edytuj i uzupełnij dane ręcznie.
+
+Edycja awizacji: sprawdź firmę, osoby, tablice i daty, potem zapisz.
+
+Nową awizację wpiszesz ręcznie w formularzu poniżej: rodzaj, firma, tablice, osoby z numerem przepustki i daty ważności.
+
+Zapisz awizację. Program sam ujednolica zapis tablic – wielkie litery, bez spacji.
+
+Zakładka Brama: kontrola tablicy przy wjeździe.
+
+Wpisz numer i kliknij Sprawdź. Zielony komunikat – pojazd ma ważną awizację.
+
+Decyzja o wjeździe należy do Ciebie. Kliknij Wjazd – wpuszczono. Wpis trafia do ewidencji ruchu.
+
+Pojazd bez awizacji: czerwony komunikat i sygnał dźwiękowy. Postępuj zgodnie z procedurą – możesz odmówić wjazdu.
+
+Lista „Pojazdy na terenie” pokazuje, kto wjechał i jeszcze nie wyjechał. Przycisk Wyjazd rejestruje wyjazd.
+
+Alarmy pożarowe. RENGER tylko rejestruje alarm i powiadamia Adama i Komendanta – nie steruje centralą SSP.
+
+Wpisz miejsce, czujkę lub strefę, rodzaj i opis, potem Zarejestruj alarm.
+
+Przycisk „Działania / zamknij” pozwala wpisać podjęte działania, powiadomienie służb i zakończyć alarm. Przycisk PDF tworzy raport.
+
+Elektroniczna książka służby: zdarzenia, usterki, osoby, przekazanie zmiany.
+
+Dodaj wpis. Niżej ewidencja kluczy: wydanie i zwrot.
+
+Polecenia od Adama i Komendanta. Potwierdź odbiór, potem przyjęcie, rozpoczęcie i wykonanie.
+
+Kliknij „Potwierdź odbiór” – zlecający widzi to od razu.
+
+Procedury: przeczytaj obowiązującą wersję i kliknij „Zapoznałem się”.
+
+Łączność: wiadomości z patrolami i kierownictwem oraz lista SOS z przyciskiem potwierdzenia.
+
+Praca bez internetu: wpisy zapisują się na komputerze i wysyłają automatycznie po odzyskaniu połączenia. Nowe e-maile z awizacjami dotrą dopiero po połączeniu.
+
+Koniec zmiany: dodaj wpis „przekazanie zmiany” w książce służby, wydrukuj raport zmiany i wyloguj się.
+
+RENGER OCHRONA – Dziękujemy

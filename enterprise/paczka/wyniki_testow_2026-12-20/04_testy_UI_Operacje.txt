@@ -1,0 +1,28 @@
+OK   01 ekran logowania
+OK   02 ochrona: menu Brama/Awizacje/Alarmy/Książka, bez Administrator Studio
+OK   03 stan połączenia widoczny
+OK   04 tablica awizowana (normalizacja ab-123 cd)
+OK   05 wjazd zapisany z decyzją ochrony
+OK   06 brak awizacji – ostrzeżenie
+OK   07 lista pojazdów na terenie
+OK   08 awizacja z e-maila do uzupełnienia oznaczona
+OK   09 ręczna awizacja: tablice znormalizowane, przepustka
+OK   10 informacja: brak sterowania SSP
+OK   11 rejestracja alarmu pożarowego
+OK   12 tryb offline widoczny
+OK   13 wpis offline zapisany w kolejce
+OK   14 po odzyskaniu sieci kolejka wysłana
+OK   15 ochrona nie widzi formularza nowego polecenia
+OK   16 potwierdzenie odbioru polecenia z kontrolą wersji
+OK   17 Komendant: Manager Online
+OK   18 polecenie z szablonu do patrolu z terminem
+OK   25 raport awizacji ze statystyką
+OK   26 eksport CSV
+OK   19 patrol: bez Bramy i Awizacji
+OK   20 SOS wysłany
+OK   22 pierwsze uruchomienie: ekran konfiguracji
+OK   23 klucz serwisowy odrzucony
+OK   24 po zapisaniu konfiguracji – logowanie
+OK   21 Super Admin bez 2FA zablokowany
+
+Zaliczone: 26/26

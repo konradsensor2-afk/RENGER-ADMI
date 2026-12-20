@@ -16,6 +16,7 @@
 | 2026-12-20 | Migracja 0004 – poczta: nadawcy, podrobiony adres, DKIM obcej domeny, deduplikacja, braki → uzupełnij, uprawnienia (pracownik/anon nie wstrzyknie e-maila) | PostgreSQL 16 | **17/17 OK** | `run_tests.sh` |
 | 2026-12-20 | Parser awizacji i Authentication-Results (strefa czasowa PL zima/lato, zaufany authserv-id) | `deno test` | **13/13 OK** | `functions/mail-intake/logic_test.ts` |
 | 2026-12-20 | Integracja: serwer IMAP (hoodiecrow) → mail-intake → sk_intake_email (PostgreSQL) | `deno test` | **OK** | `functions/mail-intake/run_integration_test.sh` |
+| 2026-12-20 | Służba z telefonu (sk_end_duty), APK+QR (kod QR odczytany dekoderem OpenCV), Raporty (CSV) | PostgreSQL / Playwright / OpenCV | **OK** (169 SQL, 38 + 26 UI) | 09_TESTY w paczce |
 | – | Składnia JS panelu | `node --check` | OK | – |
 
 Uwaga: testy interfejsu używają atrapy backendu – sprawdzają działanie ekranu, nie serwera. Uprawnienia serwerowe sprawdzają testy SQL. Atrapa Supabase Auth odtwarza `auth.uid()`, `auth.jwt()` (aal, amr, iat) – zachowanie prawdziwego Supabase trzeba potwierdzić po wdrożeniu (B1).

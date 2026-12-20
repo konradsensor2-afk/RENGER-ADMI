@@ -1,0 +1,31 @@
+RENGER MANAGER – Zarządzanie – Adam i Komendant. Nagranie demonstracyjne: rzeczywista aplikacja, dane fikcyjne, serwer testowy. Nie jest to nagranie z wdrożenia w zakładzie.
+
+RENGER Manager działa na laptopie (program Windows) i na telefonie (przeglądarka). Komendant ma nadzór operacyjny bez dostępu do konfiguracji serwera.
+
+Pulpit: awizacje, pojazdy na terenie, alarmy, SOS, patrole i polecenia w jednym miejscu.
+
+Patrole: kto, kiedy, jaką trasą, ile odczytów i które punkty pominięto.
+
+Awizacje: podgląd wszystkich awizacji, filtr dzienny, oczekujące, na terenie i do uzupełnienia.
+
+Alarmy pożarowe: historia, status, działania i raport PDF.
+
+Polecenia: wybierz szablon, odbiorcę – całą zmianę lub osobę – priorytet i termin.
+
+Szablon wypełnia tytuł, treść i termin. Odbiorca: Patrol NFC (wszyscy).
+
+Wyślij polecenie. Odbiorca dostaje powiadomienie na telefonie.
+
+Statusy: wysłane, odebrane, przyjęte, w realizacji, wykonane, przeterminowane. Po terminie system sam oznacza polecenie i powiadamia zlecającego.
+
+Procedury: Komendant przygotowuje projekt z PDF, Adam zatwierdza i publikuje. Pracownicy potwierdzają zapoznanie.
+
+Raporty: wybierz zakres i okres. Statystyki, eksport PDF i CSV do Excela.
+
+Przykład: raport awizacji z podziałem na statusy.
+
+Łączność z ochroną i patrolami oraz obsługa SOS.
+
+Różnice uprawnień: Adam i drugi Super Administrator mają pełny nadzór i Administrator Studio. Komendant: patrole, polecenia, awizacje, alarmy, raporty i projekty procedur.
+
+RENGER MANAGER – Dziękujemy

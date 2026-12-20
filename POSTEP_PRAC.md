@@ -1,22 +1,22 @@
 # POSTĘP PRAC – SK NEXILIS · RENGER SECURITY ENTERPRISE
 
-Ostatnia aktualizacja: 2026-12-20 (sesja 3 Enterprise)
+Ostatnia aktualizacja: 2026-12-20 (sesja 4 Enterprise)
 
 ## Procent ukończenia (ostrożnie – atrapy i nieprzetestowany kod nie liczą się jako gotowe)
 | Obszar | Waga | Postęp | Wkład |
 |---|---:|---:|---:|
-| Administrator Studio | 15 | 60% | 9,0 |
-| Infrastruktura (Supabase SK Nexilis, offline) | 12 | 45% | 5,4 |
-| RENGER NFC Patrol (Android) | 12 | 30% | 3,6 |
-| RENGER Ochrona | 12 | 60% | 7,2 |
-| RENGER Manager | 8 | 40% | 3,2 |
-| RENGER Manager Online | 8 | 45% | 3,6 |
-| Testy i odbiór | 10 | 30% | 3,0 |
-| Instalatory (START.exe, Setup.exe, APK, QR) | 8 | 40% | 3,2 |
-| Filmy instruktażowe | 5 | 0% | 0,0 |
-| Dokumentacja | 6 | 20% | 1,2 |
-| Paczka ZIP | 4 | 0% | 0,0 |
-| **Razem** | **100** | | **≈ 39%** |
+| Administrator Studio | 15 | 65% | 9,8 |
+| Infrastruktura (Supabase SK Nexilis, offline) | 12 | 50% | 6,0 |
+| RENGER NFC Patrol (Android) | 12 | 45% | 5,4 |
+| RENGER Ochrona | 12 | 65% | 7,8 |
+| RENGER Manager | 8 | 55% | 4,4 |
+| RENGER Manager Online | 8 | 55% | 4,4 |
+| Testy i odbiór | 10 | 35% | 3,5 |
+| Instalatory (START.exe, Setup.exe, APK, QR) | 8 | 55% | 4,4 |
+| Filmy instruktażowe | 5 | 45% | 2,2 |
+| Dokumentacja | 6 | 60% | 3,6 |
+| Paczka ZIP | 4 | 80% | 3,2 |
+| **Razem** | **100** | | **≈ 55%** |
 
 **Metoda ważenia:** wagi odzwierciedlają priorytet i pracochłonność ze specyfikacji (Administrator Studio najwyższy priorytet). Procent obszaru = udział funkcji ze specyfikacji, które są zaimplementowane **i** mają test automatyczny; funkcje istniejące, ale niezweryfikowane w tej sesji, liczone w połowie. Całość = Σ(waga × postęp).
 
@@ -37,13 +37,20 @@ Ostatnia aktualizacja: 2026-12-20 (sesja 3 Enterprise)
 - Programy Windows 32-bit (Electron 33, ia32): RENGER_OCHRONA_Setup.exe, RENGER_MANAGER_Setup.exe, KONFIGURATOR_SERWERA_Setup.exe oraz START.exe (wybór komponentów, uruchamiany ręcznie). Budowane `enterprise/desktop/build-windows.sh` bez Wine i bez GitHub Actions. **Niepodpisane cyfrowo.**
 ### Dodane w sesji 3
 - Moduł poczty: migracja 0004 (`sk_intake_email` – decyzja w bazie: zatwierdzony nadawca, SPF/DKIM/DMARC ze zgodnością domeny, deduplikacja Message-ID, awizacja z e-maila z oznaczeniem „uzupełnij”, powiadomienia ochrony), funkcja Edge `mail-intake` (IMAP, zaufany authserv-id, parser awizacji PL z formatem starego programu, załączniki PDF), harmonogram co minutę, w Studio test połączenia / odbierz teraz / rejestr poczty, w Operacjach nadawca i PDF przy awizacji, `docs/KONFIGURACJA_POCZTY.md`.
+### Dodane w sesji 4
+- NFC Patrol 4.0 (Android, `enterprise/android`) na schemacie sk_* – kod gotowy, nieskompilowany (B9); workflow APK.
+- Migracja 0005 (zakończenie służby, ostatnia synchronizacja, APK w Storage); Studio: APK + czasowy link + QR (zweryfikowany dekoderem).
+- Manager: Raporty (7 zakresów, statystyki, PDF, CSV).
+- Filmy 02, 03, 04: MP4 Full HD, napisy PL wbudowane i .srt, tekst lektora (nagrania demonstracyjne: rzeczywista aplikacja, dane fikcyjne, serwer testowy; bez głosu – B10; długość 1:46–3:04, krócej niż w specyfikacji). Film 01: scenariusz, napisy, tekst lektora.
+- Dokumentacja: Word dla Adama, PDF dla ochrony, Komendanta, administratorów, licencja.
+- Paczka CCTVG_SK_NEXILIS_FINAL.zip (USB Edition) z SHA256.
 ### Naprawione
 - Sesja 3: brak nagłówka DMARC przepuszczał niezweryfikowaną wiadomość (NULL) – znalezione testem 06, naprawione.
 - Sesja 2: autoryzacja statusu polecenia przy NULL (znalezione testem), wykonywanie funkcji przez rolę anonimową, puste daty w nowej awizacji (znalezione testem UI), lista pojazdów na terenie po wyjeździe.
 ### Przetestowane (automatycznie)
-- 165/165 testów SQL (57 Auth/RLS + 91 operacje + 17 poczta) na PostgreSQL 16 z atrapą Supabase Auth.
+- 169/169 testów SQL (57 Auth/RLS + 95 operacje + 17 poczta) na PostgreSQL 16 z atrapą Supabase Auth.
 - 13 testów jednostkowych parsera i weryfikacji poczty + test integracyjny: lokalny serwer IMAP → mail-intake → PostgreSQL (podrobiony nagłówek odrzucony, obcy nadawca odrzucony, duplikat pominięty, PDF zapisany, ponowny przebieg pusty).
-- 34/34 testów UI Administrator Studio, 24/24 testów UI RENGER Operacje (Playwright, atrapa backendu).
+- 38/38 testów UI Administrator Studio, 26/26 testów UI RENGER Operacje (Playwright, atrapa backendu).
 - `deno check` funkcji Edge – OK. Test dymny programów Electron (Linux, sieć zablokowana) – OK.
 ### Oczekujące na integrację / dostęp
 - Wdrożenie w prawdziwym projekcie Supabase SK Nexilis (blokada B1), test funkcji Edge i e-maili zaproszeń.
@@ -65,4 +72,4 @@ Ostatnia aktualizacja: 2026-12-20 (sesja 3 Enterprise)
 Patrz `TODO.md`.
 
 ## Szacunek czasu (ostrożny)
-Około 20–30 dalszych sesji pracy Claude dla części programistycznej i dokumentacji, plus testy fizyczne na terenie zakładu po usunięciu blokad B1–B7. Filmy MP4 możliwe dopiero po wdrożeniu działających aplikacji.
+Około 10–15 dalszych sesji pracy Claude dla części programistycznej i dokumentacji, plus testy fizyczne na terenie zakładu po usunięciu blokad B1–B7. Filmy MP4 możliwe dopiero po wdrożeniu działających aplikacji.

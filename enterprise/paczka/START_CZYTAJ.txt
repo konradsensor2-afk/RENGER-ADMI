@@ -1,0 +1,3 @@
+START.exe uruchamiaj ręcznie z pendrive (dwuklik). Program musi leżeć w folderze 01_START,
+a instalatory w sąsiednim folderze 02_WINDOWS – tak jak w tej paczce.
+Każdy komponent instaluje się dla bieżącego użytkownika Windows, bez uprawnień administratora.

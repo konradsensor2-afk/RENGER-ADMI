@@ -1,8 +1,8 @@
 # WZNOWIENIE PRACY
 
-**Ostatnio zakończone (2026-12-20, sesja 3):** moduł poczty (0004, mail-intake, Studio, Operacje, instrukcja). Testy: 165 SQL, 14 Deno (w tym integracja IMAP), 58 UI.
+**Ostatnio zakończone (2026-12-20, sesja 4):** NFC Patrol 4.0 (kod), APK+QR, Raporty, filmy 02–04, dokumentacja Word/PDF, paczka ZIP. Testy: 169 SQL, 14 Deno, 64 UI, test dymny Windows.
 
-**Następne zadanie:** TODO.md → 5–7 → wysyłka e-maili z Managera (SMTP/API), potem Manager: statystyki i raporty PDF zbiorcze; potem NFC Patrol na schemacie sk_* (wymaga budowania Flutter – GitHub Actions zablokowane, B9).
+**Następne zadanie:** po odblokowaniu GitHub Actions – zbudować APK (`android-enterprise.yml`), poprawić błędy kompilacji, nagrać film 01; potem wysyłka e-maili SMTP z Managera, grafik służb, zdjęcie przy poleceniu. Paczka: `enterprise/paczka/zbuduj_paczke.sh`.
 
 Budowanie instalatorów: `cd enterprise/desktop && npm install && ./build-windows.sh` (wynik w `dist/out`, poza gitem).
 

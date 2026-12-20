@@ -1,0 +1,28 @@
+SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG
+Paczka na pendrive (USB Edition) – wersja 0.5 z 20.12.2026
+
+JAK ZACZĄĆ
+  1. Skopiuj cały folder CCTVG_SK_NEXILIS_FINAL na pendrive (albo rozpakuj ZIP na pendrive).
+  2. Na komputerze otwórz pendrive i RĘCZNIE uruchom 01_START\START.exe (nie ma autostartu – zabezpieczenia USB Windows nie są obchodzone).
+  3. Zaznacz komponenty: RENGER OCHRONA, RENGER MANAGER, KONFIGURATOR SERWERA. Instalatory są w 02_WINDOWS.
+  4. Pierwsza konfiguracja: 07_DOKUMENTACJA\RENGER_Przewodnik_Adam_Burdzy.docx oraz 05_SUPABASE\WDROZENIE_SUPABASE.md.
+
+ZAWARTOŚĆ
+  01_START            START.exe – wybór i instalacja komponentów (Windows 32-bit)
+  02_WINDOWS          RENGER_OCHRONA_Setup.exe, RENGER_MANAGER_Setup.exe, KONFIGURATOR_SERWERA_Setup.exe
+  03_ANDROID          informacja o aplikacji RENGER NFC Patrol (APK jeszcze niezbudowany – patrz niżej)
+  04_MANAGER_ONLINE   Administrator Studio i RENGER Operacje (Manager Online + Ochrona) – wersja web
+  05_SUPABASE         migracje bazy, funkcje serwera, testy, instrukcje wdrożenia i poczty
+  06_FILMY            filmy instruktażowe MP4 (Full HD, napisy PL) + napisy .srt + tekst lektora; scenariusz filmu NFC Patrol
+  07_DOKUMENTACJA     Word dla Adama, PDF: ochrona, Komendant, administratorzy, licencja
+  08_SOURCE_CODE      pełny kod źródłowy + kopie poprzednich wersji z SHA256
+  09_TESTY            wyniki testów, lista funkcji, błędy, blokady, SHA256SUMS.txt całej paczki
+
+WAŻNE – STAN
+  * Instalatory Windows są 32-bit i NIEPODPISANE cyfrowo – Windows może pokazać ostrzeżenie SmartScreen.
+  * Programy działają po podłączeniu do projektu Supabase SK Nexilis (do założenia przez uprawnioną osobę SK Nexilis).
+  * Aplikacja Android: kod gotowy, APK nie został zbudowany (GitHub Actions wstrzymany przez płatność konta;
+    serwery Google zablokowane w środowisku budowania). Po zbudowaniu: Administrator Studio → Aplikacja Android → kod QR.
+  * Filmy 02–04 to nagrania rzeczywistych aplikacji z danymi fikcyjnymi na serwerze testowym, bez głosu lektora
+    (tekst lektora dołączony). Film 01 (NFC Patrol) – scenariusz do nagrania po zbudowaniu APK.
+  * Testy fizyczne (czysty Windows, telefony z NFC, kamery) nie zostały jeszcze wykonane – lista w 09_TESTY.

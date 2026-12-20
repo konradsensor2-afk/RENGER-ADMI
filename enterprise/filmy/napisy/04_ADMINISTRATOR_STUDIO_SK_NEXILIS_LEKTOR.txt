@@ -1,0 +1,41 @@
+ADMINISTRATOR STUDIO – Wyłącznie dla uprawnionych administratorów. Nagranie demonstracyjne: rzeczywista aplikacja, dane fikcyjne, serwer testowy. Nie jest to nagranie z wdrożenia w zakładzie.
+
+Administrator Studio otwierasz programem KONFIGURATOR SERWERA albo w przeglądarce. Logowanie wymaga hasła i kodu 2FA.
+
+Po haśle program prosi o kod z aplikacji uwierzytelniającej na Twoim telefonie.
+
+Wpisz 6 cyfr i potwierdź.
+
+Ekran powitalny: SK NEXILIS POLAND – Witaj, Adam! – RENGER ADMINISTRATOR STUDIO.
+
+Zalecane są dwa niezależne konta Super Administratora. Ostatniego aktywnego Super Administratora nie da się usunąć ani zablokować.
+
+Zaproszenia: konta zakłada się tylko przez zaproszenie na zweryfikowany adres służbowy.
+
+Rola wynika tylko z wyboru w formularzu – nigdy z imienia czy nazwiska.
+
+Wyślij zaproszenie. Osoba ustawi hasło i 2FA przy pierwszym logowaniu.
+
+Użytkownicy i role: zmiana roli, blokada, wylogowanie ze wszystkich urządzeń, reset 2FA.
+
+Zmiana roli to operacja krytyczna: przepisz e-mail osoby i podaj aktualny kod 2FA.
+
+Urządzenia: akceptacja telefonów, maksymalnie dwa aktywne. Zgubiony telefon oznacz jako Zgubiony.
+
+Poczta i nadawcy: domeny służbowe, zatwierdzeni nadawcy awizacji, test połączenia i rejestr odebranych wiadomości.
+
+Aplikacja Android: wgraj APK, a program utworzy czasowy link i kod QR do bezpiecznego pobrania.
+
+Konfiguracja modułów z historią zmian. Hasła i klucze nigdy nie trafiają do konfiguracji.
+
+Kreator: kategorie zdarzeń, formularze, szablony poleceń i raportów, punkty NFC, trasy i harmonogram obchodów.
+
+Kopie zapasowe: kopia danych z sumą SHA-256, eksport i przywracanie konfiguracji (z kodem 2FA).
+
+Diagnostyka: baza, schemat, Realtime, funkcje serwera, kopie, urządzenia, alarmy i polecenia.
+
+Audyt: każda zmiana uprawnień i konfiguracji. Wpisów nie da się zmienić ani usunąć.
+
+Moje 2FA: dodaj zapasowy czynnik. Jeśli zgubisz telefon, reset 2FA wykona drugi Super Administrator.
+
+ADMINISTRATOR STUDIO – Dziękujemy

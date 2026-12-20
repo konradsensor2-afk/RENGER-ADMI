@@ -1,0 +1,11 @@
+# Blokady wymagające działań poza tym środowiskiem
+- B1 Projekt Supabase należący do SK Nexilis (założenie przez uprawnioną osobę SK Nexilis).
+- B2 Skrzynka służbowa z dostępem IMAP i dane serwera poczty; przy Microsoft 365 – dodatkowa integracja.
+- B3 Domena służbowa do zaproszeń; wskazanie drugiego Super Administratora przez kierownictwo.
+- B4 Zgoda na oficjalne logo SK Nexilis.
+- B5 Kamery IP/ANPR – weryfikacja infrastruktury na miejscu.
+- B6 Certyfikat podpisu kodu Windows i klucz podpisu APK.
+- B7 Testy fizyczne: czysty Windows, dwa telefony z NFC i tagi, testy w zakładzie.
+- B8 Repozytorium renger-2.0. jest publiczne – zalecane ustawienie jako prywatne.
+- B9 GitHub Actions wstrzymany (płatność konta) – blokuje budowanie APK; serwery Google/Flutter zablokowane w środowisku Claude.
+- B10 Głos lektora: polski model głosu (huggingface.co) zablokowany w środowisku Claude – dołączono tekst lektora i napisy.

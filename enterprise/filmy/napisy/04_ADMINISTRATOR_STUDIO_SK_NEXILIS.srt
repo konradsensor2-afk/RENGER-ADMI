@@ -1,0 +1,83 @@
+1
+00:00:00,010 --> 00:00:07,021
+ADMINISTRATOR STUDIO – Wyłącznie dla uprawnionych administratorów. Nagranie demonstracyjne: rzeczywista aplikacja, dane fikcyjne, serwer testowy. Nie jest to nagranie z wdrożenia w zakładzie.
+
+2
+00:00:07,024 --> 00:00:14,034
+Administrator Studio otwierasz programem KONFIGURATOR SERWERA albo w przeglądarce. Logowanie wymaga hasła i kodu 2FA.
+
+3
+00:00:17,064 --> 00:00:22,085
+Po haśle program prosi o kod z aplikacji uwierzytelniającej na Twoim telefonie.
+
+4
+00:00:23,928 --> 00:00:27,932
+Wpisz 6 cyfr i potwierdź.
+
+5
+00:00:29,236 --> 00:00:35,241
+Ekran powitalny: SK NEXILIS POLAND – Witaj, Adam! – RENGER ADMINISTRATOR STUDIO.
+
+6
+00:00:35,244 --> 00:00:42,252
+Zalecane są dwa niezależne konta Super Administratora. Ostatniego aktywnego Super Administratora nie da się usunąć ani zablokować.
+
+7
+00:00:42,259 --> 00:00:48,265
+Zaproszenia: konta zakłada się tylko przez zaproszenie na zweryfikowany adres służbowy.
+
+8
+00:00:52,403 --> 00:00:57,406
+Rola wynika tylko z wyboru w formularzu – nigdy z imienia czy nazwiska.
+
+9
+00:00:57,418 --> 00:01:02,425
+Wyślij zaproszenie. Osoba ustawi hasło i 2FA przy pierwszym logowaniu.
+
+10
+00:01:03,107 --> 00:01:09,119
+Użytkownicy i role: zmiana roli, blokada, wylogowanie ze wszystkich urządzeń, reset 2FA.
+
+11
+00:01:09,761 --> 00:01:16,769
+Zmiana roli to operacja krytyczna: przepisz e-mail osoby i podaj aktualny kod 2FA.
+
+12
+00:01:18,245 --> 00:01:25,261
+Urządzenia: akceptacja telefonów, maksymalnie dwa aktywne. Zgubiony telefon oznacz jako Zgubiony.
+
+13
+00:01:25,952 --> 00:01:32,965
+Poczta i nadawcy: domeny służbowe, zatwierdzeni nadawcy awizacji, test połączenia i rejestr odebranych wiadomości.
+
+14
+00:01:33,605 --> 00:01:39,610
+Aplikacja Android: wgraj APK, a program utworzy czasowy link i kod QR do bezpiecznego pobrania.
+
+15
+00:01:40,241 --> 00:01:46,248
+Konfiguracja modułów z historią zmian. Hasła i klucze nigdy nie trafiają do konfiguracji.
+
+16
+00:01:46,903 --> 00:01:53,911
+Kreator: kategorie zdarzeń, formularze, szablony poleceń i raportów, punkty NFC, trasy i harmonogram obchodów.
+
+17
+00:01:54,567 --> 00:02:01,591
+Kopie zapasowe: kopia danych z sumą SHA-256, eksport i przywracanie konfiguracji (z kodem 2FA).
+
+18
+00:02:02,223 --> 00:02:09,240
+Diagnostyka: baza, schemat, Realtime, funkcje serwera, kopie, urządzenia, alarmy i polecenia.
+
+19
+00:02:09,885 --> 00:02:15,894
+Audyt: każda zmiana uprawnień i konfiguracji. Wpisów nie da się zmienić ani usunąć.
+
+20
+00:02:16,556 --> 00:02:23,564
+Moje 2FA: dodaj zapasowy czynnik. Jeśli zgubisz telefon, reset 2FA wykona drugi Super Administrator.
+
+21
+00:02:24,217 --> 00:02:28,232
+ADMINISTRATOR STUDIO – Dziękujemy

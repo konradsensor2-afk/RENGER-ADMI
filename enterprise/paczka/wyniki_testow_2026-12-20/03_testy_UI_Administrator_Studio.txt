@@ -1,0 +1,40 @@
+OK   01 ekran pierwszego uruchomienia
+OK   02 klucz service_role/secret odrzucony
+OK   03 ekran logowania z marką
+OK   04 błędne hasło – komunikat
+OK   05 po haśle wymagany kod 2FA
+OK   06 zły kod 2FA odrzucony
+OK   07 panel otwarty po 2FA
+OK   08 powitanie 'Witaj, Adam!'
+OK   09 ostrzeżenie: tylko 1 Super Admin
+OK   10 lista użytkowników
+OK   11 okno potwierdzenia operacji krytycznej
+OK   12 zły e-mail potwierdzenia odrzucony
+OK   13 rola zmieniona przez RPC sk_admin_set_role
+OK   14 zaproszenie wysłane funkcją admin-invite (e-mail małymi literami)
+OK   15 sekcja devices wyświetla się bez błędu
+OK   15 sekcja mail wyświetla się bez błędu
+OK   15 sekcja config wyświetla się bez błędu
+OK   15 sekcja audit wyświetla się bez błędu
+OK   15 sekcja security wyświetla się bez błędu
+OK   28 rejestr poczty: przyjęta i odrzucona wiadomość
+OK   29 test połączenia ze skrzynką
+OK   30 odbiór poczty na żądanie – podsumowanie
+OK   31 lista wgranych APK
+OK   32 czasowy link 7 dni i kod QR
+OK   33 kod QR narysowany
+OK   34 pobranie QR_ANDROID.png
+OK   19 kreator: lista kategorii
+OK   20 kreator: dodanie kategorii
+OK   21 kreator: punkty tras z listą tras i punktów NFC
+OK   22 kreator: błędny JSON wykryty
+OK   23 lista kopii zapasowych
+OK   24 wykonanie kopii przez funkcję admin-backup
+OK   25 eksport konfiguracji do pliku
+OK   26 diagnostyka: baza, Realtime, funkcje Edge
+OK   27 diagnostyka: urządzenia
+OK   16 widok telefonu – panel i dolny pasek
+OK   17 Komendant – brak dostępu do Administrator Studio
+OK   18 konto bez 2FA musi je skonfigurować
+
+Zaliczone: 38/38

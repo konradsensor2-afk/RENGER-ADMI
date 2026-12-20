@@ -1,0 +1,63 @@
+1
+00:00:00,008 --> 00:00:07,015
+RENGER MANAGER – Zarządzanie – Adam i Komendant. Nagranie demonstracyjne: rzeczywista aplikacja, dane fikcyjne, serwer testowy. Nie jest to nagranie z wdrożenia w zakładzie.
+
+2
+00:00:07,021 --> 00:00:15,030
+RENGER Manager działa na laptopie (program Windows) i na telefonie (przeglądarka). Komendant ma nadzór operacyjny bez dostępu do konfiguracji serwera.
+
+3
+00:00:15,033 --> 00:00:21,041
+Pulpit: awizacje, pojazdy na terenie, alarmy, SOS, patrole i polecenia w jednym miejscu.
+
+4
+00:00:21,058 --> 00:00:27,067
+Patrole: kto, kiedy, jaką trasą, ile odczytów i które punkty pominięto.
+
+5
+00:00:27,772 --> 00:00:33,789
+Awizacje: podgląd wszystkich awizacji, filtr dzienny, oczekujące, na terenie i do uzupełnienia.
+
+6
+00:00:34,464 --> 00:00:39,481
+Alarmy pożarowe: historia, status, działania i raport PDF.
+
+7
+00:00:40,120 --> 00:00:46,130
+Polecenia: wybierz szablon, odbiorcę – całą zmianę lub osobę – priorytet i termin.
+
+8
+00:00:46,795 --> 00:00:51,799
+Szablon wypełnia tytuł, treść i termin. Odbiorca: Patrol NFC (wszyscy).
+
+9
+00:00:51,809 --> 00:00:56,814
+Wyślij polecenie. Odbiorca dostaje powiadomienie na telefonie.
+
+10
+00:00:57,450 --> 00:01:05,459
+Statusy: wysłane, odebrane, przyjęte, w realizacji, wykonane, przeterminowane. Po terminie system sam oznacza polecenie i powiadamia zlecającego.
+
+11
+00:01:06,543 --> 00:01:13,551
+Procedury: Komendant przygotowuje projekt z PDF, Adam zatwierdza i publikuje. Pracownicy potwierdzają zapoznanie.
+
+12
+00:01:14,184 --> 00:01:20,194
+Raporty: wybierz zakres i okres. Statystyki, eksport PDF i CSV do Excela.
+
+13
+00:01:20,859 --> 00:01:26,863
+Przykład: raport awizacji z podziałem na statusy.
+
+14
+00:01:27,498 --> 00:01:32,503
+Łączność z ochroną i patrolami oraz obsługa SOS.
+
+15
+00:01:33,130 --> 00:01:42,141
+Różnice uprawnień: Adam i drugi Super Administrator mają pełny nadzór i Administrator Studio. Komendant: patrole, polecenia, awizacje, alarmy, raporty i projekty procedur.
+
+16
+00:01:42,148 --> 00:01:46,158
+RENGER MANAGER – Dziękujemy

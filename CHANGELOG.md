@@ -1,5 +1,10 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## [Enterprise 0.5.0] – 2026-12-20
+### Dodano
+- NFC Patrol 4.0 (Android) na schemacie sk_*, workflow APK; migracja 0005; APK + QR w Studio; Raporty w Managerze.
+- Filmy instruktażowe (skrypt `enterprise/filmy/nagraj.py`), dokumentacja Word/PDF, paczka USB Edition `CCTVG_SK_NEXILIS_FINAL.zip`.
+
 ## [Enterprise 0.4.0] – 2026-12-20
 ### Dodano
 - Odbiór awizacji e-mail: migracja 0004, funkcja Edge `mail-intake` (IMAP), harmonogram co minutę, Studio (test, odbiór, rejestr), Operacje (nadawca, PDF), instrukcja `docs/KONFIGURACJA_POCZTY.md`.
