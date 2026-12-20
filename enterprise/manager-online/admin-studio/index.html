@@ -134,8 +134,48 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <label for="loginEmail">Służbowy e-mail</label><input id="loginEmail" type="email" autocomplete="username" required>
     <label for="loginPass">Hasło</label><input id="loginPass" type="password" autocomplete="current-password" required>
     <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zaloguj</button><button class="btn sec" type="button" id="btnForgot">Nie pamiętam hasła</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn sec" type="button" id="btnCreatePass" style="width:100%">Utwórz hasło (pierwsze logowanie)</button></div>
     <div id="loginMsg" class="msg"></div>
+    <p id="firstSetupNote" class="note hidden">Pierwsza konfiguracja programu Server Configuration: zaloguj się <b>jeden raz</b> kontem Super Administratora. Na końcu ustawisz hasło aplikacji – potem program otwierasz już tylko nim.</p>
     <p class="muted" style="font-size:12px;margin-top:14px">Dostęp tylko dla Super Administratorów z włączonym logowaniem dwuskładnikowym (2FA). Konta zakładane wyłącznie przez zaproszenie.</p>
+  </form>
+</section>
+
+<!-- RENGER Server Configuration (program Windows): hasło aplikacji ustawiane przy pierwszej konfiguracji -->
+<section id="viewLock" class="center hidden">
+  <form class="card auth" id="formLock" novalidate>
+    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Server Configuration</h1><div class="p">RENGER SERVER CONFIGURATION</div><div class="v">By CCTVG</div></div>
+    <label for="lockPass">Hasło aplikacji</label><input id="lockPass" type="password" autocomplete="current-password" autofocus>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Otwórz</button><button class="btn sec" type="button" id="btnLockForgot">Nie pamiętam hasła aplikacji</button></div>
+    <div id="lockMsg" class="msg"></div>
+  </form>
+</section>
+<section id="viewLockSetup" class="center hidden">
+  <form class="card auth" id="formLockSetup" novalidate>
+    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Ustaw hasło aplikacji</h1><div class="p">RENGER SERVER CONFIGURATION</div><div class="v">Pierwsza konfiguracja – ostatni krok</div></div>
+    <p class="muted" style="font-size:13px">Od teraz program na tym komputerze otworzysz tylko tym hasłem – bez logowania e-mailem. Połączenie z serwerem zostanie zapisane zaszyfrowane tym hasłem.</p>
+    <label for="lsPass1">Hasło aplikacji (min. 10 znaków)</label><input id="lsPass1" type="password" autocomplete="new-password">
+    <label for="lsPass2">Powtórz hasło</label><input id="lsPass2" type="password" autocomplete="new-password">
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zapisz hasło aplikacji</button></div>
+    <div id="lsMsg" class="msg"></div>
+  </form>
+</section>
+
+<!-- Utworzenie / zmiana hasła kodem z e-maila (działa także w programie Windows, bez linku) -->
+<section id="viewSetPass" class="center hidden">
+  <form class="card auth" id="formSetPass" novalidate>
+    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1 id="spTitle">Utwórz hasło</h1><div class="p">RENGER ADMINISTRATOR STUDIO</div><div class="v">By CCTVG</div></div>
+    <p class="muted" style="font-size:13px">Dla konta założonego przez zaproszenie albo gdy nie pamiętasz hasła. Na służbowy e-mail przyjdzie jednorazowy kod.</p>
+    <label for="spEmail">Służbowy e-mail</label><input id="spEmail" type="email" autocomplete="username">
+    <div class="row" style="margin-top:10px"><button class="btn sec" type="button" id="btnSpSend">Wyślij kod na e-mail</button></div>
+    <div id="spStep2" class="hidden">
+      <label for="spCode">Kod z e-maila</label><input id="spCode" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="np. 123456">
+      <label for="spPass1">Nowe hasło (min. 12 znaków, litery i cyfry)</label><input id="spPass1" type="password" autocomplete="new-password">
+      <label for="spPass2">Powtórz hasło</label><input id="spPass2" type="password" autocomplete="new-password">
+      <div class="row" style="margin-top:14px"><button class="btn" type="submit">Ustaw hasło</button></div>
+    </div>
+    <div id="spMsg" class="msg"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sec sm" type="button" id="btnSpBack">← Wróć do logowania</button></div>
   </form>
 </section>
 
@@ -494,7 +534,7 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ROLE_PL = {super_admin:"Super Administrator", komendant:"Komendant", ochrona:"Ochrona", patrol:"Patrol NFC", brak:"Brak roli"};
 const DEV_PL = {pending:"Oczekuje", active:"Aktywne", blocked:"Zablokowane", lost:"Zgubione", retired:"Wycofane"};
-const VIEWS = ["viewConfig","viewLogin","viewNewPass","viewMfa","viewDenied","viewApp"];
+const VIEWS = ["viewConfig","viewLock","viewLockSetup","viewLogin","viewSetPass","viewNewPass","viewMfa","viewDenied","viewApp"];
 const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); $("btnLogout").classList.toggle("hidden", !["viewApp","viewDenied"].includes(id)); };
 const setMsg = (id, text, kind = "err") => { const el = $(id); el.textContent = text || ""; el.className = "msg " + (text ? kind : ""); };
 function toast(text) { const d = document.createElement("div"); d.textContent = text; $("toast").appendChild(d); setTimeout(() => d.remove(), 6000); }
@@ -509,6 +549,72 @@ function readConfig() {
 }
 let db = null, me = null, profile = null, notifChannel = null;
 
+// ---------- Hasło aplikacji (program RENGER Server Configuration) ----------
+// Program Windows otwierany parametrem #server: pierwsze uruchomienie = jednorazowe logowanie Super Administratora + 2FA
+// i ustawienie hasła aplikacji. Sesja serwera (token odświeżania) jest zapisywana ZASZYFROWANA (AES-GCM, klucz z hasła
+// przez PBKDF2-SHA256), więc bez hasła aplikacji nie da się jej odczytać z dysku. Uprawnienia dalej sprawdza baza.
+const APP_LOCK = window.RENGER_APP_LOCK ?? (location.protocol === "file:" && location.hash === "#server");
+const LOCK_META = "renger_lock_meta", LOCK_PREFIX = "renger_lock_s_", IDLE_MIN = 15;
+const b64e = u => btoa(String.fromCharCode(...u)), b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const AppStore = {
+  key: null, mem: new Map(),
+  async getItem(k) {
+    if (!this.key) return this.mem.get(k) ?? null;
+    const raw = localStorage.getItem(LOCK_PREFIX + k); if (!raw) return null;
+    try { const { iv, ct } = JSON.parse(raw); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(iv) }, this.key, b64d(ct))); }
+    catch (_) { return null; }
+  },
+  async setItem(k, v) {
+    if (!this.key) { this.mem.set(k, v); return; }
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, this.key, new TextEncoder().encode(v)));
+    localStorage.setItem(LOCK_PREFIX + k, JSON.stringify({ iv: b64e(iv), ct: b64e(ct) }));
+  },
+  async removeItem(k) { this.mem.delete(k); localStorage.removeItem(LOCK_PREFIX + k); },
+  async unlockWith(key) { this.key = key; for (const [k, v] of this.mem) await this.setItem(k, v); this.mem.clear(); },
+};
+async function deriveKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+const lockMeta = () => { try { return JSON.parse(localStorage.getItem(LOCK_META) || "null"); } catch (_) { return null; } };
+let lockFails = 0, lockUntil = 0;
+$("formLock").onsubmit = async e => {
+  e.preventDefault();
+  if (Date.now() < lockUntil) return setMsg("lockMsg", `Za dużo prób – odczekaj ${Math.ceil((lockUntil - Date.now()) / 1000)} s.`);
+  const m = lockMeta(), pass = $("lockPass").value; if (!pass) return setMsg("lockMsg", "Wpisz hasło aplikacji.");
+  setMsg("lockMsg", "Sprawdzam…", "ok");
+  const key = await deriveKey(pass, b64d(m.salt));
+  try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(m.iv) }, key, b64d(m.check)); }
+  catch (_) { lockFails++; if (lockFails >= 5) { lockUntil = Date.now() + 30000; lockFails = 0; } return setMsg("lockMsg", "Nieprawidłowe hasło aplikacji."); }
+  $("lockPass").value = ""; setMsg("lockMsg", ""); await AppStore.unlockWith(key); armIdleLock(); await route();
+};
+$("btnLockForgot").onclick = () => {
+  if (!confirm("Hasło aplikacji zostanie usunięte z tego komputera razem z zapisanym połączeniem.\nPotem trzeba jednorazowo zalogować się kontem Super Administratora (e-mail, hasło, 2FA) i ustawić nowe hasło aplikacji.\n\nKontynuować?")) return;
+  Object.keys(localStorage).filter(k => k === LOCK_META || k.startsWith(LOCK_PREFIX)).forEach(k => localStorage.removeItem(k));
+  location.reload();
+};
+$("formLockSetup").onsubmit = async e => {
+  e.preventDefault();
+  const a = $("lsPass1").value, b = $("lsPass2").value;
+  if (a.length < 10) return setMsg("lsMsg", "Hasło aplikacji: co najmniej 10 znaków.");
+  if (a !== b) return setMsg("lsMsg", "Hasła się różnią.");
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(a, salt);
+  const check = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode("RENGER")));
+  localStorage.setItem(LOCK_META, JSON.stringify({ v: 1, salt: b64e(salt), iv: b64e(iv), check: b64e(check), created: new Date().toISOString() }));
+  await AppStore.unlockWith(key); $("lsPass1").value = $("lsPass2").value = "";
+  toast("Hasło aplikacji ustawione. Następnym razem otworzysz program tylko tym hasłem."); armIdleLock(); await route();
+};
+// Automatyczna blokada po 15 min bez aktywności (klucz znika z pamięci)
+let idleTimer = null;
+function armIdleLock() {
+  if (!APP_LOCK) return;
+  const reset = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => location.reload(), IDLE_MIN * 60000); };
+  ["mousemove", "keydown", "click", "touchstart"].forEach(ev => document.addEventListener(ev, reset, { passive: true })); reset();
+}
+
+
 $("btnCfgSave").onclick = () => {
   const url = $("cfgUrl").value.trim().replace(/\/+$/, ""), key = $("cfgKey").value.trim();
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && !/^https:\/\/[^\s/]+$/.test(url)) return setMsg("cfgMsg", "Nieprawidłowy adres projektu.");
@@ -522,7 +628,12 @@ async function boot() {
   const cfg = readConfig();
   if (!cfg) return show("viewConfig");
   if (!window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia z internetem – nie można załadować modułu logowania."); }
-  db = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  db = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: !APP_LOCK,
+    ...(APP_LOCK ? { storage: AppStore, storageKey: "renger-srv-session" } : {}) } });
+  if (APP_LOCK) {
+    $("firstSetupNote").classList.toggle("hidden", !!lockMeta());
+    if (lockMeta()) return show("viewLock");   // hasło aplikacji ustawione – bez logowania e-mailem
+  }
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   if (["recovery","invite"].includes(hash.get("type"))) { await db.auth.getSession(); return show("viewNewPass"); }
   db.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") show("viewNewPass"); });
@@ -544,6 +655,7 @@ async function route() {
       : "To konto nie ma uprawnień Super Administratora lub jest zablokowane.";
     return show("viewDenied");
   }
+  if (APP_LOCK && !lockMeta()) return show("viewLockSetup");   // pierwsza konfiguracja: ustaw hasło aplikacji
   const first = (p.full_name || "").trim().split(/\s+/)[0] || p.email.split("@")[0];
   $("welcomeName").textContent = `Witaj, ${first}!`;
   show("viewApp");
@@ -558,17 +670,46 @@ $("formLogin").onsubmit = async e => {
   if (error) return setMsg("loginMsg", /invalid login/i.test(error.message) ? "Błędny e-mail lub hasło." : error.message);
   $("loginPass").value = ""; setMsg("loginMsg", ""); route();
 };
-$("btnForgot").onclick = async () => {
-  const email = $("loginEmail").value.trim().toLowerCase();
-  if (!email) return setMsg("loginMsg", "Wpisz najpierw służbowy e-mail.");
-  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-  setMsg("loginMsg", error ? error.message : "Jeśli konto istnieje, wysłaliśmy link do ustawienia nowego hasła.", error ? "err" : "ok");
+// Utworzenie / odzyskanie hasła kodem z e-maila. Link z e-maila nie wraca do programu Windows (brak adresu www),
+// dlatego program prosi o kod ({{ .Token }} w szablonie e-maila – instrukcja: 08_Konta_i_bezpieczenstwo).
+function openSetPass(title) {
+  $("spTitle").textContent = title; $("spEmail").value = $("loginEmail").value.trim();
+  ["spCode","spPass1","spPass2"].forEach(i => $(i).value = ""); $("spStep2").classList.add("hidden"); setMsg("spMsg", ""); show("viewSetPass");
+}
+$("btnCreatePass").onclick = () => openSetPass("Utwórz hasło");
+$("btnForgot").onclick = () => openSetPass("Nowe hasło");
+$("btnSpBack").onclick = () => { setMsg("loginMsg", ""); show("viewLogin"); };
+const passOk = a => a.length >= 12 && /\d/.test(a) && /[a-ząćęłńóśźż]/i.test(a);
+$("btnSpSend").onclick = async () => {
+  const email = $("spEmail").value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setMsg("spMsg", "Wpisz poprawny służbowy e-mail.");
+  $("btnSpSend").disabled = true;
+  const web = /^https?:/.test(location.protocol);
+  const { error } = await db.auth.resetPasswordForEmail(email, web ? { redirectTo: location.origin + location.pathname } : undefined);
+  $("btnSpSend").disabled = false;
+  if (error && /rate|seconds|limit/i.test(error.message)) return setMsg("spMsg", "Kod był wysłany przed chwilą – odczekaj minutę i spróbuj ponownie.");
+  if (error) return setMsg("spMsg", error.message);
+  $("spStep2").classList.remove("hidden"); $("spCode").focus();
+  setMsg("spMsg", "Jeśli konto istnieje (zaproszenie od Super Administratora), wysłaliśmy kod na " + email + ". Sprawdź też folder SPAM.", "ok");
+};
+$("formSetPass").onsubmit = async e => {
+  e.preventDefault();
+  const email = $("spEmail").value.trim().toLowerCase(), code = $("spCode").value.replace(/\s/g, ""), a = $("spPass1").value, b = $("spPass2").value;
+  if (!/^\d{6,10}$/.test(code)) return setMsg("spMsg", "Wpisz kod z e-maila (same cyfry).");
+  if (!passOk(a)) return setMsg("spMsg", "Hasło: min. 12 znaków, litery i cyfry.");
+  if (a !== b) return setMsg("spMsg", "Hasła się różnią.");
+  const { error: e1 } = await db.auth.verifyOtp({ email, token: code, type: "recovery" });
+  if (e1) return setMsg("spMsg", /expired|invalid/i.test(e1.message) ? "Kod nieprawidłowy lub wygasł – wyślij nowy." : e1.message);
+  const { error: e2 } = await db.auth.updateUser({ password: a });
+  if (e2) return setMsg("spMsg", e2.message);
+  ["spCode","spPass1","spPass2"].forEach(i => $(i).value = "");
+  toast("Hasło ustawione. Teraz skonfiguruj logowanie dwuskładnikowe (2FA)."); route();
 };
 $("formNewPass").onsubmit = async e => {
   e.preventDefault();
   const a = $("newPass1").value, b = $("newPass2").value;
   if (a !== b) return setMsg("newPassMsg", "Hasła się różnią.");
-  if (a.length < 12 || !/\d/.test(a) || !/[a-ząćęłńóśźż]/i.test(a)) return setMsg("newPassMsg", "Hasło: min. 12 znaków, litery i cyfry.");
+  if (!passOk(a)) return setMsg("newPassMsg", "Hasło: min. 12 znaków, litery i cyfry.");
   const { error } = await db.auth.updateUser({ password: a });
   if (error) return setMsg("newPassMsg", error.message);
   history.replaceState(null, "", location.pathname); route();

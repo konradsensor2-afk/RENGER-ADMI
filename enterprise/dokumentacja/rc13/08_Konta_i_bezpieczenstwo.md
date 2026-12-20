@@ -27,3 +27,16 @@ Roli dowódcy zmiany nie ma. Rola nie wynika z imienia ani nazwiska – tylko z 
 - Zdjęcie pojazdu bez awizacji – wyłącznie po ręcznej decyzji pracownika ochrony (blokada w bazie i w funkcji serwera).
 - Usunięcie pliku na żądanie: Super Administrator (2FA); operacja zapisywana w indeksie i audycie.
 - Telemetria do CCTVG domyślnie wyłączona; włączenie wymaga świadomej decyzji Super Administratora.
+
+## Hasło aplikacji RENGER Server Configuration
+- **Pierwsze uruchomienie** programu na danym komputerze: adres serwera i klucz publiczny → **jednorazowe** logowanie kontem Super Administratora (e-mail, hasło, kod 2FA) → **ustawienie hasła aplikacji** (min. 10 znaków).
+- Kolejne uruchomienia: **tylko hasło aplikacji** – bez e-maila. Połączenie z serwerem jest zapisane na komputerze **zaszyfrowane** tym hasłem (AES-256, klucz z hasła PBKDF2-SHA256), więc bez hasła nie da się go użyć.
+- Po 15 minutach bez aktywności program blokuje się i ponownie pyta o hasło aplikacji.
+- „Nie pamiętam hasła aplikacji” usuwa z komputera zapisane połączenie – potem jednorazowo logujesz się kontem Super Administratora i ustawiasz nowe hasło.
+- Zmiany serwera nadal sprawdza baza (Super Administrator); operacje krytyczne wymagają aktualnego kodu 2FA.
+- Zablokowanie konta lub „Wyloguj wszędzie” w Administrator Studio unieważnia też połączenie zapisane w programie.
+
+## Utworzenie hasła konta kodem z e-maila (programy Windows)
+Programy Windows nie otwierają linków z e-maili, dlatego hasło konta ustawia się **kodem**: ekran logowania → **Utwórz hasło (pierwsze logowanie)** albo **Nie pamiętam hasła** → e-mail → kod z wiadomości → nowe hasło.
+- **Serwer własny:** polskie szablony e-maili z kodem są włączone automatycznie (`03_SERVER/renger/szablony_email`).
+- **Supabase Cloud:** Authentication → Emails → szablony **Reset Password** i **Invite user** – wklej treść z `03_SERVER/renger/szablony_email/odzyskiwanie.html` i `zaproszenie.html` (zawierają `{{ .Token }}`).

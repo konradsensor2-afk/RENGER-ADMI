@@ -42,3 +42,9 @@
 		Referrer-Policy no-referrer
 	}
 }
+
+# Szablony e-maili dla Supabase Auth – tylko sieć wewnętrzna Dockera (port 8088 nie jest wystawiony na hosta)
+http://:8088 {
+	root * /renger-mail
+	file_server
+}

@@ -10,6 +10,7 @@ cp -R "$SRV/scripts" "$OUT/"
 cp "$SRV/scripts/migracje.sh" "$OUT/renger/scripts/"
 cp "$SRV/caddy/Caddyfile.renger" "$OUT/renger/caddy/"
 cp "$SRV/storage-agent/"* "$OUT/renger/storage-agent/"
+mkdir -p "$OUT/renger/szablony_email" && cp "$SRV/szablony_email/"* "$OUT/renger/szablony_email/"
 cp "$ENT"/supabase/migrations/*.sql "$OUT/renger/migrations/"
 for f in storage-gateway admin-invite admin-mfa-reset admin-backup mail-intake; do
   mkdir -p "$OUT/renger/functions/$f"

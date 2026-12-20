@@ -20,11 +20,20 @@ services:
       - ./renger/functions/admin-backup:/home/deno/functions/admin-backup:ro,z
       - ./renger/functions/mail-intake:/home/deno/functions/mail-intake:ro,z
 
+  # Polskie szablony e-maili z KODEM (programy Windows nie otwierają linków) – serwowane wewnętrznie przez Caddy
+  auth:
+    environment:
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://caddy:8088/odzyskiwanie.html
+      GOTRUE_MAILER_TEMPLATES_INVITE: http://caddy:8088/zaproszenie.html
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: "RENGER – kod do ustawienia hasła"
+      GOTRUE_MAILER_SUBJECTS_INVITE: "RENGER – zaproszenie do systemu"
+
   caddy:
     environment:
       RENGER_TLS: ${RENGER_TLS:-internal}
     volumes:
       - ./renger/caddy/Caddyfile.renger:/etc/caddy/Caddyfile:ro
+      - ./renger/szablony_email:/renger-mail:ro
       - ./renger/certyfikaty:/certs:ro
 
   renger-migrator:

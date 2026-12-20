@@ -46,19 +46,24 @@
     return b;
   }
   const session = () => S.loggedIn ? { user: { id: "u-adam", email: users[0].email } } : null;
-  window.supabase = { createClient() { return {
+  window.supabase = { createClient(u, k, opts) {
+    // trwała sesja przez podany magazyn (jak supabase-js: options.auth.storage) – do testu hasła aplikacji
+    const st = opts?.auth?.storage, sk = opts?.auth?.storageKey || "sb-auth";
+    const persist = async () => { if (st) { if (S.loggedIn) await st.setItem(sk, JSON.stringify({ user: "u-adam", aal: S.aal })); else await st.removeItem(sk); } };
+    return {
     auth: {
-      getSession: async () => ({ data: { session: session() } }),
+      getSession: async () => { if (st && !S.loggedIn) { const v = await st.getItem(sk); if (v) { const o = JSON.parse(v); S.loggedIn = true; S.aal = o.aal; } } return { data: { session: session() } }; },
       onAuthStateChange() {},
-      signInWithPassword: async ({ password }) => { if (password !== "Haslo-Testowe-123") return { error: { message: "Invalid login credentials" } }; S.loggedIn = true; return { error: null }; },
-      signOut: async () => { S.loggedIn = false; return { error: null }; },
-      resetPasswordForEmail: async () => ({ error: null }), updateUser: async () => ({ error: null }),
+      signInWithPassword: async ({ password }) => { if (password !== "Haslo-Testowe-123") return { error: { message: "Invalid login credentials" } }; S.loggedIn = true; await persist(); return { error: null }; },
+      signOut: async () => { S.loggedIn = false; await persist(); return { error: null }; },
+      resetPasswordForEmail: async (email, opts) => { S.calls.push(["reset", email, opts || null]); return { error: null }; },
+      verifyOtp: async ({ email, token, type }) => { S.calls.push(["otp", email, type]); if (token !== "654321") return { error: { message: "Token has expired or is invalid" } }; S.loggedIn = true; return { error: null }; }, updateUser: async (u) => { S.calls.push(["updateUser", !!u.password]); return { error: null }; },
       mfa: {
         getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: S.aal, nextLevel: S.factor ? "aal2" : "aal1" } }),
         listFactors: async () => ({ data: { all: S.factor ? [{ id: "f1", factor_type: "totp", status: "verified", friendly_name: "RENGER" }] : [], totp: S.factor ? [{ id: "f1" }] : [] } }),
         enroll: async () => ({ data: { id: "f1", totp: { qr_code: "data:image/svg+xml;base64,PHN2Zy8+", secret: "TESTSECRET" } } }),
         challenge: async () => ({ data: { id: "c1" } }),
-        verify: async ({ code }) => { if (code !== "123456") return { error: { message: "invalid" } }; S.aal = "aal2"; S.factor = true; S.freshMfa = true; return { error: null }; },
+        verify: async ({ code }) => { if (code !== "123456") return { error: { message: "invalid" } }; S.aal = "aal2"; S.factor = true; S.freshMfa = true; await persist(); return { error: null }; },
         unenroll: async () => ({ error: null }) } },
     from: builder,
     rpc: async (fn, args) => { S.calls.push(["rpc", fn, args]);
