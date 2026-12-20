@@ -1,0 +1,30 @@
+{
+  "appId": "pl.sknexilis.renger.ochrona",
+  "productName": "RENGER OCHRONA",
+  "extraMetadata": {
+    "rengerApp": "ochrona",
+    "productName": "RENGER OCHRONA"
+  },
+  "directories": {
+    "output": "dist/ochrona"
+  },
+  "files": [
+    "main.js",
+    "package.json",
+    "app/**/*",
+    "build/icon.ico"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "ia32"
+        ]
+      }
+    ],
+    "icon": "build/icon.ico",
+    "publisherName": "CCTVG Konrad Szewc",
+    "signAndEditExecutable": false
+  }
+}

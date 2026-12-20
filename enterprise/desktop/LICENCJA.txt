@@ -1,0 +1,22 @@
+﻿RENGER SECURITY ENTERPRISE – LICENCJA ENTERPRISE LIFETIME
+SK NEXILIS POLAND · By CCTVG
+
+WZÓR DO WERYFIKACJI PRAWNEJ PRZED PODPISANIEM – nie stanowi porady prawnej.
+
+1. Licencjodawca: Konrad Szewc (CCTVG). Licencjobiorca: SK Nexilis Poland.
+2. Licencja bezterminowa (Enterprise Lifetime) na korzystanie z oprogramowania RENGER
+   (Administrator Studio, Manager, Manager Online, Ochrona, NFC Patrol, Konfigurator serwera)
+   na potrzeby własne Licencjobiorcy, bez limitu stanowisk i urządzeń w ramach jego zakładów.
+3. Brak obowiązkowych opłat abonamentowych na rzecz CCTVG. Oprogramowanie nie zawiera
+   zdalnej blokady, wyłącznika licencji, ukrytej telemetrii ani ukrytego dostępu CCTVG.
+4. Licencjobiorca otrzymuje kod źródłowy, narzędzia kompilacji, instrukcje aktualizacji
+   i dokumentację, i może samodzielnie utrzymywać oraz rozwijać oprogramowanie na własne potrzeby.
+5. Dane należą do Licencjobiorcy i są przechowywane w jego projekcie Supabase. Koszty hostingu
+   (Supabase, domena, poczta) Licencjobiorca ponosi odrębnie u dostawców tych usług.
+6. Oprogramowanie zawiera komponenty zewnętrzne na ich własnych licencjach, m.in.:
+   Electron (MIT), supabase-js (MIT), Flutter (BSD-3-Clause), Google ML Kit (warunki Google),
+   nfc_manager (MIT). Pełna lista: 07_DOKUMENTACJA/Licencje_zewnetrzne.
+7. RENGER nie zastępuje systemu sygnalizacji pożaru (SSP) ani jego obsługi i nie steruje nim.
+   Decyzje o wjeździe pojazdów i osób należą do pracowników ochrony.
+8. Instalatory są niepodpisane cyfrowo, dopóki Licencjobiorca nie dostarczy certyfikatu
+   podpisu kodu. System Windows może wtedy wyświetlić ostrzeżenie SmartScreen.

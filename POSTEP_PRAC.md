@@ -1,22 +1,22 @@
 # POSTĘP PRAC – SK NEXILIS · RENGER SECURITY ENTERPRISE
 
-Ostatnia aktualizacja: 2026-12-20 (sesja 1 Enterprise)
+Ostatnia aktualizacja: 2026-12-20 (sesja 2 Enterprise)
 
 ## Procent ukończenia (ostrożnie – atrapy i nieprzetestowany kod nie liczą się jako gotowe)
 | Obszar | Waga | Postęp | Wkład |
 |---|---:|---:|---:|
-| Administrator Studio | 15 | 40% | 6,0 |
-| Infrastruktura (Supabase SK Nexilis, offline) | 12 | 15% | 1,8 |
+| Administrator Studio | 15 | 60% | 9,0 |
+| Infrastruktura (Supabase SK Nexilis, offline) | 12 | 40% | 4,8 |
 | RENGER NFC Patrol (Android) | 12 | 30% | 3,6 |
-| RENGER Ochrona | 12 | 10% | 1,2 |
-| RENGER Manager | 8 | 25% | 2,0 |
-| RENGER Manager Online | 8 | 15% | 1,2 |
-| Testy i odbiór | 10 | 10% | 1,0 |
-| Instalatory (START.exe, Setup.exe, APK, QR) | 8 | 5% | 0,4 |
+| RENGER Ochrona | 12 | 45% | 5,4 |
+| RENGER Manager | 8 | 40% | 3,2 |
+| RENGER Manager Online | 8 | 45% | 3,6 |
+| Testy i odbiór | 10 | 25% | 2,5 |
+| Instalatory (START.exe, Setup.exe, APK, QR) | 8 | 40% | 3,2 |
 | Filmy instruktażowe | 5 | 0% | 0,0 |
-| Dokumentacja | 6 | 10% | 0,6 |
+| Dokumentacja | 6 | 15% | 0,9 |
 | Paczka ZIP | 4 | 0% | 0,0 |
-| **Razem** | **100** | | **≈ 18%** |
+| **Razem** | **100** | | **≈ 36%** |
 
 **Metoda ważenia:** wagi odzwierciedlają priorytet i pracochłonność ze specyfikacji (Administrator Studio najwyższy priorytet). Procent obszaru = udział funkcji ze specyfikacji, które są zaimplementowane **i** mają test automatyczny; funkcje istniejące, ale niezweryfikowane w tej sesji, liczone w połowie. Całość = Σ(waga × postęp).
 
@@ -30,13 +30,21 @@ Ostatnia aktualizacja: 2026-12-20 (sesja 1 Enterprise)
 - Administrator Studio (`enterprise/manager-online/admin-studio/index.html`): ekran „SK NEXILIS POLAND / Witaj, Adam! / RENGER ADMINISTRATOR STUDIO / By CCTVG”, logowanie + wymuszone 2FA TOTP, pulpit, użytkownicy i role, zaproszenia, urządzenia, domeny i nadawcy, konfiguracja modułów, audyt, własne 2FA, powiadomienia Realtime; widok telefonu i laptopa.
 - Build Windows przełączony na 32-bit (ia32); CI testów Enterprise.
 - Kopie zapasowe źródeł wszystkich repozytoriów (`backups/2026-12-20`, SHA256).
+### Dodane w sesji 2
+- Migracja 0002 (baza operacyjna) i 0003 (Storage, pg_cron) – patrz CHANGELOG.
+- Administrator Studio: Kreator, Kopie zapasowe, Diagnostyka; funkcja Edge `admin-backup`.
+- „RENGER Operacje” (`enterprise/manager-online/operacje`): Manager Online (Super Admin, Komendant) + Ochrona: pulpit, brama i kontrola tablic z sygnałem, wjazd/wyjazd, pojazdy na terenie, awizacje ręczne i uzupełnianie, alarmy pożarowe z raportem PDF, książka służby, klucze, patrole i incydenty, polecenia (z szablonów, statusy, historia, konflikt wersji), procedury (projekt, PDF, publikacja, potwierdzenia), kanał łączności, SOS; Realtime + odświeżanie co 15 s; kolejka offline z deduplikacją; stan połączenia i ostatniej synchronizacji.
+- Programy Windows 32-bit (Electron 33, ia32): RENGER_OCHRONA_Setup.exe, RENGER_MANAGER_Setup.exe, KONFIGURATOR_SERWERA_Setup.exe oraz START.exe (wybór komponentów, uruchamiany ręcznie). Budowane `enterprise/desktop/build-windows.sh` bez Wine i bez GitHub Actions. **Niepodpisane cyfrowo.**
 ### Naprawione
-- brak (w tej sesji nie zmieniano istniejącego kodu Managera ani aplikacji Android).
+- Sesja 2: autoryzacja statusu polecenia przy NULL (znalezione testem), wykonywanie funkcji przez rolę anonimową, puste daty w nowej awizacji (znalezione testem UI), lista pojazdów na terenie po wyjeździe.
 ### Przetestowane (automatycznie)
-- 57/57 testów RLS/uprawnień na PostgreSQL 16 z atrapą Supabase Auth.
-- 22/22 testów interfejsu Administrator Studio (Playwright, atrapa backendu).
+- 148/148 testów SQL (57 Auth/RLS + 91 operacje) na PostgreSQL 16 z atrapą Supabase Auth.
+- 31/31 testów UI Administrator Studio, 24/24 testów UI RENGER Operacje (Playwright, atrapa backendu).
+- `deno check` funkcji Edge – OK. Test dymny programów Electron (Linux, sieć zablokowana) – OK.
 ### Oczekujące na integrację / dostęp
 - Wdrożenie w prawdziwym projekcie Supabase SK Nexilis (blokada B1), test funkcji Edge i e-maili zaproszeń.
+- Uruchomienie instalatorów na czystym Windows 32/64-bit (B7).
+- Odbiór awizacji e-mail (IMAP/API) i weryfikacja SPF/DKIM – wymaga danych serwera poczty (B2).
 
 ## Blokady
 - **B1** Brak projektu Supabase należącego do SK Nexilis – migracje i instrukcja gotowe (`docs/WDROZENIE_SUPABASE.md`); projekt musi założyć uprawniona osoba SK Nexilis.
@@ -53,4 +61,4 @@ Ostatnia aktualizacja: 2026-12-20 (sesja 1 Enterprise)
 Patrz `TODO.md`.
 
 ## Szacunek czasu (ostrożny)
-Około 25–40 dalszych sesji pracy Claude dla części programistycznej i dokumentacji, plus testy fizyczne na terenie zakładu po usunięciu blokad B1–B7. Filmy MP4 możliwe dopiero po wdrożeniu działających aplikacji.
+Około 20–30 dalszych sesji pracy Claude dla części programistycznej i dokumentacji, plus testy fizyczne na terenie zakładu po usunięciu blokad B1–B7. Filmy MP4 możliwe dopiero po wdrożeniu działających aplikacji.

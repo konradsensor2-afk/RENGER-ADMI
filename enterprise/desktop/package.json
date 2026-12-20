@@ -1,0 +1,22 @@
+{
+  "name": "renger-enterprise-desktop",
+  "productName": "RENGER",
+  "version": "0.3.0",
+  "description": "SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG – programy Windows (Ochrona, Manager, Konfigurator serwera)",
+  "author": "CCTVG Konrad Szewc",
+  "license": "SEE LICENSE IN LICENCJA.txt",
+  "main": "main.js",
+  "rengerApp": "manager",
+  "scripts": {
+    "prepare-app": "node prepare.js",
+    "start": "node prepare.js && electron .",
+    "build:windows": "bash build-windows.sh"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.49.4"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  }
+}

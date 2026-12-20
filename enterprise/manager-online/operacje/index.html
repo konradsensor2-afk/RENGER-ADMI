@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<meta name="robots" content="noindex, nofollow">
+<title>RENGER Operacje · SK NEXILIS POLAND</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../admin-studio/config.js" onerror="void 0"></script>
+<style>
+:root{--bg:#0d0f12;--panel:#161a20;--line:#2a313b;--text:#e9edf2;--muted:#8d98a6;--acc:#ff5a1f;--acc2:#e3262b;--ok:#2fbf71;--warn:#f2b233;--bad:#ff4d4f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",Roboto,system-ui,sans-serif}
+body{background:radial-gradient(1200px 500px at 80% -10%,#2a1610 0,transparent 60%),repeating-linear-gradient(135deg,#0d0f12 0 18px,#0f1216 18px 36px)}
+.hidden{display:none!important}
+.brandbar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:2px solid var(--acc);background:linear-gradient(180deg,#1a1e25,#12151a);position:sticky;top:0;z-index:5}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(145deg,var(--acc),var(--acc2));display:grid;place-items:center;font-weight:900;color:#fff;box-shadow:0 3px 0 #7a1b10,0 6px 14px #0008}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.18em}.brand b{letter-spacing:.06em}
+.spacer{flex:1}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;background:#2fbf7122;color:#93e6b8;white-space:nowrap}
+.conn.off{background:#ff4d4f22;color:#ffb0b1}
+.btn{appearance:none;border:0;border-radius:10px;padding:10px 16px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#ff7a3d,var(--acc) 45%,#d2401a);box-shadow:0 4px 0 #7a2510,0 8px 16px #0007}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7a2510}
+.btn.sec{background:linear-gradient(180deg,#3a424e,#2a313b);box-shadow:0 4px 0 #11151a,0 8px 16px #0007}
+.btn.bad{background:linear-gradient(180deg,#ff6b6b,var(--bad) 45%,#b3262a);box-shadow:0 4px 0 #6b1416,0 8px 16px #0007}
+.btn.okb{background:linear-gradient(180deg,#4fd88e,var(--ok) 45%,#1f8f52);box-shadow:0 4px 0 #0f4a2a,0 8px 16px #0007}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}.btn.big{padding:16px 22px;font-size:17px}
+input,select,textarea{width:100%;background:#0f1216;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit}
+textarea{min-height:80px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.card{background:linear-gradient(180deg,var(--panel),#13171c);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 10px 30px #0006;margin-bottom:12px}
+.center{min-height:calc(100vh - 70px);display:grid;place-items:center;padding:20px}
+.auth{width:min(440px,100%)}
+.hero{text-align:center;margin-bottom:10px}.hero .c{color:var(--acc);font-weight:800;letter-spacing:.22em;font-size:13px}.hero h1{margin:6px 0 2px;font-size:24px}.hero .v{color:var(--muted);font-size:12px}
+.msg{min-height:20px;margin-top:8px;font-size:13px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 62px)}
+nav.side{border-right:1px solid var(--line);padding:12px;background:#11141a}
+nav.side button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:10px 12px;border-radius:10px;font:inherit;cursor:pointer;margin-bottom:3px}
+nav.side button.active{background:linear-gradient(90deg,#ff5a1f33,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+nav.side .badge{margin-left:auto;background:var(--bad);border-radius:999px;font-size:11px;padding:1px 7px}
+main{padding:16px;max-width:1250px;width:100%}
+.head .c{color:var(--acc);font-weight:800;letter-spacing:.2em;font-size:12px}.head h2{margin:2px 0 12px;font-size:24px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.kpi b{font-size:30px;display:block}.kpi span{color:var(--muted);font-size:13px}.kpi.warn{border-color:var(--warn)}.kpi.bad{border-color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px}
+.tablewrap{overflow-x:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#2a313b}
+.p-ok{background:#2fbf7133;color:#93e6b8}.p-warn{background:#f2b23333;color:#ffe09b}.p-bad{background:#ff4d4f33;color:#ffb0b1}.p-info{background:#2f7bbf33;color:#9fcaf2}
+.muted{color:var(--muted)}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#f2b2330f;border-radius:6px;font-size:13px;margin:8px 0}
+.plate{font:800 30px/1 Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.verdict{padding:16px;border-radius:12px;font-size:18px;font-weight:800;text-align:center;margin-top:10px}
+.verdict.ok{background:#2fbf7122;border:2px solid var(--ok)}.verdict.bad{background:#ff4d4f22;border:2px solid var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #ff4d4f22}}
+.chat{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.chat div{background:#1d222a;border-radius:10px;padding:8px 12px;max-width:80%}.chat div.me{align-self:flex-end;background:#ff5a1f2a}
+.toast{position:fixed;right:16px;bottom:16px;z-index:30;max-width:360px}.toast div{background:#1d222a;border:1px solid var(--line);border-left:4px solid var(--acc);padding:10px 14px;border-radius:10px;margin-top:8px}
+@media (max-width:820px){.layout{grid-template-columns:1fr}nav.side{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;overflow-x:auto;padding:6px;border-right:0;border-top:2px solid var(--acc)}
+ nav.side button{flex-direction:column;gap:2px;font-size:11px;min-width:72px;margin:0;justify-content:center}nav.side .badge{margin:0}main{padding:12px 10px 90px}.vendor{display:none}#kpis{grid-template-columns:repeat(2,1fr)}}
+@media print{.brandbar,nav,.noprint,.toast{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:1px solid #999;background:#fff;color:#000}.layout{display:block}}
+</style>
+</head>
+<body>
+<header class="brandbar">
+  <div class="logo" aria-hidden="true">R</div>
+  <div class="brand"><small>SK NEXILIS POLAND</small><b>RENGER SECURITY ENTERPRISE</b></div>
+  <div class="spacer"></div>
+  <span id="conn" class="conn">online</span>
+  <span class="vendor muted" style="font-size:12px">By CCTVG</span>
+  <button id="btnLogout" class="btn sec sm hidden">Wyloguj</button>
+</header>
+
+<section id="viewLogin" class="center hidden">
+  <form class="card auth" id="formLogin">
+    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>RENGER Operacje</h1><div class="v">Manager Online · Ochrona · By CCTVG</div></div>
+    <label for="loginEmail">Służbowy e-mail</label><input id="loginEmail" type="email" autocomplete="username" required>
+    <label for="loginPass">Hasło</label><input id="loginPass" type="password" autocomplete="current-password" required>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zaloguj</button></div>
+    <div id="loginMsg" class="msg"></div>
+  </form>
+</section>
+<section id="viewMfa" class="center hidden">
+  <form class="card auth" id="formMfa">
+    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Kod 2FA</h1></div>
+    <label for="mfaCode">Kod 6-cyfrowy z aplikacji</label><input id="mfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Potwierdź</button></div><div id="mfaMsg" class="msg"></div>
+  </form>
+</section>
+<section id="viewConfig" class="center hidden">
+  <div class="card auth">
+    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Pierwsze uruchomienie</h1><div class="v">RENGER Operacje · By CCTVG</div></div>
+    <p class="muted">Adres projektu SK Nexilis i <b>klucz publiczny</b> poda Super Administrator (Administrator Studio → Konfiguracja). Nigdy nie wpisuj klucza serwisowego.</p>
+    <label for="cfgUrl">Adres projektu</label><input id="cfgUrl" autocomplete="off">
+    <label for="cfgKey">Klucz publiczny</label><input id="cfgKey" autocomplete="off">
+    <div class="row" style="margin-top:14px"><button class="btn" id="btnCfgSave">Zapisz i połącz</button></div><div id="cfgMsg" class="msg"></div>
+  </div>
+</section>
+<section id="viewDenied" class="center hidden"><div class="card auth"><div class="hero"><h1>Brak dostępu</h1></div><p id="deniedText"></p></div></section>
+
+<section id="viewApp" class="layout hidden">
+  <nav class="side" id="nav"></nav>
+  <main>
+    <div class="head"><div class="c">SK NEXILIS POLAND · RENGER <span id="roleLabel"></span></div><h2 id="hello"></h2></div>
+    <div id="offlineNote" class="note hidden"></div>
+
+    <div id="sec-dash"><div class="grid" id="kpis"></div>
+      <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Powiadomienia</h3><div id="notifList" class="muted">Brak.</div></div></div>
+
+    <div id="sec-gate" class="hidden">
+      <div class="card"><h3 style="margin-top:0">Kontrola tablicy</h3>
+        <div class="row"><input id="plateInput" class="plate" placeholder="NR REJ." style="max-width:360px" autocomplete="off"><button class="btn big" id="btnCheckPlate">Sprawdź</button></div>
+        <div id="plateVerdict"></div>
+        <div id="plateActions" class="row hidden" style="margin-top:12px">
+          <button class="btn okb big" data-move="wjazd" data-dec="wpuszczono">Wjazd – wpuszczono</button>
+          <button class="btn bad big" data-move="wjazd" data-dec="odmowiono">Odmowa wjazdu</button>
+          <button class="btn sec big" data-move="wyjazd" data-dec="wypuszczono">Wyjazd</button>
+        </div>
+        <p class="muted" style="font-size:12px">Decyzja o wjeździe należy do pracownika ochrony. Program tylko porównuje tablicę z awizacjami.</p></div>
+      <div class="card"><h3 style="margin-top:0">Pojazdy na terenie <span id="onSiteCount" class="pill"></span></h3><div class="tablewrap"><table><tbody id="onSiteBody"></tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">Ruch dzisiaj</h3><div class="tablewrap"><table><thead><tr><th>Godz.</th><th>Tablica</th><th>Kierunek</th><th>Awizacja</th><th>Decyzja</th></tr></thead><tbody id="movesBody"></tbody></table></div></div>
+    </div>
+
+    <div id="sec-awiz" class="hidden">
+      <div class="card"><div class="row"><h3 style="margin:0">Awizacje</h3><span class="spacer"></span>
+        <select id="awizFilter" style="max-width:200px"><option value="dzis">ważne dzisiaj</option><option value="oczek">oczekujące</option><option value="teren">na terenie</option><option value="review">do uzupełnienia</option><option value="all">wszystkie (100)</option></select>
+        <input id="awizSearch" placeholder="szukaj (firma, osoba, tablica)" style="max-width:240px"></div>
+        <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Ważna</th><th>Rodzaj</th><th>Firma / osoby</th><th>Tablice</th><th>Źródło</th><th>Status</th><th></th></tr></thead><tbody id="awizBody"></tbody></table></div></div>
+      <form class="card" id="formAwiz"><h3 style="margin-top:0" id="awizFormTitle">Nowa awizacja (ręczna)</h3>
+        <div class="grid">
+          <div><label for="awKind">Rodzaj</label><select id="awKind"><option value="osoba">osoba</option><option value="firma">firma</option><option value="pojazd">pojazd</option><option value="dostawa">dostawa</option><option value="serwis">serwis</option><option value="praca">praca</option></select></div>
+          <div><label for="awCompany">Firma</label><input id="awCompany"></div>
+          <div><label for="awPlates">Tablice (po przecinku)</label><input id="awPlates"></div>
+          <div><label for="awFrom">Ważna od</label><input id="awFrom" type="datetime-local" required></div>
+          <div><label for="awTo">Ważna do</label><input id="awTo" type="datetime-local" required></div>
+        </div>
+        <label for="awPersons">Osoby (jedna w wierszu: imię i nazwisko; nr przepustki)</label><textarea id="awPersons"></textarea>
+        <label for="awNotes">Uwagi</label><input id="awNotes">
+        <div class="row" style="margin-top:10px"><button class="btn" type="submit">Zapisz awizację</button><button class="btn sec hidden" type="button" id="btnAwizCancel">Anuluj edycję</button><span id="awizMsg" class="msg"></span></div></form>
+    </div>
+
+    <div id="sec-fire" class="hidden">
+      <div class="note">RENGER rejestruje alarmy i powiadamia Adama oraz Komendanta. Nie steruje systemem sygnalizacji pożaru – reset i wyciszanie wyłącznie na centrali SSP zgodnie z procedurą.</div>
+      <form class="card" id="formFire"><h3 style="margin-top:0">Rejestracja alarmu pożarowego</h3>
+        <div class="grid">
+          <div><label for="fiAt">Data i godzina</label><input id="fiAt" type="datetime-local" required></div>
+          <div><label for="fiLoc">Lokalizacja</label><input id="fiLoc" required></div>
+          <div><label for="fiZone">Czujka / strefa</label><input id="fiZone"></div>
+          <div><label for="fiType">Rodzaj alarmu</label><select id="fiType"><option value="pozar">pożar</option><option value="alarm_wstepny">alarm wstępny</option><option value="uszkodzenie">uszkodzenie</option><option value="falszywy">fałszywy</option><option value="test">test</option><option value="inny">inny</option></select></div>
+        </div>
+        <label for="fiDesc">Opis</label><textarea id="fiDesc"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn bad" type="submit">Zarejestruj alarm</button><span id="fireMsg" class="msg"></span></div></form>
+      <div class="card"><h3 style="margin-top:0">Alarmy</h3><div class="tablewrap"><table><thead><tr><th>Kiedy</th><th>Miejsce</th><th>Rodzaj</th><th>Status</th><th>Działania</th><th></th></tr></thead><tbody id="fireBody"></tbody></table></div></div>
+    </div>
+
+    <div id="sec-book" class="hidden">
+      <form class="card" id="formBook"><h3 style="margin-top:0">Elektroniczna książka służby</h3>
+        <div class="grid"><div><label for="bkType">Rodzaj wpisu</label><select id="bkType"><option value="zdarzenie">zdarzenie</option><option value="usterka">usterka</option><option value="osoba">osoba</option><option value="przekazanie_zmiany">przekazanie zmiany</option><option value="ewakuacja">ewakuacja (lista pomocnicza)</option><option value="inne">inne</option></select></div></div>
+        <label for="bkBody">Treść</label><textarea id="bkBody" required></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn" type="submit">Dodaj wpis</button><button class="btn sec" type="button" onclick="window.print()">Raport zmiany (PDF)</button><span id="bookMsg" class="msg"></span></div></form>
+      <div class="card"><div class="tablewrap"><table><thead><tr><th>Kiedy</th><th>Rodzaj</th><th>Treść</th><th>Kto</th></tr></thead><tbody id="bookBody"></tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">Klucze</h3>
+        <div class="row"><select id="keySel" style="max-width:260px"></select><input id="keyPerson" placeholder="komu wydano" style="max-width:260px"><button class="btn sm" id="btnKeyIssue">Wydaj klucz</button></div>
+        <div class="tablewrap"><table><thead><tr><th>Klucz</th><th>Osoba</th><th>Wydano</th><th>Zwrot</th></tr></thead><tbody id="keyBody"></tbody></table></div></div>
+    </div>
+
+    <div id="sec-patrols" class="hidden"><div class="card"><div class="row"><h3 style="margin:0">Patrole</h3><span class="spacer"></span><input id="patrolDay" type="date" style="max-width:180px"></div>
+      <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Start</th><th>Koniec</th><th>Pracownik</th><th>Trasa</th><th>Odczyty</th><th>Status</th><th>Pominięte punkty</th></tr></thead><tbody id="patrolBody"></tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">Zgłoszenia / incydenty</h3><div class="tablewrap"><table><thead><tr><th>Kiedy</th><th>Priorytet</th><th>Opis</th><th>Miejsce</th><th>Status</th><th></th></tr></thead><tbody id="incBody"></tbody></table></div></div></div>
+
+    <div id="sec-cmd" class="hidden">
+      <form class="card hidden" id="formCmd"><h3 style="margin-top:0">Nowe polecenie</h3>
+        <div class="grid">
+          <div><label for="cmTemplate">Szablon</label><select id="cmTemplate"><option value="">— bez szablonu —</option></select></div>
+          <div><label for="cmTitle">Tytuł</label><input id="cmTitle" required maxlength="120"></div>
+          <div><label for="cmTo">Odbiorca</label><select id="cmTo"></select></div>
+          <div><label for="cmPrio">Priorytet</label><select id="cmPrio"><option>niski</option><option selected>normalny</option><option>wysoki</option><option>krytyczny</option></select></div>
+          <div><label for="cmDue">Termin</label><input id="cmDue" type="datetime-local"></div>
+        </div>
+        <label for="cmBody">Treść</label><textarea id="cmBody"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn" type="submit">Wyślij polecenie</button><span id="cmdMsg" class="msg"></span></div></form>
+      <div class="card"><h3 style="margin-top:0">Polecenia</h3><div class="tablewrap"><table><thead><tr><th>Polecenie</th><th>Odbiorca</th><th>Termin</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="cmdBody"></tbody></table></div></div>
+    </div>
+
+    <div id="sec-proc" class="hidden">
+      <form class="card hidden" id="formProc"><h3 style="margin-top:0">Projekt procedury / nowa wersja</h3>
+        <div class="grid"><div><label for="prExisting">Procedura</label><select id="prExisting"><option value="">— nowa procedura —</option></select></div>
+          <div><label for="prTitle">Tytuł (nowa)</label><input id="prTitle"></div><div><label for="prCat">Kategoria</label><input id="prCat"></div>
+          <div><label for="prFrom">Obowiązuje od</label><input id="prFrom" type="date"></div><div><label for="prPdf">PDF (opcjonalnie)</label><input id="prPdf" type="file" accept="application/pdf"></div></div>
+        <label for="prBody">Treść</label><textarea id="prBody"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn" type="submit">Zapisz projekt</button><span id="procMsg" class="msg"></span></div></form>
+      <div class="card"><h3 style="margin-top:0">Procedury</h3><div id="procList"></div></div>
+    </div>
+
+    <div id="sec-msg" class="hidden"><div class="card"><h3 style="margin-top:0">Komunikacja – kanał ochrony</h3><div class="chat" id="chat"></div>
+      <form class="row" id="formMsg" style="margin-top:10px"><input id="msgBody" placeholder="Wiadomość" required style="flex:1"><button class="btn" type="submit">Wyślij</button></form></div>
+      <div class="card"><h3 style="margin-top:0">SOS</h3><div class="tablewrap"><table><tbody id="sosBody"></tbody></table></div></div></div>
+  </main>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = t => t ? new Date(t).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" }) : "—";
+const hhmm = t => t ? new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) : "—";
+const normPlate = p => String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const localDT = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+const setMsg = (id, t, k = "err") => { const e = $(id); e.textContent = t || ""; e.className = "msg " + (t ? k : ""); };
+function toast(t) { const d = document.createElement("div"); d.textContent = t; $("toast").appendChild(d); setTimeout(() => d.remove(), 7000); }
+const VIEWS = ["viewLogin","viewMfa","viewConfig","viewDenied","viewApp"];
+const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); $("btnLogout").classList.toggle("hidden", id !== "viewApp" && id !== "viewDenied"); };
+const ROLE_PL = { super_admin: "Super Administrator", komendant: "Komendant", ochrona: "Ochrona", patrol: "Patrol" };
+
+// Sygnał dźwiękowy (bez plików – WebAudio)
+let audioCtx = null;
+function beep(kind = "info") {
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = kind === "alarm" ? [880, 660, 880, 660, 880] : kind === "bad" ? [440, 330, 440] : [740, 990];
+    seq.forEach((f, i) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f; o.type = "square";
+      g.gain.value = .08; o.connect(g); g.connect(audioCtx.destination); o.start(audioCtx.currentTime + i * .22); o.stop(audioCtx.currentTime + i * .22 + .18); });
+  } catch (_) {}
+}
+
+// ---------- Połączenie ----------
+function readConfig() { const c = window.RENGER_CONFIG || {}; let url = c.supabaseUrl, key = c.supabasePublishableKey;
+  try { const s = JSON.parse(localStorage.getItem("renger_studio_cfg") || "null"); if (!url && s) { url = s.url; key = s.key; } } catch (_) {}
+  return url && key ? { url, key } : null; }
+let db = null, me = null, profile = null, role = null, rt = null, lastSync = null, pollTimer = null;
+
+// ---------- Kolejka offline (zapisy z client_uuid – bez duplikatów po ponownym wysłaniu) ----------
+const OUTBOX = "renger_outbox_v1";
+const outbox = { get() { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch (_) { return []; } },
+  set(v) { localStorage.setItem(OUTBOX, JSON.stringify(v)); updateConn(); } };
+async function save(table, row) {
+  row.client_uuid = row.client_uuid || crypto.randomUUID();
+  if (navigator.onLine) {
+    const { error } = await db.from(table).upsert(row, { onConflict: "client_uuid", ignoreDuplicates: true });
+    if (!error) { lastSync = new Date(); updateConn(); return { ok: true }; }
+    if (!/fetch|network|Failed/i.test(error.message)) return { error };
+  }
+  outbox.set([...outbox.get(), { table, row, at: Date.now() }]);
+  return { ok: true, queued: true };
+}
+async function flushOutbox() {
+  const items = outbox.get(); if (!items.length || !navigator.onLine || !db) return;
+  const left = [];
+  for (const it of items) {
+    const { error } = await db.from(it.table).upsert(it.row, { onConflict: "client_uuid", ignoreDuplicates: true });
+    if (error && /fetch|network|Failed/i.test(error.message)) left.push(it);
+    else if (error) toast("Nie zsynchronizowano wpisu (" + it.table + "): " + error.message);
+  }
+  outbox.set(left); if (!left.length) { lastSync = new Date(); toast("Zsynchronizowano wpisy offline."); }
+  updateConn();
+}
+function updateConn() {
+  const n = outbox.get().length, on = navigator.onLine;
+  $("conn").className = "conn" + (on ? "" : " off");
+  $("conn").textContent = (on ? "online" : "OFFLINE") + (n ? ` · ${n} w kolejce` : "") + (lastSync ? ` · synchr. ${hhmm(lastSync)}` : "");
+  $("offlineNote").classList.toggle("hidden", on && !n);
+  $("offlineNote").textContent = on ? `Wysyłanie ${n} zapisanych wpisów…` : "Brak internetu. Nowe wpisy są zapisywane na tym urządzeniu i zostaną wysłane po odzyskaniu połączenia. Nowe e-maile z awizacjami nie dotrą do czasu połączenia.";
+}
+addEventListener("online", () => { updateConn(); flushOutbox(); refresh(); });
+addEventListener("offline", updateConn);
+const cacheSet = (k, v) => { try { localStorage.setItem("renger_cache_" + k, JSON.stringify(v)); } catch (_) {} };
+const cacheGet = k => { try { return JSON.parse(localStorage.getItem("renger_cache_" + k) || "null"); } catch (_) { return null; } };
+async function q(key, promise) {
+  if (!navigator.onLine) return cacheGet(key) || [];
+  const { data, error } = await promise;
+  if (error) { toast(error.message); return cacheGet(key) || []; }
+  cacheSet(key, data); lastSync = new Date(); updateConn(); return data;
+}
+
+$("btnCfgSave").onclick = () => {
+  const url = $("cfgUrl").value.trim().replace(/\/+$/, ""), key = $("cfgKey").value.trim();
+  if (!/^https:\/\/[^\s/]+$/.test(url)) return setMsg("cfgMsg", "Nieprawidłowy adres projektu.");
+  let role = ""; try { role = JSON.parse(atob(key.split(".")[1] || "")).role; } catch (_) {}
+  if (/service_role|^sb_secret_/i.test(key) || role === "service_role") return setMsg("cfgMsg", "To klucz serwisowy – nie wolno go używać w programie.");
+  localStorage.setItem("renger_studio_cfg", JSON.stringify({ url, key })); boot();
+};
+// ---------- Start ----------
+async function boot() {
+  const cfg = readConfig(); if (!cfg) return show("viewConfig");
+  if (!window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia – nie można załadować logowania."); }
+  db = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  await route();
+}
+async function route() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return show("viewLogin");
+  me = session.user;
+  const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return show("viewMfa");
+  const { data: p } = await db.from("sk_profiles").select("*").eq("id", me.id).maybeSingle();
+  profile = p; role = p?.is_active ? p.role : null;
+  if (!role || role === "brak") { $("deniedText").textContent = "Konto nieaktywne lub bez roli. Skontaktuj się z Super Administratorem."; return show("viewDenied"); }
+  if (role === "super_admin" && aal.currentLevel !== "aal2") { $("deniedText").textContent = "Super Administrator musi mieć włączone 2FA – skonfiguruj je w Administrator Studio."; return show("viewDenied"); }
+  $("hello").textContent = "Witaj, " + ((p.full_name || "").split(/\s+/)[0] || p.email.split("@")[0]) + "!";
+  $("roleLabel").textContent = "· " + (role === "ochrona" ? "OCHRONA" : role === "patrol" ? "PATROL" : "MANAGER ONLINE") + " · " + ROLE_PL[role];
+  buildNav(); show("viewApp"); updateConn(); subscribe(); flushOutbox();
+  openSec(location.hash.slice(1) || "dash");
+  clearInterval(pollTimer); pollTimer = setInterval(() => { if (!rt || rt.state !== "joined") refresh(); }, 15000); // awaryjnie co 15 s
+}
+$("formLogin").onsubmit = async e => { e.preventDefault();
+  const { error } = await db.auth.signInWithPassword({ email: $("loginEmail").value.trim().toLowerCase(), password: $("loginPass").value });
+  if (error) return setMsg("loginMsg", /invalid login/i.test(error.message) ? "Błędny e-mail lub hasło." : error.message);
+  $("loginPass").value = ""; route(); };
+$("formMfa").onsubmit = async e => { e.preventDefault();
+  const { data: f } = await db.auth.mfa.listFactors(); const id = f?.totp?.[0]?.id;
+  const { data: ch } = await db.auth.mfa.challenge({ factorId: id });
+  const { error } = await db.auth.mfa.verify({ factorId: id, challengeId: ch?.id, code: $("mfaCode").value.trim() });
+  if (error) return setMsg("mfaMsg", "Kod nieprawidłowy."); route(); };
+$("btnLogout").onclick = async () => { try { rt && db.removeChannel(rt); await db.auth.signOut(); } catch (_) {} location.hash = ""; show("viewLogin"); };
+
+// ---------- Nawigacja wg roli (uprawnienia i tak egzekwuje baza) ----------
+const SECS = [
+  { id: "dash", ic: "◆", label: "Pulpit", roles: ["super_admin","komendant","ochrona","patrol"] },
+  { id: "gate", ic: "🚗", label: "Brama", roles: ["super_admin","komendant","ochrona"] },
+  { id: "awiz", ic: "📋", label: "Awizacje", roles: ["super_admin","komendant","ochrona"] },
+  { id: "fire", ic: "🔥", label: "Alarmy poż.", roles: ["super_admin","komendant","ochrona"] },
+  { id: "book", ic: "📖", label: "Książka służby", roles: ["super_admin","komendant","ochrona"] },
+  { id: "patrols", ic: "🛡", label: "Patrole", roles: ["super_admin","komendant","ochrona"] },
+  { id: "cmd", ic: "📌", label: "Polecenia", roles: ["super_admin","komendant","ochrona","patrol"] },
+  { id: "proc", ic: "📑", label: "Procedury", roles: ["super_admin","komendant","ochrona","patrol"] },
+  { id: "msg", ic: "💬", label: "Łączność / SOS", roles: ["super_admin","komendant","ochrona","patrol"] }];
+function buildNav() {
+  $("nav").innerHTML = SECS.filter(s => s.roles.includes(role)).map(s => `<button data-sec="${s.id}"><span>${s.ic}</span>${s.label}<span class="badge hidden" id="badge-${s.id}"></span></button>`).join("")
+    + (role === "super_admin" ? `<button onclick="location.href='../admin-studio/'"><span>⚙</span>Administrator Studio</button>` : "");
+  $("nav").onclick = e => { const b = e.target.closest("button[data-sec]"); if (b) openSec(b.dataset.sec); };
+  $("formCmd").classList.toggle("hidden", !["super_admin","komendant"].includes(role));
+  $("formProc").classList.toggle("hidden", !["super_admin","komendant"].includes(role));
+}
+let current = "dash";
+function openSec(id) {
+  const allowed = SECS.filter(s => s.roles.includes(role)).map(s => s.id); if (!allowed.includes(id)) id = "dash";
+  current = id; history.replaceState(null, "", "#" + id);
+  SECS.forEach(s => $("sec-" + s.id).classList.toggle("hidden", s.id !== id));
+  document.querySelectorAll("#nav button[data-sec]").forEach(b => b.classList.toggle("active", b.dataset.sec === id));
+  refresh();
+}
+function refresh() { ({ dash: loadDash, gate: loadGate, awiz: loadAwiz, fire: loadFire, book: loadBook, patrols: loadPatrols, cmd: loadCmd, proc: loadProc, msg: loadMsg })[current]?.(); }
+
+// ---------- Realtime: awizacje, alarmy, SOS, polecenia (sygnał dźwiękowy) ----------
+function subscribe() {
+  if (rt) return;
+  rt = db.channel("renger-ops")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_awizacje" }, p => { if (role !== "patrol") { beep(); toast("📋 Nowa awizacja: " + (p.new.company || p.new.kind) + (p.new.needs_review ? " – wymaga uzupełnienia" : "")); badge("awiz"); } if (current === "awiz" || current === "dash") refresh(); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_fire_alarms" }, p => { beep("alarm"); toast("🔥 ALARM POŻAROWY: " + p.new.location); badge("fire"); refresh(); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_sos" }, p => { if (p.new.user_id !== me.id) { beep("alarm"); toast("🆘 SOS!"); badge("msg"); } refresh(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "sk_commands" }, () => { badge("cmd"); if (current === "cmd" || current === "dash") refresh(); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_messages" }, () => { if (current === "msg") loadMsg(); else badge("msg"); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_vehicle_movements" }, () => { if (current === "gate") loadGate(); })
+    .subscribe();
+}
+function badge(id) { const b = $("badge-" + id); if (!b || current === id) return; b.textContent = (+b.textContent || 0) + 1; b.classList.remove("hidden"); }
+document.addEventListener("click", e => { const b = e.target.closest("#nav button[data-sec]"); if (b) { const g = $("badge-" + b.dataset.sec); if (g) { g.textContent = ""; g.classList.add("hidden"); } } });
+
+// ---------- Pulpit ----------
+async function loadDash() {
+  const now = new Date().toISOString(), startDay = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+  const k = (v, l, c = "") => `<div class="card kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  let html = "";
+  if (role !== "patrol") {
+    const aw = await q("dash_aw", db.from("sk_awizacje").select("id,status,needs_review").lte("valid_from", now).gte("valid_to", now));
+    const site = await q("dash_site", db.from("sk_vehicles_on_site").select("plate"));
+    const fire = await q("dash_fire", db.from("sk_fire_alarms").select("id").neq("status", "zakonczony"));
+    const sos = await q("dash_sos", db.from("sk_sos").select("id").is("acknowledged_at", null));
+    const pat = await q("dash_pat", db.from("sk_patrols").select("id,status").gte("started_at", startDay));
+    html += k(aw.filter(a => a.status === "oczekujaca").length, "awizacje oczekujące dziś") + k(site.length, "pojazdy na terenie")
+      + k(aw.filter(a => a.needs_review).length, "awizacje do uzupełnienia", aw.some(a => a.needs_review) ? "warn" : "")
+      + k(fire.length, "otwarte alarmy pożarowe", fire.length ? "bad" : "") + k(sos.length, "niepotwierdzone SOS", sos.length ? "bad" : "")
+      + k(pat.length, "patrole dzisiaj") + k(pat.filter(x => x.status === "niepelny").length, "patrole niepełne", pat.some(x => x.status === "niepelny") ? "warn" : "");
+  }
+  const cmd = await q("dash_cmd", db.from("sk_commands").select("id,status").not("status", "in", "(wykonane,anulowane)"));
+  html += k(cmd.length, "otwarte polecenia") + k(cmd.filter(c => c.status === "przeterminowane").length, "przeterminowane polecenia", cmd.some(c => c.status === "przeterminowane") ? "warn" : "");
+  $("kpis").innerHTML = html;
+  const n = await q("dash_notif", db.from("sk_notifications").select("*").order("created_at", { ascending: false }).limit(15));
+  $("notifList").innerHTML = n.length ? `<table><tbody>${n.map(x => `<tr style="${x.read_at ? "opacity:.55" : ""}"><td style="width:120px">${fmt(x.created_at)}</td><td><b>${esc(x.title)}</b> <span class="muted">${esc(x.body)}</span></td></tr>`).join("")}</tbody></table>` : "Brak powiadomień.";
+}
+
+// ---------- Brama: kontrola tablic, wjazd/wyjazd ----------
+let checkedPlate = null;
+async function checkPlate() {
+  const plate = normPlate($("plateInput").value); if (!plate) return;
+  checkedPlate = plate; $("plateActions").classList.remove("hidden");
+  if (!navigator.onLine) { $("plateVerdict").innerHTML = `<div class="verdict bad">BRAK POŁĄCZENIA – sprawdź awizację ręcznie (lista podręczna)</div>`; return beep("bad"); }
+  const { data, error } = await db.rpc("sk_check_plate", { p_plate: plate });
+  if (error) return toast(error.message);
+  if (data.length) { const a = data[0];
+    $("plateVerdict").innerHTML = `<div class="verdict ok">✔ ${esc(plate)} – POJAZD AWIZOWANY<br><span style="font-size:14px;font-weight:600">${esc(a.kind)} · ${esc(a.company || "")} · ważna do ${fmt(a.valid_to)}</span></div>`; beep();
+  } else { $("plateVerdict").innerHTML = `<div class="verdict bad">⚠ ${esc(plate)} – BRAK AWIZACJI</div>`; beep("bad"); }
+}
+$("btnCheckPlate").onclick = checkPlate;
+$("plateInput").onkeydown = e => { if (e.key === "Enter") checkPlate(); };
+$("plateActions").onclick = async e => {
+  const b = e.target.closest("button[data-move]"); if (!b || !checkedPlate) return;
+  const r = await save("sk_vehicle_movements", { plate: checkedPlate, direction: b.dataset.move, decision: b.dataset.dec, user_id: me.id, at: new Date().toISOString() });
+  if (r.error) return toast(r.error.message);
+  toast(`${checkedPlate}: ${b.dataset.dec}${r.queued ? " (zapisano offline)" : ""}`);
+  $("plateInput").value = ""; $("plateVerdict").innerHTML = ""; $("plateActions").classList.add("hidden"); checkedPlate = null; loadGate();
+};
+async function loadGate() {
+  const site = await q("gate_site", db.from("sk_vehicles_on_site").select("*").order("entered_at", { ascending: false }));
+  const startDay = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+  const moves = await q("gate_moves", db.from("sk_vehicle_movements").select("*").gte("at", startDay).order("at", { ascending: false }).limit(200));
+  const onsite = site;
+  $("onSiteCount").textContent = onsite.length;
+  $("onSiteBody").innerHTML = onsite.map(s => `<tr><td><b>${esc(s.plate)}</b></td><td>od ${fmt(s.entered_at)}</td><td>${s.is_announced ? '<span class="pill p-ok">awizowany</span>' : '<span class="pill p-bad">nieawizowany</span>'}</td>
+    <td><button class="btn sm sec" data-out="${esc(s.plate)}">Wyjazd</button></td></tr>`).join("") || `<tr><td class="muted">Brak pojazdów na terenie.</td></tr>`;
+  $("movesBody").innerHTML = moves.map(m => `<tr><td>${hhmm(m.at)}</td><td><b>${esc(m.plate)}</b>${m.corrected ? ' <span class="pill p-info" title="poprawiono odczyt OCR">korekta</span>' : ""}</td><td>${esc(m.direction)}</td>
+    <td>${m.is_announced ? '<span class="pill p-ok">tak</span>' : '<span class="pill p-bad">nie</span>'}</td><td>${esc(m.decision || "—")}${m.photo_path ? " 📷" : ""}</td></tr>`).join("") || `<tr><td class="muted">Brak ruchu.</td></tr>`;
+}
+$("onSiteBody").onclick = async e => { const b = e.target.closest("button[data-out]"); if (!b) return;
+  const r = await save("sk_vehicle_movements", { plate: b.dataset.out, direction: "wyjazd", decision: "wypuszczono", user_id: me.id, at: new Date().toISOString() });
+  r.error ? toast(r.error.message) : loadGate(); };
+
+// ---------- Awizacje ----------
+let awizRows = [], awizEdit = null;
+const AW_ST = { oczekujaca: "p-warn", na_terenie: "p-info", zakonczona: "p-ok", odrzucona: "p-bad", wygasla: "" };
+async function loadAwiz() {
+  if (!awizEdit && !$("awFrom").value) awizForm(null);
+  const now = new Date().toISOString(), f = $("awizFilter").value;
+  let qb = db.from("sk_awizacje").select("*").order("valid_from", { ascending: false }).limit(f === "all" ? 100 : 300);
+  if (f === "dzis") qb = qb.lte("valid_from", now).gte("valid_to", now);
+  if (f === "oczek") qb = qb.eq("status", "oczekujaca");
+  if (f === "teren") qb = qb.eq("status", "na_terenie");
+  if (f === "review") qb = qb.eq("needs_review", true);
+  awizRows = await q("awiz_" + f, qb); renderAwiz();
+}
+function renderAwiz() {
+  const s = $("awizSearch").value.trim().toLowerCase();
+  const rows = awizRows.filter(a => !s || JSON.stringify([a.company, a.persons, a.plates, a.notes]).toLowerCase().includes(s));
+  $("awizBody").innerHTML = rows.map(a => `<tr style="${a.needs_review ? "background:#f2b23311" : ""}"><td>${fmt(a.valid_from)}<br><span class="muted">do ${fmt(a.valid_to)}</span></td><td>${esc(a.kind)}</td>
+    <td><b>${esc(a.company || "")}</b><br>${(a.persons || []).map(p => esc(p.name || p) + (p.pass ? ` <span class="pill p-ok">${esc(p.pass)}</span>` : "")).join("<br>")}</td>
+    <td>${(a.plates || []).map(p => `<b>${esc(p)}</b>`).join("<br>")}</td><td>${a.source === "email" ? "e-mail" : "ręczna"}${a.needs_review ? '<br><span class="pill p-warn">uzupełnij</span>' : ""}</td>
+    <td><span class="pill ${AW_ST[a.status] || ""}">${esc(a.status)}</span></td><td><button class="btn sm sec" data-aedit="${esc(a.id)}">Edytuj</button></td></tr>`).join("") || `<tr><td class="muted" colspan="7">Brak awizacji.</td></tr>`;
+}
+$("awizFilter").onchange = loadAwiz; $("awizSearch").oninput = renderAwiz;
+function awizForm(a) {
+  awizEdit = a || null; const now = new Date();
+  $("awizFormTitle").textContent = a ? "Edycja / uzupełnienie awizacji" : "Nowa awizacja (ręczna)";
+  $("awKind").value = a?.kind || "osoba"; $("awCompany").value = a?.company || ""; $("awPlates").value = (a?.plates || []).join(", ");
+  $("awFrom").value = localDT(a ? new Date(a.valid_from) : now); $("awTo").value = localDT(a ? new Date(a.valid_to) : new Date(now.getTime() + 864e5));
+  $("awPersons").value = (a?.persons || []).map(p => (p.name || p) + (p.pass ? "; " + p.pass : "")).join("\n"); $("awNotes").value = a?.notes || "";
+  $("btnAwizCancel").classList.toggle("hidden", !a);
+}
+$("awizBody").onclick = e => { const b = e.target.closest("button[data-aedit]"); if (b) { awizForm(awizRows.find(a => a.id === b.dataset.aedit)); $("formAwiz").scrollIntoView(); } };
+$("btnAwizCancel").onclick = () => awizForm(null);
+$("formAwiz").onsubmit = async e => { e.preventDefault();
+  const row = { kind: $("awKind").value, company: $("awCompany").value.trim() || null,
+    plates: $("awPlates").value.split(/[,;\n]+/).map(normPlate).filter(Boolean),
+    persons: $("awPersons").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [name, pass] = l.split(";").map(x => x.trim()); return pass ? { name, pass } : { name }; }),
+    valid_from: new Date($("awFrom").value).toISOString(), valid_to: new Date($("awTo").value).toISOString(), notes: $("awNotes").value.trim() || null };
+  if (new Date(row.valid_to) < new Date(row.valid_from)) return setMsg("awizMsg", "Data końca przed datą początku.");
+  if (!row.persons.length && !row.plates.length && !row.company) return setMsg("awizMsg", "Podaj firmę, osobę lub tablicę.");
+  let r;
+  if (awizEdit) { const { error } = await db.from("sk_awizacje").update({ ...row, needs_review: false }).eq("id", awizEdit.id).eq("row_version", awizEdit.row_version);
+    r = { error }; if (!error) { const { data } = await db.from("sk_awizacje").select("row_version").eq("id", awizEdit.id).maybeSingle(); if (data && data.row_version === awizEdit.row_version) r = { error: { message: "Konflikt: awizację zmieniono na innym stanowisku – odśwież listę." } }; } }
+  else r = await save("sk_awizacje", { ...row, source: "reczna", created_by: me.id });
+  if (r.error) return setMsg("awizMsg", r.error.message);
+  setMsg("awizMsg", r.queued ? "Zapisano offline – zostanie wysłana po połączeniu." : "Zapisano.", "ok"); awizForm(null); loadAwiz();
+};
+
+// ---------- Alarmy pożarowe ----------
+const FIRE_ST = { otwarty: "p-bad", w_trakcie: "p-warn", zakonczony: "p-ok" };
+async function loadFire() {
+  if (!$("fiAt").value) $("fiAt").value = localDT(new Date());
+  const rows = await q("fire", db.from("sk_fire_alarms").select("*").order("occurred_at", { ascending: false }).limit(100));
+  $("fireBody").innerHTML = rows.map(a => `<tr><td>${fmt(a.occurred_at)}</td><td><b>${esc(a.location)}</b><br><span class="muted">${esc(a.detector_zone || "")}</span></td><td>${esc(a.alarm_type)}</td>
+    <td><span class="pill ${FIRE_ST[a.status]}">${esc(a.status)}</span>${a.services_notified ? '<br><span class="pill p-info">służby powiadomione</span>' : ""}</td>
+    <td>${esc(a.actions_taken || "")}</td><td class="noprint"><div class="row">${a.status !== "zakonczony" && role !== "patrol" ? `<button class="btn sm sec" data-fact="${esc(a.id)}">Działania / zamknij</button>` : ""}<button class="btn sm sec" data-fpdf="${esc(a.id)}">PDF</button></div></td></tr>`).join("")
+    || `<tr><td class="muted" colspan="6">Brak alarmów.</td></tr>`;
+  $("fireBody").dataset.rows = JSON.stringify(rows);
+}
+$("formFire").onsubmit = async e => { e.preventDefault();
+  const r = await save("sk_fire_alarms", { occurred_at: new Date($("fiAt").value).toISOString(), location: $("fiLoc").value.trim(), detector_zone: $("fiZone").value.trim() || null,
+    alarm_type: $("fiType").value, description: $("fiDesc").value.trim() || null, reported_by: me.id });
+  if (r.error) return setMsg("fireMsg", r.error.message);
+  setMsg("fireMsg", r.queued ? "Zapisano offline." : "Zarejestrowano. Adam i Komendant zostali powiadomieni.", "ok"); e.target.reset(); loadFire(); };
+$("fireBody").onclick = async e => {
+  const rows = JSON.parse($("fireBody").dataset.rows || "[]");
+  const act = e.target.closest("button[data-fact]"), pdf = e.target.closest("button[data-fpdf]");
+  if (act) { const a = rows.find(x => x.id === act.dataset.fact);
+    const actions = prompt("Podjęte działania:", a.actions_taken || ""); if (actions === null) return;
+    const services = confirm("Czy powiadomiono służby (PSP)? OK = tak, Anuluj = nie");
+    const close = confirm("Zakończyć alarm? OK = zakończ, Anuluj = pozostaw w trakcie");
+    const upd = { actions_taken: actions, services_notified: services, services_notified_at: services ? (a.services_notified_at || new Date().toISOString()) : null,
+      status: close ? "zakonczony" : "w_trakcie", closed_at: close ? new Date().toISOString() : null, closed_by: close ? me.id : null };
+    const { error } = await db.from("sk_fire_alarms").update(upd).eq("id", a.id); error ? toast(error.message) : loadFire(); }
+  if (pdf) { const a = rows.find(x => x.id === pdf.dataset.fpdf); printReport("Raport alarmu pożarowego", [
+    ["Data i godzina", fmt(a.occurred_at)], ["Lokalizacja", a.location], ["Czujka / strefa", a.detector_zone], ["Rodzaj", a.alarm_type], ["Opis", a.description],
+    ["Działania", a.actions_taken], ["Powiadomienie służb", a.services_notified ? "tak, " + fmt(a.services_notified_at) : "nie"], ["Status", a.status], ["Zakończenie", fmt(a.closed_at)]]); }
+};
+function printReport(title, rows) {
+  const w = window.open("", "_blank"); if (!w) return toast("Zezwól na wyskakujące okna, aby utworzyć PDF.");
+  w.document.write(`<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:14px Segoe UI,Arial;margin:30px}h1{font-size:20px}td{border:1px solid #999;padding:6px 10px}td:first-child{font-weight:bold;width:200px;background:#f3f3f3}table{border-collapse:collapse;width:100%}.h{color:#e3262b;letter-spacing:.2em;font-weight:bold}</style></head><body>
+    <div class="h">SK NEXILIS POLAND</div><h1>${esc(title)}</h1><table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v ?? "—")}</td></tr>`).join("")}</table>
+    <p style="margin-top:30px;color:#666;font-size:12px">Wygenerowano ${new Date().toLocaleString("pl-PL")} · ${esc(profile.email)} · RENGER SECURITY ENTERPRISE · By CCTVG</p><script>print()<\/script></body></html>`);
+  w.document.close();
+}
+
+// ---------- Książka służby i klucze ----------
+async function loadBook() {
+  const rows = await q("book", db.from("sk_duty_book").select("*, sk_profiles(full_name,email)").order("at", { ascending: false }).limit(150));
+  $("bookBody").innerHTML = rows.map(b => `<tr><td>${fmt(b.at)}</td><td>${esc(b.entry_type)}</td><td>${esc(b.body)}</td><td>${esc(b.sk_profiles?.full_name || b.sk_profiles?.email || "")}</td></tr>`).join("") || `<tr><td class="muted">Brak wpisów.</td></tr>`;
+  const keys = await q("keys", db.from("sk_keys").select("*").eq("is_active", true).order("code"));
+  $("keySel").innerHTML = keys.map(k => `<option value="${esc(k.id)}">${esc(k.code)} – ${esc(k.name)}</option>`).join("");
+  const loans = await q("loans", db.from("sk_key_loans").select("*, sk_keys(code,name)").order("issued_at", { ascending: false }).limit(100));
+  $("keyBody").innerHTML = loans.map(l => `<tr><td>${esc(l.sk_keys?.code)} ${esc(l.sk_keys?.name)}</td><td>${esc(l.person)}</td><td>${fmt(l.issued_at)}</td>
+    <td>${l.returned_at ? fmt(l.returned_at) : `<button class="btn sm" data-ret="${esc(l.id)}">Zwrot</button>`}</td></tr>`).join("") || `<tr><td class="muted">Brak wydań.</td></tr>`;
+}
+$("formBook").onsubmit = async e => { e.preventDefault();
+  const r = await save("sk_duty_book", { entry_type: $("bkType").value, body: $("bkBody").value.trim(), user_id: me.id, at: new Date().toISOString() });
+  if (r.error) return setMsg("bookMsg", r.error.message); setMsg("bookMsg", r.queued ? "Zapisano offline." : "Dodano.", "ok"); $("bkBody").value = ""; loadBook(); };
+$("btnKeyIssue").onclick = async () => { const person = $("keyPerson").value.trim(); if (!person) return toast("Podaj osobę.");
+  const r = await save("sk_key_loans", { key_id: $("keySel").value, person, issued_by: me.id });
+  r.error ? toast(/sk_key_one_open_loan|duplicate/i.test(r.error.message) ? "Ten klucz jest już wydany." : r.error.message) : ($("keyPerson").value = "", loadBook()); };
+$("keyBody").onclick = async e => { const b = e.target.closest("button[data-ret]"); if (!b) return;
+  const { error } = await db.from("sk_key_loans").update({ returned_at: new Date().toISOString() }).eq("id", b.dataset.ret); error ? toast(error.message) : loadBook(); };
+
+// ---------- Patrole i incydenty ----------
+async function loadPatrols() {
+  if (!$("patrolDay").value) $("patrolDay").value = new Date().toISOString().slice(0, 10);
+  const d0 = new Date($("patrolDay").value + "T00:00:00"), d1 = new Date(d0.getTime() + 864e5);
+  const rows = await q("patrols", db.from("sk_patrols").select("*, sk_profiles(full_name,email), sk_routes(name), sk_scans(count)").gte("started_at", d0.toISOString()).lt("started_at", d1.toISOString()).order("started_at", { ascending: false }));
+  const ST = { w_toku: "p-info", zakonczony: "p-ok", niepelny: "p-warn", przerwany: "p-bad" };
+  $("patrolBody").innerHTML = rows.map(p => `<tr><td>${hhmm(p.started_at)}</td><td>${hhmm(p.finished_at)}</td><td>${esc(p.sk_profiles?.full_name || p.sk_profiles?.email)}</td><td>${esc(p.sk_routes?.name || "—")}</td>
+    <td>${esc(p.sk_scans?.[0]?.count ?? "—")}</td><td><span class="pill ${ST[p.status]}">${esc(p.status)}</span></td><td>${(p.missed_points || []).map(m => esc(m.name)).join(", ") || "—"}</td></tr>`).join("") || `<tr><td class="muted" colspan="7">Brak patroli w tym dniu.</td></tr>`;
+  const inc = await q("inc", db.from("sk_incidents").select("*").order("occurred_at", { ascending: false }).limit(50));
+  $("incBody").innerHTML = inc.map(i => `<tr><td>${fmt(i.occurred_at)}</td><td>${esc(i.priority)}</td><td>${esc(i.description)}</td><td>${esc(i.location || "")}</td><td>${esc(i.status)}</td>
+    <td>${i.status !== "zamkniety" && role !== "patrol" ? `<button class="btn sm sec" data-incst="${esc(i.id)}" data-next="${i.status === "nowy" ? "w_trakcie" : "zamkniety"}">${i.status === "nowy" ? "Przyjmij" : "Zamknij"}</button>` : ""}</td></tr>`).join("") || `<tr><td class="muted">Brak zgłoszeń.</td></tr>`;
+}
+$("patrolDay").onchange = loadPatrols;
+$("incBody").onclick = async e => { const b = e.target.closest("button[data-incst]"); if (!b) return;
+  const { error } = await db.from("sk_incidents").update({ status: b.dataset.next }).eq("id", b.dataset.incst); error ? toast(error.message) : loadPatrols(); };
+
+// ---------- Polecenia ----------
+const CMD_ST = { wyslane: "", odebrane: "p-info", przyjete: "p-info", w_realizacji: "p-warn", wykonane: "p-ok", przeterminowane: "p-bad", anulowane: "" };
+const CMD_NEXT = { wyslane: ["odebrane", "Potwierdź odbiór"], odebrane: ["przyjete", "Przyjmuję"], przyjete: ["w_realizacji", "Rozpoczynam"], w_realizacji: ["wykonane", "Wykonane"], przeterminowane: ["wykonane", "Wykonane"] };
+let templates = [];
+async function loadCmd() {
+  if (["super_admin","komendant"].includes(role)) {
+    templates = await q("tpl", db.from("sk_command_templates").select("*").eq("is_active", true).order("title"));
+    $("cmTemplate").innerHTML = `<option value="">— bez szablonu —</option>` + templates.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("");
+    const people = await q("people", db.from("sk_profiles").select("id,full_name,email,role").eq("is_active", true).neq("role", "brak").order("full_name"));
+    $("cmTo").innerHTML = `<optgroup label="Rola"><option value="role:ochrona">Ochrona (wszyscy)</option><option value="role:patrol">Patrol NFC (wszyscy)</option>${role === "super_admin" ? '<option value="role:komendant">Komendant</option>' : ""}</optgroup>`
+      + `<optgroup label="Osoba">${people.filter(p => p.id !== me.id).map(p => `<option value="user:${esc(p.id)}">${esc(p.full_name || p.email)} (${esc(ROLE_PL[p.role])})</option>`).join("")}</optgroup>`;
+  }
+  const rows = await q("cmd", db.from("sk_commands").select("*, sk_profiles!sk_commands_recipient_id_fkey(full_name,email)").order("created_at", { ascending: false }).limit(150));
+  $("cmdBody").innerHTML = rows.map(c => { const mine = c.recipient_id === me.id || c.recipient_role === role; const nx = CMD_NEXT[c.status];
+    return `<tr><td><b>${esc(c.title)}</b> <span class="pill ${c.priority === "krytyczny" || c.priority === "wysoki" ? "p-bad" : ""}">${esc(c.priority)}</span><br><span class="muted">${esc(c.body || "")}</span></td>
+    <td>${esc(c.recipient_role ? ROLE_PL[c.recipient_role] : (c.sk_profiles?.full_name || c.sk_profiles?.email || ""))}</td><td>${fmt(c.due_at)}</td>
+    <td><span class="pill ${CMD_ST[c.status]}">${esc(c.status)}</span></td>
+    <td><div class="row">${mine && nx ? `<button class="btn sm" data-cst="${esc(c.id)}" data-to="${nx[0]}" data-v="${c.row_version}">${nx[1]}</button>` : ""}
+      ${c.created_by === me.id && !["wykonane","anulowane"].includes(c.status) ? `<button class="btn sm sec" data-cst="${esc(c.id)}" data-to="anulowane">Anuluj</button>` : ""}
+      <button class="btn sm sec" data-chist="${esc(c.id)}">Historia</button></div></td></tr>`; }).join("") || `<tr><td class="muted" colspan="5">Brak poleceń.</td></tr>`;
+}
+$("cmTemplate").onchange = () => { const t = templates.find(x => x.id === $("cmTemplate").value); if (!t) return;
+  $("cmTitle").value = t.title; $("cmBody").value = t.body || ""; $("cmPrio").value = t.priority;
+  if (t.default_due_hours) $("cmDue").value = localDT(new Date(Date.now() + t.default_due_hours * 36e5)); };
+$("formCmd").onsubmit = async e => { e.preventDefault();
+  const [kind, val] = $("cmTo").value.split(":");
+  const row = { title: $("cmTitle").value.trim(), body: $("cmBody").value.trim() || null, priority: $("cmPrio").value, due_at: $("cmDue").value ? new Date($("cmDue").value).toISOString() : null,
+    recipient_role: kind === "role" ? val : null, recipient_id: kind === "user" ? val : null, template_id: $("cmTemplate").value || null, created_by: me.id };
+  const { error } = await db.from("sk_commands").insert(row);
+  if (error) return setMsg("cmdMsg", error.message); setMsg("cmdMsg", "Polecenie wysłane.", "ok"); e.target.reset(); loadCmd(); };
+$("cmdBody").onclick = async e => {
+  const b = e.target.closest("button[data-cst]"), h = e.target.closest("button[data-chist]");
+  if (b) { const note = b.dataset.to === "wykonane" ? prompt("Uwagi do wykonania (opcjonalnie):") : null;
+    const { error } = await db.rpc("sk_command_set_status", { p_id: b.dataset.cst, p_status: b.dataset.to, p_note: note || null, p_expected_version: b.dataset.v ? +b.dataset.v : null });
+    if (error) toast(/Konflikt/.test(error.message) ? "Polecenie zmieniono na innym urządzeniu – lista została odświeżona." : error.message); loadCmd(); }
+  if (h) { const ev = await q("cmdev_" + h.dataset.chist, db.from("sk_command_events").select("*").eq("command_id", h.dataset.chist).order("at"));
+    alert(ev.map(x => `${fmt(x.at)} – ${x.status}${x.note ? " – " + x.note : ""}`).join("\n") || "Brak historii."); }
+};
+
+// ---------- Procedury ----------
+async function loadProc() {
+  const procs = await q("proc", db.from("sk_procedures").select("*, sk_procedure_versions(*)").order("title"));
+  const acks = await q("acks", db.from("sk_procedure_acks").select("version_id,user_id"));
+  if (["super_admin","komendant"].includes(role)) $("prExisting").innerHTML = `<option value="">— nowa procedura —</option>` + procs.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("");
+  $("procList").innerHTML = procs.map(p => { const vs = (p.sk_procedure_versions || []).sort((a, b) => b.version - a.version);
+    const pub = vs.find(v => v.published_at); const draft = vs.find(v => !v.published_at);
+    const acked = pub && acks.some(a => a.version_id === pub.id && a.user_id === me.id);
+    return `<div class="card" style="background:#0f1216"><div class="row"><b>${esc(p.title)}</b><span class="pill ${p.status === "opublikowana" ? "p-ok" : "p-warn"}">${esc(p.status)}</span>
+      ${pub ? `<span class="muted">wersja ${pub.version}, obowiązuje od ${esc(pub.effective_from)}</span>` : ""}<span class="spacer"></span>
+      ${pub && !acked ? `<button class="btn sm okb" data-ack="${esc(pub.id)}">Zapoznałem(-am) się</button>` : pub ? '<span class="pill p-ok">zapoznano</span>' : ""}
+      ${pub?.pdf_path ? `<button class="btn sm sec" data-pdf="${esc(pub.pdf_path)}">PDF</button>` : ""}
+      ${draft && role === "super_admin" ? `<button class="btn sm" data-pub="${esc(draft.id)}">Zatwierdź i opublikuj w.${draft.version}</button>` : ""}
+      ${pub && ["super_admin","komendant"].includes(role) ? `<span class="muted">potwierdzeń: ${acks.filter(a => a.version_id === pub.id).length}</span>` : ""}</div>
+      ${pub?.body ? `<details><summary class="muted">Treść</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(pub.body)}</div></details>` : ""}
+      ${draft && ["super_admin","komendant"].includes(role) ? `<details><summary class="muted">Projekt wersji ${draft.version}</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(draft.body || "(PDF)")}</div></details>` : ""}</div>`; }).join("") || `<p class="muted">Brak procedur.</p>`;
+  cacheSet("proc_offline", procs);
+}
+$("procList").onclick = async e => {
+  const a = e.target.closest("button[data-ack]"), p = e.target.closest("button[data-pub]"), f = e.target.closest("button[data-pdf]");
+  if (a) { const r = await save("sk_procedure_acks", { version_id: a.dataset.ack, user_id: me.id }); r.error && !/duplicate/i.test(r.error.message) ? toast(r.error.message) : loadProc(); }
+  if (p) { if (!confirm("Opublikować procedurę? Wszyscy pracownicy dostaną powiadomienie i prośbę o zapoznanie.")) return;
+    const { error } = await db.rpc("sk_publish_procedure", { p_version: p.dataset.pub }); error ? toast(error.message) : loadProc(); }
+  if (f) { const { data, error } = await db.storage.from("sk-files").createSignedUrl(f.dataset.pdf, 300); error ? toast(error.message) : window.open(data.signedUrl, "_blank"); }
+};
+$("formProc").onsubmit = async e => { e.preventDefault();
+  let procId = $("prExisting").value, version = 1;
+  if (!procId) { if (!$("prTitle").value.trim()) return setMsg("procMsg", "Podaj tytuł nowej procedury.");
+    const { data, error } = await db.from("sk_procedures").insert({ title: $("prTitle").value.trim(), category: $("prCat").value.trim() || null, created_by: me.id }).select("id").single();
+    if (error) return setMsg("procMsg", error.message); procId = data.id; }
+  else { const { data } = await db.from("sk_procedure_versions").select("version").eq("procedure_id", procId).order("version", { ascending: false }).limit(1); version = (data?.[0]?.version || 0) + 1; }
+  let pdf_path = null; const file = $("prPdf").files[0];
+  if (file) { pdf_path = `${me.id}/procedury/${procId}_v${version}.pdf`;
+    const { error } = await db.storage.from("sk-files").upload(pdf_path, file, { contentType: "application/pdf" }); if (error) return setMsg("procMsg", "PDF: " + error.message); }
+  const { error } = await db.from("sk_procedure_versions").insert({ procedure_id: procId, version, body: $("prBody").value.trim() || null, pdf_path, effective_from: $("prFrom").value || new Date().toISOString().slice(0, 10), created_by: me.id });
+  if (error) return setMsg("procMsg", error.message);
+  setMsg("procMsg", `Zapisano projekt wersji ${version}. ${role === "super_admin" ? "Możesz go opublikować poniżej." : "Super Administrator zatwierdzi i opublikuje."}`, "ok"); e.target.reset(); loadProc(); };
+
+// ---------- Łączność i SOS ----------
+async function loadMsg() {
+  const rows = await q("msg", db.from("sk_messages").select("*, sk_profiles!sk_messages_sender_id_fkey(full_name,email)").is("recipient_id", null).order("at", { ascending: false }).limit(80));
+  $("chat").innerHTML = rows.slice().reverse().map(m => `<div class="${m.sender_id === me.id ? "me" : ""}"><span class="muted" style="font-size:11px">${esc(m.sk_profiles?.full_name || m.sk_profiles?.email || "")} · ${fmt(m.at)}</span><br>${esc(m.body)}</div>`).join("") || `<p class="muted">Brak wiadomości.</p>`;
+  $("chat").scrollTop = 1e9;
+  const sos = await q("sos", db.from("sk_sos").select("*, sk_profiles!sk_sos_user_id_fkey(full_name,email)").order("at", { ascending: false }).limit(30));
+  $("sosBody").innerHTML = (role !== "patrol" ? "" : `<tr><td><button class="btn bad big" id="btnSos">🆘 WYŚLIJ SOS</button></td></tr>`) + sos.map(s => `<tr><td>${fmt(s.at)}</td><td><b>${esc(s.sk_profiles?.full_name || s.sk_profiles?.email || "")}</b> ${esc(s.note || "")}${s.lat ? ` <a href="https://maps.google.com/?q=${s.lat},${s.lng}" target="_blank" rel="noopener">mapa</a>` : ""}</td>
+    <td>${s.acknowledged_at ? '<span class="pill p-ok">potwierdzone ' + hhmm(s.acknowledged_at) + "</span>" : role !== "patrol" ? `<button class="btn sm bad" data-sosack="${esc(s.id)}">Potwierdź przyjęcie</button>` : '<span class="pill p-bad">oczekuje</span>'}</td></tr>`).join("");
+}
+$("formMsg").onsubmit = async e => { e.preventDefault(); const r = await save("sk_messages", { sender_id: me.id, body: $("msgBody").value.trim(), at: new Date().toISOString() });
+  if (r.error) return toast(r.error.message); $("msgBody").value = ""; loadMsg(); };
+$("sosBody").onclick = async e => {
+  if (e.target.id === "btnSos" && confirm("Wysłać SOS do ochrony i Komendanta?")) { await save("sk_sos", { user_id: me.id, at: new Date().toISOString() }); toast("SOS wysłany."); loadMsg(); }
+  const b = e.target.closest("button[data-sosack]"); if (b) { const { error } = await db.from("sk_sos").update({ acknowledged_by: me.id, acknowledged_at: new Date().toISOString() }).eq("id", b.dataset.sosack); error ? toast(error.message) : loadMsg(); }
+};
+
+boot();
+</script>
+</body>
+</html>

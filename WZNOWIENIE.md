@@ -1,8 +1,10 @@
 # WZNOWIENIE PRACY
 
-**Ostatnio zakończone (2026-12-20, sesja 1):** fundament Auth/RLS + Administrator Studio (rdzeń), testy 57/57 SQL i 22/22 UI, dokumentacja ciągłości, build 32-bit.
+**Ostatnio zakończone (2026-12-20, sesja 2):** baza operacyjna 0002/0003, Kreator/Kopie/Diagnostyka w Studio, RENGER Operacje (Manager Online + Ochrona), instalatory Windows 32-bit i START.exe. Testy: 148 SQL, 55 UI, test dymny Electron.
 
-**Następne zadanie:** TODO.md → sekcja 2 → „Kopie zapasowe i odtwarzanie” w Administrator Studio, potem „Diagnostyka”, potem migracja 0002 (infrastruktura operacyjna).
+**Następne zadanie:** TODO.md → sekcja 5–7 → „Moduł poczty” (odbiór awizacji e-mail z weryfikacją nadawcy). Potem NFC Patrol na schemacie sk_* i APK.
+
+Budowanie instalatorów: `cd enterprise/desktop && npm install && ./build-windows.sh` (wynik w `dist/out`, poza gitem).
 
 ## Jak wznowić
 1. Sklonuj prywatne repo `konradsensor2-afk/RENGER-ADMI`, gałąź `sk-nexilis-enterprise`.

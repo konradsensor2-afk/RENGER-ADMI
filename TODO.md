@@ -33,14 +33,19 @@ Legenda: [x] zrobione i przetestowane · [~] częściowo · [ ] do zrobienia · 
 - [ ] Polecenia (odbiór/wykonanie), procedury offline, SOS, komunikacja
 
 ## 5–7. Ochrona, Manager, Manager Online
-- [ ] **NASTĘPNE:** wspólna aplikacja web „RENGER Operacje” (Manager Online + Ochrona) na schemacie sk_*: role Super Admin / Komendant / Ochrona
+- [x] „RENGER Operacje” (Manager Online + Ochrona) na schemacie sk_*: role, brama, awizacje, alarmy, książka, klucze, patrole, polecenia, procedury, łączność, SOS, offline
+- [ ] **NASTĘPNE:** Moduł poczty: funkcja Edge odbierająca e-maile (IMAP lub API dostawcy), weryfikacja nadawcy z listy + SPF/DKIM/DMARC (Authentication-Results), parsowanie awizacji, załączniki PDF do Storage, `needs_review` dla braków, test połączenia w Studio
+- [ ] Manager: statystyki, raporty PDF zbiorcze (z szablonów raportów), grafik
+- [ ] NFC Patrol: przełączenie na schemat sk_* (patrz sekcja 4)
 - [ ] Ochrona: poczta IMAP/SMTP w funkcji serwera, weryfikacja nadawcy (SPF/DKIM), awizacje, sygnał, wjazd/wyjazd, książka służby, alarmy pożarowe, PDF
 - [ ] Manager: polecenia ze statusami, procedury z wersjonowaniem, statystyki, raporty PDF
 - [ ] Manager Online: rola Komendanta (ograniczony nadzór), responsywność
 
 ## 8–12. Testy, instalatory (32-bit), filmy, dokumentacja, ZIP
 - [ ] Testy fizyczne (B7), raporty
-- [ ] START.exe + instalatory komponentów, APK + QR do zabezpieczonego pobrania (B6)
+- [x] START.exe + RENGER_OCHRONA / RENGER_MANAGER / KONFIGURATOR_SERWERA_Setup.exe (32-bit, niepodpisane) – `enterprise/desktop/build-windows.sh`
+- [ ] APK + QR_ANDROID.png do zabezpieczonego pobrania (wymaga przebudowy NFC Patrol); podpisy cyfrowe (B6)
+- [ ] Test instalatorów na czystym Windows (B7)
 - [ ] Filmy lub scenariusze + skrypty nagrań
 - [ ] Dokumentacja Word/PDF dla Adama, ochrony, Komendanta, administratorów, licencja
 - [ ] CCTVG_SK_NEXILIS_FINAL.zip + SHA256

@@ -1,0 +1,30 @@
+{
+  "appId": "pl.sknexilis.renger.konfigurator",
+  "productName": "RENGER KONFIGURATOR SERWERA",
+  "extraMetadata": {
+    "rengerApp": "konfigurator",
+    "productName": "RENGER KONFIGURATOR SERWERA"
+  },
+  "directories": {
+    "output": "dist/konfigurator"
+  },
+  "files": [
+    "main.js",
+    "package.json",
+    "app/**/*",
+    "build/icon.ico"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "ia32"
+        ]
+      }
+    ],
+    "icon": "build/icon.ico",
+    "publisherName": "CCTVG Konrad Szewc",
+    "signAndEditExecutable": false
+  }
+}

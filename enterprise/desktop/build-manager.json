@@ -1,0 +1,30 @@
+{
+  "appId": "pl.sknexilis.renger.manager",
+  "productName": "RENGER MANAGER",
+  "extraMetadata": {
+    "rengerApp": "manager",
+    "productName": "RENGER MANAGER"
+  },
+  "directories": {
+    "output": "dist/manager"
+  },
+  "files": [
+    "main.js",
+    "package.json",
+    "app/**/*",
+    "build/icon.ico"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "ia32"
+        ]
+      }
+    ],
+    "icon": "build/icon.ico",
+    "publisherName": "CCTVG Konrad Szewc",
+    "signAndEditExecutable": false
+  }
+}

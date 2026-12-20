@@ -66,6 +66,7 @@ select t.eq($$ select status from public.sk_awizacje $$, 'na_terenie', '28 awiza
 select t.eq($$ select count(*)::text from public.sk_vehicles_on_site where plate = 'AB123CD' $$, '1', '29 lista pojazdów na terenie');
 select t.ok($$ insert into public.sk_vehicle_movements(plate, direction, decision, user_id) values ('AB123CD','wyjazd','wypuszczono', auth.uid()) $$, '30 wyjazd');
 select t.eq($$ select status from public.sk_awizacje $$, 'zakonczona', '31 awizacja zakończona po wyjeździe');
+select t.eq($$ select count(*)::text from public.sk_vehicles_on_site where plate = 'AB123CD' $$, '0', '31a po wyjeździe pojazd znika z listy na terenie');
 reset role;
 
 -- ===== Alarmy pożarowe =====

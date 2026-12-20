@@ -1,5 +1,13 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## [Enterprise 0.3.0] – 2026-12-20
+### Dodano
+- RENGER Operacje (web): Manager Online + Ochrona, kolejka offline, sygnały dźwiękowe, raport PDF alarmu, PDF zmiany (druk).
+- Programy Windows 32-bit (Electron 33, ia32) i instalatory NSIS: RENGER_OCHRONA_Setup.exe, RENGER_MANAGER_Setup.exe, KONFIGURATOR_SERWERA_Setup.exe, START.exe (wybór komponentów). Budowanie bez Wine i bez GitHub Actions.
+- Wzór licencji Enterprise Lifetime (`enterprise/desktop/LICENCJA.txt`, do weryfikacji prawnej).
+### Naprawiono
+- Puste daty w nowej awizacji; lista pojazdów na terenie po wyjeździe (widok `sk_vehicles_on_site`).
+
 ## [Enterprise 0.2.0] – 2026-12-20
 ### Dodano
 - Migracja 0002 (baza operacyjna): punkty NFC, trasy, harmonogramy, służby, patrole z wyliczaniem pominiętych punktów, awizacje z normalizacją tablic, kontrola tablic `sk_check_plate`, ruch pojazdów ze zgodą na zdjęcie, lista pojazdów na terenie, alarmy pożarowe (bez sterowania SSP), incydenty, książka służby, klucze, SOS, wiadomości, załączniki, polecenia (statusy, historia, konflikt wersji, przeterminowanie, cykliczne), procedury (wersje, publikacja przez Super Admina, potwierdzenia), kreator, rejestr kopii, migawka i przywracanie konfiguracji, diagnostyka.

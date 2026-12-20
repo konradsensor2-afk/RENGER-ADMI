@@ -277,10 +277,12 @@ create trigger sk_movement_norm before insert on public.sk_vehicle_movements for
 
 -- Pojazdy aktualnie na terenie
 create or replace view public.sk_vehicles_on_site with (security_invoker = true) as
-select distinct on (m.plate) m.plate, m.at as entered_at, m.awizacja_id, m.is_announced, m.user_id
-  from public.sk_vehicle_movements m
- where m.direction in ('wjazd','wyjazd')
- order by m.plate, m.at desc;
+select x.plate, x.at as entered_at, x.awizacja_id, x.is_announced, x.user_id from (
+  select distinct on (m.plate) m.plate, m.at, m.awizacja_id, m.is_announced, m.user_id, m.direction, m.decision
+    from public.sk_vehicle_movements m
+   where m.direction in ('wjazd','wyjazd')
+   order by m.plate, m.at desc) x
+ where x.direction = 'wjazd' and x.decision = 'wpuszczono';
 
 -- ---------------------------------------------------------------------
 -- ALARMY POŻAROWE (rejestr – bez sterowania instalacją SSP)
