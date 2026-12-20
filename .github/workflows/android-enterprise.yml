@@ -3,7 +3,7 @@ name: RENGER NFC Patrol Enterprise – APK (Android)
 on:
   workflow_dispatch:
   push:
-    branches: [sk-nexilis-enterprise]
+    branches: [sk-nexilis-enterprise, sk-nexilis-rc13]
     paths:
       - "enterprise/android/**"
       - ".github/workflows/android-enterprise.yml"
