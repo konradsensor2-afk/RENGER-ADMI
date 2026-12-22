@@ -4,6 +4,12 @@
 Szczegóły i logi: paczka `08_TESTY/00_PODSUMOWANIE_TESTOW.md`. SQL 257/257 · storage-gateway 16/16 (moto IAM/SigV4, Azurite, Storage Agent) · skrypty serwera 12/12 · poczta 13/13 · UI 104/104 · Electron 4/4 · docker compose config OK · deno check OK.
 Niewykonane: pełny stos kontenerów, Windows, APK/telefony, prawdziwe konta chmurowe, NAS SMB – lista `enterprise/paczka/rc13/TESTY_DO_WYKONANIA_U_KLIENTA.md`.
 
+## RC 1.6 (2026-12-22)
+SQL 413 OK · silnik serwera i poczta 17/17 · poczta (Deno) 19 · UI 36/36, 55/55, 69/69 · cała ścieżka na prawdziwym serwerze (Electron, Linux, 1920×1080) 20/20 · Manager w rozmiarze telefonu: 12 ekranów.
+Android (CI, Flutter): testy obu aplikacji z prawdziwym serwerem: kod serwera, wyszukiwanie w sieci, odrzucenie obcego certyfikatu, logowanie loginem, powiadomienie na żywo, kolejka offline.
+Wine (Windows 10, 32 i 64 bity): instalacja trzech programów, start serwera z zainstalowanego programu, odinstalowanie – bez pozostałości.
+NIE sprawdzone: okna na prawdziwym Windows, telefon (aparat, NFC, ekran), prawdziwy Gmail, sieć firmy z zaporą.
+
 ## RC 1.5 – osobne instalatory 32- i 64-bitowe (2026-12-22)
 Wine 9 (Windows 10, 32-bit): instalacja `/S` trzech programów po kolei – kod 0, pliki zgodne z kompilacją, skróty; instalacja przy uruchomionym RENGER – przerwana; odinstalowanie – bez pozostałości; Windows 7 – odmowa.
 64-bit (Wine 9, 64-bitowy Windows 10): trzy instalatory – kod 0, pliki zgodne, także na wersję 32-bitową; odinstalowanie czyste; na 32-bitowym Windows – odmowa.

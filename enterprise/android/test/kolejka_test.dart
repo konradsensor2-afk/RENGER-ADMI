@@ -12,6 +12,8 @@ void main() {
     for (final k in ['42501', '23514', 'P0001', 'PGRST204']) {
       expect(odrzuconyNaStale(PostgrestException(message: 'x', code: k)), true, reason: k);
     }
+    expect(odrzuconyNaStale(Exception('Zapis pliku: za duży plik (HTTP 413)')), true);
+    expect(odrzuconyNaStale(Exception('Zapis pliku: błąd (HTTP 503)')), false);
     for (final e in [
       const PostgrestException(message: 'x', code: '502'),
       const PostgrestException(message: 'x', code: 'PGRST301'),

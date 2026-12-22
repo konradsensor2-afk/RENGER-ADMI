@@ -1,5 +1,14 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## RC 1.6 – 2026-12-22 (gałąź sk-nexilis-rc15)
+- RENGER Serwer na zwykłym Windows 10/11 (32 i 64 bity), bez Linuksa: zapis na komputerze albo praca w sieci firmy (HTTPS, 12-znakowy kod serwera, wyszukiwanie w sieci).
+- Konfiguracja serwera otwiera się bez hasła; login i hasło zakłada się na końcu, z jednorazowo pokazanym kodem odzyskiwania. 2FA Super Administratora bez zmian.
+- Ludzie: login i hasło bez e-maila. Kilka skrzynek na awizacje (np. Gmail). Kopie co godzinę, opcjonalnie drugi dysk i zaszyfrowana kopia w Gmailu.
+- Manager: „Zarządzaj posterunkami” (posterunki, grafik służb, godziny), powitanie po imieniu, układ Full HD.
+- Kontrola paki: lista zawartości przy wjeździe, porównanie i podpowiedź dokładniejszej kontroli przy wyjeździe.
+- Android: nowa aplikacja RENGER Manager 1.6.0 i NFC Patrol 4.4.0 z połączeniem z serwerem firmowym.
+- Poprawki: poczta z obcej domeny nie jest już uznawana za potwierdzoną; wpisy w telefonie nie znikają przy awarii serwera; powiadomienia na żywo w telefonie sprawdzają certyfikat serwera.
+
 ## RC 1.5 – 2026-12-22 (gałąź sk-nexilis-rc15)
 - Server Configuration: pierwsze uruchomienie bez hasła (jednorazowy klucz startowy w pliku). Po „Zakończ” tylko e-mail, hasło i 2FA.
 - Konta: e-mail, hasło, rola (Super Administrator → Komendant → Ochrona → Patrol) i przydział programów (Manager, Ochrona, Telefon, Konfiguracja).

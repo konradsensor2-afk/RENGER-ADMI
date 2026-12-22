@@ -1,5 +1,10 @@
 # TODO – kolejność wg specyfikacji
 
+## RC 1.6
+- [x] Serwer na zwykłym Windows, login bez e-maila, posterunki i grafik, zawartość paki, Manager APK
+- [ ] Próba na prawdziwym Windows, telefonach, Gmailu i w sieci firmy
+- [ ] Stały klucz podpisu Android (decyzja właściciela)
+
 ## RC 1.3 Enterprise Multi-Server Edition
 - [x] Kopia zapasowa przed RC 1.3, analiza 394c59f vs repozytorium
 - [x] Migracja 0006: profil serwera, magazyny, 11 kategorii, indeks SHA-256, migracje, retencja, kopie, eksport/import

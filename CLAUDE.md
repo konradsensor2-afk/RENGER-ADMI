@@ -33,6 +33,8 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 - `enterprise/supabase/` – migracje SQL, funkcje Edge, testy RLS dla osobnego projektu SK Nexilis.
 - `enterprise/manager-online/admin-studio/` – Administrator Studio (web, telefon + laptop).
 - `enterprise/manager-online/tests/` – testy interfejsu (Playwright, atrapa backendu).
+- `enterprise/serwer-windows/` – RENGER Serwer na zwykłym Windows (PGlite, protokół Supabase); testy: `node build.mjs && node --test tests/*.test.mjs`.
+- `enterprise/android/` – NFC Patrol; `enterprise/android-manager/` – Manager na Androida (ekrany z `manager-online/operacje`, kopiuje `przygotuj.sh`).
 - `enterprise/server/` – pakiet serwera własnego (Supabase Self-Hosted + nakładka RENGER, Storage Agent, skrypty).
 - `enterprise/dokumentacja/rc13/` – 11 instrukcji dla informatyka (PDF: `generuj_pdf.py`).
 - `enterprise/paczka/zbuduj_paczke_rc13.sh` – paczka USB RC 1.3.

@@ -1,5 +1,8 @@
 # POSTĘP PRAC – SK NEXILIS · RENGER SECURITY ENTERPRISE
 
+## RC 1.6 (2026-12-22)
+Kod i testy automatyczne ukończone (TESTY.md). Pozostała próba na prawdziwych urządzeniach.
+
 ## RC 1.3 Enterprise Multi-Server Edition (2026-12-20, gałąź `sk-nexilis-rc13`)
 Procent = funkcje zaimplementowane **i** sprawdzone testem automatycznym; elementy wymagające infrastruktury klienta liczone w połowie.
 

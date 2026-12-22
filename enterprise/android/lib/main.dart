@@ -307,7 +307,7 @@ class Sync extends ChangeNotifier {
         await db.storage.from('sk-files').upload(q['path'], f, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
         return;
       }
-      throw Exception('Zapis pliku: ${err ?? 'HTTP ${res.statusCode}'}');
+      throw Exception('Zapis pliku: ${err ?? 'błąd'} (HTTP ${res.statusCode})');
     } finally {
       client.close();
     }
@@ -434,8 +434,8 @@ bool odrzuconyNaStale(Object e) {
     if (k.startsWith('PGRST')) return !k.startsWith('PGRST0') && !k.startsWith('PGRST3');
     return RegExp(r'^[0-9A-Z]{5}$').hasMatch(k) && !RegExp('^(08|40|53|55|57|58|XX)').hasMatch(k);
   }
-  final h = RegExp(r'\b(4\d\d)\b').firstMatch(e is SerwerBlad ? e.tekst : '$e')?[1];
-  return h != null && !const {'401', '403', '408', '425', '429'}.contains(h);
+  final h = RegExp(r'HTTP (4\d\d)\b').firstMatch(e is SerwerBlad ? e.tekst : '$e')?[1];
+  return h != null && !const {'401', '408', '425', '429'}.contains(h);
 }
 
 bool _uruchomione = false;

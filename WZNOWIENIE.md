@@ -1,5 +1,11 @@
 # WZNOWIENIE PRACY
 
+**Ostatnio zakończone (2026-12-22, RC 1.6, gałąź `sk-nexilis-rc15`):** patrz CHANGELOG.md i TESTY.md.
+Migracje 0013 i 0014 są tylko dla serwera firmowego. Instalatory: `enterprise/desktop/build-osobne.sh 32|64`. Oba APK buduje GitHub Actions (gałąź `apk-rc16`, adresy w kodach QR).
+
+**Następne zadanie:** próba u właściciela na prawdziwym Windows, telefonach i Gmailu. Czeka decyzja właściciela: stały klucz podpisu Android (bez niego każdą aktualizację trzeba poprzedzić odinstalowaniem).
+
+## Wcześniej
 **Ostatnio zakończone (2026-12-22, RC 1.5, gałąź `sk-nexilis-rc15`):** patrz CHANGELOG.md.
 
 **Wgrane na żywo (2026-12-22):** migracja 0011 na Supabase CCTVG (za zgodą właściciela), funkcje `admin-konta` v2 i `start-konfiguracji` v1.
