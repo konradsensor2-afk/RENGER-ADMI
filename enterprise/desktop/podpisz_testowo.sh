@@ -6,7 +6,7 @@
 # Wynik: dist/out/RAPORT_PODPISOW.txt, dist/out/RENGER_TEST_CODE_SIGNING.cer, zaktualizowany SHA256SUMS.txt
 set -euo pipefail
 cd "$(dirname "$0")"
-OUT=dist/out; TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+OUT="${OUT:-dist/out}"; TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 command -v osslsigncode >/dev/null || { echo "Brak osslsigncode (apt install osslsigncode)"; exit 2; }
 MODE=TEST
 if [ -n "${CERT_PFX:-}" ]; then MODE=PRODUKCYJNY; fi

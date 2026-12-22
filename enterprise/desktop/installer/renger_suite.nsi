@@ -1,16 +1,23 @@
 ; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.5 · By CCTVG
 ; Jeden instalator wszystkich programów Windows (wspólny silnik Electron, wybór programów na liście).
 ; Parametry: /DSRC_DIR /DOUTFILE /DICON /DLICENSE /DVERSION /DARCH (x64 | ia32)
+; /DONLY=manager|ochrona|serwer /DONLY_NAME="…" – instalator jednego programu, bez listy wyboru (build-32bit.sh)
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
+!include "WinVer.nsh"
 !define PRODUCT "RENGER"
 !define EXE "RENGER.exe"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RENGER SECURITY ENTERPRISE"
-Name "RENGER SECURITY ENTERPRISE ${VERSION} (${ARCH})"
-Caption "RENGER SECURITY ENTERPRISE – instalacja (${ARCH})"
+!ifdef ONLY
+  Name "${ONLY_NAME} ${VERSION} (${ARCH})"
+  Caption "${ONLY_NAME} – instalacja (${ARCH})"
+!else
+  Name "RENGER SECURITY ENTERPRISE ${VERSION} (${ARCH})"
+  Caption "RENGER SECURITY ENTERPRISE – instalacja (${ARCH})"
+!endif
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\RENGER\RENGER"
 RequestExecutionLevel user
@@ -25,11 +32,17 @@ VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "RENGER SECURITY ENTERPRISE RC 1.5"
+!ifdef ONLY
+!define MUI_WELCOMEPAGE_TEXT "SK NEXILIS POLAND$\r$\nBy CCTVG$\r$\n$\r$\nTen instalator zakłada na tym komputerze program:$\r$\n${ONLY_NAME}$\r$\n$\r$\nWymaga Windows 10 lub nowszego. Instalacja dla bieżącego użytkownika (bez uprawnień administratora). Wersja: ${ARCH}.$\r$\nPodpis cyfrowy: TESTOWY – Windows może pokazać ostrzeżenie SmartScreen."
+!else
 !define MUI_WELCOMEPAGE_TEXT "SK NEXILIS POLAND$\r$\nRENGER SECURITY ENTERPRISE$\r$\nBy CCTVG$\r$\n$\r$\nNa następnej stronie zaznacz programy dla tego komputera: RENGER Manager, RENGER Ochrona, RENGER Administrator Studio, RENGER Server Configuration.$\r$\n$\r$\nInstalacja dla bieżącego użytkownika (bez uprawnień administratora). Wersja: ${ARCH}.$\r$\nPodpis cyfrowy: TESTOWY – Windows może pokazać ostrzeżenie SmartScreen."
+!endif
 !define MUI_COMPONENTSPAGE_SMALLDESC
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${LICENSE}"
+!ifndef ONLY
 !insertmacro MUI_PAGE_COMPONENTS
+!endif
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -37,7 +50,27 @@ VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Polish"
 
+; Wspólny silnik wszystkich programów RENGER: uruchomionego programu nie da się nadpisać
+Function SprawdzZamkniecie
+  ${If} ${FileExists} "$INSTDIR\${EXE}"
+    ClearErrors
+    FileOpen $0 "$INSTDIR\${EXE}" a
+    ${If} ${Errors}
+      MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "Program RENGER jest uruchomiony. Zamknij wszystkie okna RENGER i kliknij Ponów." /SD IDCANCEL IDRETRY ponow
+      Abort
+      ponow:
+      Call SprawdzZamkniecie
+    ${Else}
+      FileClose $0
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
+  ${IfNot} ${AtLeastWin10}
+    MessageBox MB_ICONSTOP "RENGER wymaga Windows 10 lub nowszego. Na tym komputerze program się nie uruchomi." /SD IDOK
+    Abort
+  ${EndIf}
   !if "${ARCH}" == "x64"
     ${IfNot} ${RunningX64}
       MessageBox MB_ICONSTOP "To jest wersja 64-bitowa (x64). Na tym komputerze (Windows 32-bit) użyj 01_WINDOWS\ia32\RENGER_SETUP_ia32.exe."
@@ -53,6 +86,7 @@ FunctionEnd
 !macroend
 
 Section "-Wspólne pliki programu" SecCore
+  Call SprawdzZamkniecie
   SetOutPath "$INSTDIR"
   File /r "${SRC_DIR}/*"
   File "/oname=renger.ico" "${ICON}"
@@ -67,6 +101,28 @@ Section "-Wspólne pliki programu" SecCore
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
 SectionEnd
+; Klucz startowy: tylko gdy właściciel położył plik obok instalatora lub w głównym folderze paczki
+!macro KopiujKlucz
+  ${If} ${FileExists} "$EXEDIR\klucz_startowy.json"
+    CopyFiles /SILENT "$EXEDIR\klucz_startowy.json" "$INSTDIR\klucz_startowy.json"
+  ${ElseIf} ${FileExists} "$EXEDIR\..\..\klucz_startowy.json"
+    CopyFiles /SILENT "$EXEDIR\..\..\klucz_startowy.json" "$INSTDIR\klucz_startowy.json"
+  ${EndIf}
+!macroend
+!ifdef ONLY
+Section "-${ONLY_NAME}" SecOnly
+  !if "${ONLY}" == "manager"
+    !insertmacro Shortcut "RENGER MANAGER" "manager"
+  !else if "${ONLY}" == "ochrona"
+    !insertmacro Shortcut "RENGER OCHRONA" "ochrona"
+  !else if "${ONLY}" == "serwer"
+    !insertmacro Shortcut "RENGER SERVER CONFIGURATION" "serwer"
+    !insertmacro KopiujKlucz
+  !else
+    !error "Nieznany program: ${ONLY}"
+  !endif
+SectionEnd
+!else
 Section "RENGER Manager – kierownictwo (Adam, Komendant)" SecMan
   !insertmacro Shortcut "RENGER MANAGER" "manager"
 SectionEnd
@@ -76,14 +132,9 @@ SectionEnd
 Section /o "RENGER Administrator Studio – Super Administratorzy" SecStu
   !insertmacro Shortcut "RENGER ADMINISTRATOR STUDIO" "studio"
 SectionEnd
-; Klucz startowy: tylko gdy właściciel położył plik obok instalatora lub w głównym folderze paczki
 Section /o "RENGER Server Configuration – ludzie i serwer" SecSrv
   !insertmacro Shortcut "RENGER SERVER CONFIGURATION" "serwer"
-  ${If} ${FileExists} "$EXEDIR\klucz_startowy.json"
-    CopyFiles /SILENT "$EXEDIR\klucz_startowy.json" "$INSTDIR\klucz_startowy.json"
-  ${ElseIf} ${FileExists} "$EXEDIR\..\..\klucz_startowy.json"
-    CopyFiles /SILENT "$EXEDIR\..\..\klucz_startowy.json" "$INSTDIR\klucz_startowy.json"
-  ${EndIf}
+  !insertmacro KopiujKlucz
 SectionEnd
 
 LangString D_Man 1045 "Manager Online na komputerze: patrole, awizacje, alarmy, polecenia, procedury, raporty, wiadomości."
@@ -96,6 +147,7 @@ LangString D_Srv 1045 "Dodawanie ludzi (e-mail, hasło, rola), adres serwera fir
   !insertmacro MUI_DESCRIPTION_TEXT ${SecStu} $(D_Stu)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecSrv} $(D_Srv)
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
+!endif
 
 Section "Uninstall"
   Delete "$DESKTOP\RENGER MANAGER.lnk"

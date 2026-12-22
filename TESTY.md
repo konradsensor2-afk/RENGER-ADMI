@@ -4,6 +4,10 @@
 Szczegóły i logi: paczka `08_TESTY/00_PODSUMOWANIE_TESTOW.md`. SQL 257/257 · storage-gateway 16/16 (moto IAM/SigV4, Azurite, Storage Agent) · skrypty serwera 12/12 · poczta 13/13 · UI 104/104 · Electron 4/4 · docker compose config OK · deno check OK.
 Niewykonane: pełny stos kontenerów, Windows, APK/telefony, prawdziwe konta chmurowe, NAS SMB – lista `enterprise/paczka/rc13/TESTY_DO_WYKONANIA_U_KLIENTA.md`.
 
+## RC 1.5 – instalatory 32-bitowe (2026-12-22)
+Wine 9 (Windows 10, 32-bit): instalacja `/S` trzech programów po kolei – kod 0, pliki zgodne z kompilacją, skróty; instalacja przy uruchomionym RENGER – przerwana; odinstalowanie – bez pozostałości; Windows 7 – odmowa.
+Okna programów NIE sprawdzone w Wine: silnik Electron 33 kończy się tam przepełnieniem stosu, tak samo pusty program testowy. Nieuruchomione na prawdziwym Windows.
+
 ## Automatyczne
 | Data | Zakres | Narzędzie | Wynik | Dowód |
 |---|---|---|---|---|
