@@ -1,7 +1,7 @@
 ; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.5 · By CCTVG
 ; Jeden instalator wszystkich programów Windows (wspólny silnik Electron, wybór programów na liście).
 ; Parametry: /DSRC_DIR /DOUTFILE /DICON /DLICENSE /DVERSION /DARCH (x64 | ia32)
-; /DONLY=manager|ochrona|serwer /DONLY_NAME="…" – instalator jednego programu, bez listy wyboru (build-32bit.sh)
+; /DONLY=manager|ochrona|serwer /DONLY_NAME="…" – instalator jednego programu, bez listy wyboru (build-osobne.sh)
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
@@ -73,7 +73,11 @@ Function .onInit
   ${EndIf}
   !if "${ARCH}" == "x64"
     ${IfNot} ${RunningX64}
-      MessageBox MB_ICONSTOP "To jest wersja 64-bitowa (x64). Na tym komputerze (Windows 32-bit) użyj 01_WINDOWS\ia32\RENGER_SETUP_ia32.exe."
+      !ifdef ONLY
+        MessageBox MB_ICONSTOP "To jest wersja 64-bitowa. Na tym komputerze (Windows 32-bitowy) użyj pliku z dopiskiem 32bit." /SD IDOK
+      !else
+        MessageBox MB_ICONSTOP "To jest wersja 64-bitowa (x64). Na tym komputerze (Windows 32-bit) użyj 01_WINDOWS\ia32\RENGER_SETUP_ia32.exe."
+      !endif
       Abort
     ${EndIf}
   !endif

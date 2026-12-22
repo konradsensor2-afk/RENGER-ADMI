@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# RC 1.5: trzy osobne instalatory (Windows 10/11) – po jednym na program, bez listy wyboru.
+# Użycie: ./build-osobne.sh 32 | 64   (32 działa też na 64-bitowym Windows)
+# Wynik: dist/out<32|64>/RENGER_{KONFIGURACJA_SERWERA,MANAGER,OCHRONA}_<32|64>bit.exe + SHA256SUMS.txt
+# SKIP_PACKAGING=1 używa istniejącego dist/suite-<arch>. Potem podpis: OUT=dist/out64 ./podpisz_testowo.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+case "${1:-}" in 32) ARCH=ia32; DIR=win-ia32-unpacked;; 64) ARCH=x64; DIR=win-unpacked;; *) echo "Podaj 32 albo 64" >&2; exit 2;; esac
+B="$1"
+VERSION="$(node -p 'require("./package.json").version')"
+if [ "${SKIP_PACKAGING:-0}" != 1 ]; then
+  node prepare.js
+  npx electron-builder --win dir "--$ARCH" --config build-suite.json "--config.directories.output=dist/suite-$ARCH" --publish never
+fi
+MAKENSIS="${MAKENSIS:-$(command -v makensis)}"
+SRC="$PWD/dist/suite-$ARCH/$DIR"; [ -f "$SRC/RENGER.exe" ] || { echo "Brak $SRC" >&2; exit 2; }
+OUT="$PWD/dist/out$B"; rm -rf "$OUT"; mkdir -p "$OUT"
+jeden() { "$MAKENSIS" -V2 -DSRC_DIR="$SRC" -DARCH="$ARCH" -DONLY="$1" "-DONLY_NAME=$2" -DOUTFILE="$OUT/$3" \
+  -DICON="$PWD/build/icon.ico" -DLICENSE="$PWD/LICENCJA.txt" -DVERSION="$VERSION" installer/renger_suite.nsi; }
+jeden serwer "RENGER Konfiguracja serwera" "RENGER_KONFIGURACJA_SERWERA_${B}bit.exe" & p1=$!
+jeden manager "RENGER Manager" "RENGER_MANAGER_${B}bit.exe" & p2=$!
+wait $p1; wait $p2
+jeden ochrona "RENGER Ochrona" "RENGER_OCHRONA_${B}bit.exe"
+(cd "$OUT" && sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt)

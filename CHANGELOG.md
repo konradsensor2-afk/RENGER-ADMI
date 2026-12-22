@@ -6,7 +6,7 @@
 - Logowanie hasłem albo jednorazowym kodem w Ochronie, Managerze i telefonie. Konto bez przydziału nie wejdzie do programu.
 - Manager → „Obiekty i załoga”: Komendant dodaje obiekty i posterunki, przydziela ludzi, widzi kto jest na służbie; Super Administrator przydziela Komendantów.
 - Służba z posterunkiem w Ochronie i w telefonie (4.3).
-- Trzy osobne instalatory 32-bitowe (`enterprise/desktop/build-32bit.sh`): Konfiguracja serwera, Manager, Ochrona. Komunikat na Windows starszym niż 10 i gdy RENGER jest uruchomiony.
+- Osobne instalatory 32- i 64-bitowe (`enterprise/desktop/build-osobne.sh 32|64`): Konfiguracja serwera, Manager, Ochrona. Komunikat na Windows starszym niż 10 i gdy RENGER jest uruchomiony.
 - Bezpieczeństwo: konta sklepu CCTVG są dla RENGER niewidoczne i nietykalne (hasło, kod logowania, powiadomienia).
 
 ## RC 1.4 – 2026-12-22 (gałąź sk-nexilis-rc14)
