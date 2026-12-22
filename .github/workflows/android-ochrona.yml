@@ -1,0 +1,137 @@
+name: RENGER Ochrona na telefon – APK (Android)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ochrona-android]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: enterprise/android-manager
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Przygotuj projekt
+        shell: bash
+        run: |
+          ./przygotuj.sh ochrona
+          flutter create --platforms=android --org pl.sknexilis --project-name renger_manager .
+          rm -f test/widget_test.dart
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:networkSecurityConfig="@xml/siec" android:allowBackup="false"', 1)
+          assert 'android:label="renger_manager"' in s
+          s = s.replace('android:label="renger_manager"', 'android:label="RENGER Ochrona"')
+          # pełna nazwa klasy, bo aplikacja ma własny identyfikator (instaluje się obok Managera)
+          s = s.replace('android:name=".MainActivity"', 'android:name="pl.sknexilis.renger_manager.MainActivity"')
+          p.write_text(s)
+          x = Path("android/app/src/main/res/xml"); x.mkdir(parents=True, exist_ok=True)
+          # bez szyfrowania wolno tylko wewnątrz telefonu (127.0.0.1); do serwera zawsze HTTPS
+          (x / "siec.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain></domain-config></network-security-config>\n')
+          g = next(q for q in (Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")) if q.exists())
+          import re
+          t, n = re.subn(r'(applicationId\s*=?\s*)"pl\.sknexilis\.renger_manager"', r'\1"pl.sknexilis.renger_ochrona"', g.read_text())
+          assert n == 1; g.write_text(t)
+          # ekran nie gaśnie, dopóki Ochrona jest otwarta (inaczej milkną alarmy)
+          k = next(Path("android/app/src/main").rglob("MainActivity.kt"))
+          k.write_text('''package pl.sknexilis.renger_manager
+
+          import android.os.Bundle
+          import android.view.WindowManager
+          import io.flutter.embedding.android.FlutterActivity
+
+          class MainActivity : FlutterActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+              }
+          }
+          ''')
+          PY
+          cp -r android_icon_ochrona/. android/app/src/main/res/
+          flutter pub get
+          V=$(sed -n 's/^version: //p' pubspec.yaml); sed -i '/^flutter.version/d' android/local.properties; printf 'flutter.versionName=%s\nflutter.versionCode=%s\n' "${V%+*}" "${V#*+}" >> android/local.properties
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Testy na prawdziwym serwerze RENGER
+        run: ../serwer-windows/tests/start_dla_telefonu.sh && flutter test
+      - name: Zbuduj APK
+        shell: bash
+        run: |
+          buduj() { (cd android && chmod +x gradlew && for i in 1 2 3 4; do ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=$1 -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease && break; [ $i = 4 ] && exit 1; sleep $((i*30)); done); }
+          W=build/app/outputs/flutter-apk/app-release.apk; mkdir -p out
+          grep -q "kProba = false" lib/program.dart; buduj android-arm,android-arm64
+          for abi in armeabi-v7a arm64-v8a; do unzip -l $W | grep -q "lib/$abi/libapp.so" || { echo "Brak $abi w APK"; exit 1; }; done
+          cp $W out/RENGER_OCHRONA.apk && sha256sum out/RENGER_OCHRONA.apk
+          # ta sama aplikacja dla procesora emulatora, z podglądem ekranu dla testu
+          ./przygotuj.sh ochrona proba; buduj android-x64; unzip -l $W | grep -q lib/x86_64/libapp.so; cp $W out/proba.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: enterprise/android-manager/out/
+          if-no-files-found: error
+
+  emulator:
+    needs: apk
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: /tmp/apk
+      - run: cd enterprise/android-manager/proba && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --silent
+      - name: Serwer RENGER
+        run: enterprise/serwer-windows/tests/start_dla_telefonu.sh
+      - name: Włącz KVM
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: cd enterprise/android-manager/proba && timeout 900 node emulator.mjs /tmp/apk/proba.apk zrzuty 2>&1 | tee wynik.txt; grep -q "WSZYSTKO OK" wynik.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wynik-${{ matrix.api }}
+          path: |
+            enterprise/android-manager/proba/zrzuty/
+            enterprise/android-manager/proba/wynik.txt
+
+  # APK i wyniki prób w osobnej gałęzi, skąd pobieramy je do podpisania
+  publikuj:
+    needs: [apk, emulator]
+    if: ${{ !cancelled() && needs.apk.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/w
+      - run: |
+          cd /tmp/w && rm -f apk/proba.apk && (cd apk && sha256sum RENGER_OCHRONA.apk > suma.txt)
+          echo "${GITHUB_SHA}" > commit.txt; ls -laR .; git init -q -b apk-ochrona && git add . && git -c user.name="RENGER CI" -c user.email="ci@renger.invalid" commit -qm "RENGER Ochrona (telefon) z ${GITHUB_SHA}" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-ochrona

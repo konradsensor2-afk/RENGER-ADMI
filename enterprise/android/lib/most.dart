@@ -61,6 +61,17 @@ class Most {
     final p = r.uri.path;
     if (p.startsWith('/realtime/v1/websocket') && WebSocketTransformer.isUpgradeRequest(r)) return _naZywo(r);
     if (RegExp(r'^/(auth|rest|storage|functions)/v1/').hasMatch(p)) return _przekaz(r);
+    if (p == '/renger/zyje') {
+      // czy serwer firmy odpowiada – sam zasięg Wi-Fi w telefonie o tym nie mówi
+      try {
+        final o = await (await _klient.getUrl(Uri.parse('${serwer.url}/renger/info')).timeout(const Duration(seconds: 4))).close().timeout(const Duration(seconds: 4));
+        await o.drain<void>();
+        r.response.statusCode = o.statusCode == 200 ? HttpStatus.noContent : HttpStatus.serviceUnavailable;
+      } catch (_) {
+        r.response.statusCode = HttpStatus.serviceUnavailable;
+      }
+      return r.response.close();
+    }
     if (r.method != 'GET') {
       r.response.statusCode = HttpStatus.methodNotAllowed;
       return r.response.close();
@@ -70,6 +81,7 @@ class Most {
     if (plik == 'admin-studio/config.js') {
       r.response.headers.contentType = ContentType.parse(_typy['js']!);
       r.response.write('window.RengerTelefon = { otworz: (u, n) => Telefon.postMessage(JSON.stringify({ co: "otworz", url: u, nazwa: n || "" })), zapisz: (n, t) => Telefon.postMessage(JSON.stringify({ co: "zapisz", nazwa: n, tekst: t })), serwer: () => Telefon.postMessage(JSON.stringify({ co: "serwer" })) };\n'
+          '(() => { let ok = true; Object.defineProperty(navigator, "onLine", { get: () => ok, configurable: true }); const spr = async () => { let n = false; try { n = (await fetch("/renger/zyje", { cache: "no-store" })).ok; } catch (_) {} if (n !== ok) { ok = n; dispatchEvent(new Event(n ? "online" : "offline")); } }; setInterval(spr, 5000); document.addEventListener("visibilitychange", () => { if (!document.hidden) spr(); }); spr(); })();\n'
           'window.RENGER_CONFIG = ${jsonEncode({'supabaseUrl': adres, 'supabasePublishableKey': serwer.klucz, 'serwer': {'rodzaj': 'telefon', 'nazwa': serwer.nazwa, 'url': adres}})};');
       return r.response.close();
     }

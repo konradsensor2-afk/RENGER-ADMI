@@ -1,5 +1,5 @@
-// SK NEXILIS POLAND · RENGER MANAGER · RENGER SECURITY ENTERPRISE · By CCTVG
-// Manager na Androida: te same ekrany co w programie na Windows, połączone z serwerem firmowym w sieci Wi-Fi firmy.
+// SK NEXILIS POLAND · RENGER MANAGER / OCHRONA · RENGER SECURITY ENTERPRISE · By CCTVG
+// Manager i Ochrona na Androida (wybór: przygotuj.sh manager|ochrona → program.dart): te same ekrany co w programie na Windows, połączone z serwerem firmowym w sieci Wi-Fi firmy.
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,6 +12,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'most.dart';
+import 'program.dart';
 import 'serwer.dart';
 
 const kBg = Color(0xFF0D0F12), kPanel = Color(0xFF161A20), kAcc = Color(0xFFFF5A1F);
@@ -28,7 +29,7 @@ class ManagerApp extends StatelessWidget {
   final SerwerFirmowy? serwer;
   @override
   Widget build(BuildContext context) => MaterialApp(
-      title: 'RENGER Manager',
+      title: 'RENGER $kNazwa',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -55,7 +56,7 @@ class _StartState extends State<Start> {
           naglowek: const Column(children: [
             Text('SK NEXILIS POLAND', style: TextStyle(color: kAcc, letterSpacing: 4, fontWeight: FontWeight.w800, fontSize: 13)),
             SizedBox(height: 4),
-            Text('RENGER MANAGER', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            Text('RENGER $kNazwaDuza', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
             Text('RENGER SECURITY ENTERPRISE · By CCTVG', style: TextStyle(color: Color(0xFF8D98A6), fontSize: 12)),
           ]),
           gotowe: (s) async => setState(() => serwer = s))
@@ -89,7 +90,7 @@ class _EkranState extends State<Ekran> {
 
   Future<void> start() async {
     try {
-      await most.start();
+      await most.start(port: kPort);
       final w = WebViewController();
       await w.setJavaScriptMode(JavaScriptMode.unrestricted);
       await w.setBackgroundColor(kBg);
@@ -99,16 +100,17 @@ class _EkranState extends State<Ekran> {
       await w.setOnJavaScriptConfirmDialog((r) async => await okno(r.message, true) ?? false);
       final p = w.platform;
       if (p is AndroidWebViewController) {
+        if (kProba) await AndroidWebViewController.enableDebugging(true); // tylko wersja do testów w emulatorze
         await p.setMediaPlaybackRequiresUserGesture(false); // sygnał przy alarmie i SOS
         await p.setOnShowFileSelector((_) async {
           final f = await openFile(acceptedTypeGroups: const [XTypeGroup(label: 'PDF', extensions: ['pdf'], mimeTypes: ['application/pdf'])]);
           return f == null ? [] : [Uri.file(f.path).toString()];
         });
       }
-      await w.loadRequest(Uri.parse('${most.adres}/operacje/index.html?app=manager'));
+      await w.loadRequest(Uri.parse('${most.adres}/operacje/index.html?app=$kProgram'));
       if (mounted) setState(() => web = w);
     } catch (e) {
-      if (mounted) setState(() => blad = 'Nie uruchomiono Managera: $e');
+      if (mounted) setState(() => blad = 'Nie uruchomiono programu: $e');
     }
   }
 

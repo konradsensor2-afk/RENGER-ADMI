@@ -4,3 +4,5 @@ lib/serwer.dart
 build/
 .dart_tool/
 lib/most.dart
+lib/program.dart
+out/
