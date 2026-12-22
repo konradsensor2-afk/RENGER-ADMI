@@ -1,3 +1,4 @@
+update public.sk_settings set value='{"shared":false}' where key='system.auth';  -- dawny tryb kont (dane testowe dodawane wprost do Auth)
 -- Testy migracji 0002 (baza operacyjna). Dane fikcyjne.
 \set ON_ERROR_STOP on
 -- Konta testowe (właściciel bazy ustawia role bezpośrednio – tylko w teście)
@@ -188,7 +189,7 @@ select t.login('kom@sk.test','aal2',30); set role authenticated;
 select t.fail($$ select public.sk_admin_diagnostics() $$, '79 Komendant bez diagnostyki systemu');
 reset role;
 select t.login('adam@sk.test','aal2',30); set role authenticated;
-select t.eq($$ select jsonb_array_length(public.sk_admin_diagnostics()->'schema')::text $$, '10', '80 diagnostyka: wersja schematu');
+select t.eq($$ select jsonb_array_length(public.sk_admin_diagnostics()->'schema')::text $$, '12', '80 diagnostyka: wersja schematu');
 select t.eq($$ select (public.sk_admin_diagnostics()->>'overdue_commands') $$, '1', '81 diagnostyka: przeterminowane polecenia');
 create temp table snap as select public.sk_admin_config_snapshot() as s;
 reset role;

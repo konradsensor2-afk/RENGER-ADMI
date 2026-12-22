@@ -1,6 +1,7 @@
 // SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG – program Windows (Electron)
 // Bez telemetrii, bez zdalnej blokady, bez ukrytego dostępu. Kod: SK Nexilis (licencja Enterprise Lifetime).
-const { app, BrowserWindow, shell, protocol, net, Menu } = require("electron");
+const { app, BrowserWindow, shell, protocol, net, Menu, ipcMain } = require("electron");
+const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const pkg = require("./package.json");
@@ -25,11 +26,17 @@ const LOCAL_SUPABASE = pathToFileURL(path.join(__dirname, "app", "vendor", "supa
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
+// Klucz startowy (pierwsza konfiguracja bez hasła): plik kopiowany przez instalator do folderu programu
+const KLUCZ = path.join(app.isPackaged ? path.dirname(process.execPath) : __dirname, "klucz_startowy.json");
+const swoj = e => appKey === "serwer" && e.senderFrame?.url.startsWith(pathToFileURL(path.join(__dirname, "app")).toString());
+ipcMain.handle("renger:klucz", e => { if (!swoj(e)) return null; try { return fs.readFileSync(KLUCZ, "utf8").slice(0, 4096); } catch (_) { return null; } });
+ipcMain.handle("renger:klucz-usun", e => { if (swoj(e)) fs.rmSync(KLUCZ, { force: true }); });
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1366, height: 860, minWidth: 380, minHeight: 600, title: cfg.title, backgroundColor: "#0d0f12",
     icon: path.join(__dirname, "build", "icon.ico"),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, ...(appKey === "serwer" ? { preload: path.join(__dirname, "preload.js") } : {}) }
   });
   win.on("page-title-updated", e => e.preventDefault());
   // Linki zewnętrzne (mapa SOS, pobieranie) w przeglądarce systemowej

@@ -4,7 +4,7 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 
 ## Zanim cokolwiek zmienisz
 1. Przeczytaj `WZNOWIENIE.md` (ostatnie zadanie i następny krok), potem `POSTEP_PRAC.md` i `TODO.md`.
-2. Pracuj na gałęzi **`sk-nexilis-rc14`** (RC 1.4; wcześniej `sk-nexilis-rc13` – RC 1.3 Enterprise Multi-Server Edition; odbita od `sk-nexilis-enterprise` f84961d) prywatnego repozytorium `konradsensor2-afk/RENGER-ADMI`. Scalenie do `sk-nexilis-enterprise` – po akceptacji właściciela.
+2. Pracuj na gałęzi **`sk-nexilis-rc15`** (RC 1.5; wcześniej `sk-nexilis-rc14` – RC 1.4, `sk-nexilis-rc13` – RC 1.3 Enterprise Multi-Server Edition; odbita od `sk-nexilis-enterprise` f84961d) prywatnego repozytorium `konradsensor2-afk/RENGER-ADMI`. Scalenie do `sk-nexilis-enterprise` – po akceptacji właściciela.
    Nie wypychaj prac Enterprise do publicznego `renger-2.0.` ani do `main` bez zgody właściciela.
 3. **Nie zaczynaj od nowa.** Kontynuuj od pierwszego niezakończonego zadania w `TODO.md`.
 
@@ -13,6 +13,9 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 - Zero sekretów w repozytorium i w klientach: żadnego `service_role`, haseł poczty, kluczy API. Sekrety tylko w sekretach Edge Functions / Vault / GitHub Secrets.
 - Brak ukrytego dostępu CCTVG, zdalnej blokady, obowiązkowego abonamentu i telemetrii.
 - Role: `super_admin`, `komendant`, `ochrona`, `patrol`. **Nie dodawaj roli dowódcy zmiany.** Rola nigdy z imienia/nazwiska – tylko zaproszenie lub decyzja Super Admina.
+- 2FA dla Super Administratorów pozostaje obowiązkowe (decyzja właściciela 2026-12-22). Wyjątek: pierwsza konfiguracja z jednorazowym kluczem startowym (`start-konfiguracji`); klucza nigdy nie commituj.
+- Supabase `asuczudczefjjrubjxzh` jest wspólny ze sklepem CCTVG: RENGER nie może zmieniać haseł ani wydawać kodów dla kont spoza RENGER (`sk_profiles.managed`, `sk_account_managed`).
+- Komendant widzi i zmienia tylko obiekty przydzielone w `sk_site_commanders`; egzekwuje to baza.
 - Ostatni aktywny Super Admin chroniony przed usunięciem i odebraniem roli (wyzwalacz w bazie).
 - Zdjęcie nieawizowanego pojazdu wysyłane tylko po ręcznej decyzji pracownika.
 - Moduł pożarowy tylko rejestruje i powiadamia – nie steruje SSP (brak resetu/wyciszania).
@@ -23,7 +26,7 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 ## Po każdym zadaniu
 1. Uruchom testy: `bash enterprise/supabase/tests/run_tests.sh` (PostgreSQL), `enterprise/supabase/functions/storage-gateway/run_gateway_tests.sh`, `enterprise/server/scripts/test_serwer_lokalnie.sh` oraz testy UI w `enterprise/manager-online/tests/` (Studio, Server Configuration, Operacje).
 2. Zaktualizuj `POSTEP_PRAC.md`, `TODO.md`, `TESTY.md`, `CHANGELOG.md`, `WZNOWIENIE.md`.
-3. Commit z opisem po polsku i push gałęzi `sk-nexilis-rc13`.
+3. Commit z opisem po polsku i push bieżącej gałęzi roboczej (`sk-nexilis-rc15`).
 
 ## Mapa katalogów
 - `/` – istniejący RENGER MANAGER (Electron + `index.html`), zachowany bez zmian funkcjonalnych.

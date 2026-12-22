@@ -14,7 +14,7 @@
     backup_schedule: { enabled: true, frequency: "daily", at_hour: 2, keep_last: 14, last_run_at: new Date().toISOString(), last_status: "ok" }, errors_24h: 1 };
   const users = [
     { id: "u-adam", email: "adam.test@sknexilis.test", full_name: "Adam Testowy", role: S.role, is_active: true },
-    { id: "u-pat", email: "patrol1@sknexilis.test", full_name: "Jan Przykładowy", role: "patrol", is_active: true }];
+    { id: "u-pat", email: "patrol1@sknexilis.test", full_name: "Jan Przykładowy", role: "patrol", is_active: true, managed: true, apps: [] }];
   const tables = {
     sk_profiles: users,
     sk_notifications: [{ id: 1, title: "Zmiana uprawnień", body: "patrol1@sknexilis.test: patrol → ochrona", created_at: new Date().toISOString() }],
@@ -94,7 +94,17 @@
       upload: async (p) => { S.calls.push(["upload", p]); return { error: null }; } }) },
     functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.body]);
       if (n === "most-logowania") return { data: { access_token: "a", refresh_token: "b", user_id: "srv-adam" }, error: null };
+      const zle = (m, status = 403) => ({ data: null, error: { message: "x", context: { status, json: async () => ({ error: m }) } } });
       if (n === "admin-konta") return { data: o.body.action === "add" ? { ok: true, email: o.body.email, user_id: "u-new" } : { ok: true, email: "jan.guard@gmail.com", code: "24681357" }, error: null };
+      if (n === "start-konfiguracji") { const b = o.body, L = S.start = S.start || { ppl: [{ id: "u-w", email: "wlasciciel@cctvg.test", full_name: "Właściciel", role: "super_admin", is_active: true, managed: false, apps: [] }], server: null };
+        if (b.key !== "a".repeat(64) || L.done) return zle("Klucz startowy jest nieprawidłowy, wygasł albo konfiguracja jest już zakończona");
+        if (b.action === "state") return { data: { people: L.ppl, server: L.server }, error: null };
+        if (b.action === "add") { if (L.ppl.some(x => x.email === b.email)) return zle("Konto " + b.email + " już istnieje", 400); L.ppl.push({ id: "n" + L.ppl.length, email: b.email, full_name: b.full_name, role: b.role, apps: b.apps, is_active: true, managed: true }); return { data: { ok: true, email: b.email, user_id: "n", existed: false }, error: null }; }
+        if (b.action === "change") Object.assign(L.ppl.find(x => x.id === b.user_id), { role: b.role, apps: b.apps });
+        if (b.action === "active") L.ppl.find(x => x.id === b.user_id).is_active = b.on;
+        if (b.action === "server") L.server = { url: b.url, publishable: b.publishable };
+        if (b.action === "finish") { if (!L.ppl.some(x => x.role === "super_admin" && x.managed)) return zle("Najpierw dodaj co najmniej jednego Super Administratora z hasłem", 400); L.done = true; }
+        return { data: { ok: true }, error: null }; }
       if (n === "mail-intake" && o.body.action === "test") return { data: { ok: true, mailbox: "INBOX", messages: 12, unseen: 2, warning: null }, error: null };
       if (n === "mail-intake" && o.body.action === "run") return { data: { ok: true, processed: 2, accepted: 1, needs_review: 0, rejected: 1, duplicates: 0, errors: [] }, error: null };
       if (n.startsWith("storage-gateway?op=test")) { const t = S.infra.targets.find(x => x.id === o.body.target_id);

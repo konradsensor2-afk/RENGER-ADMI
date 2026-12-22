@@ -1,4 +1,4 @@
-# 03_SERVER – RENGER Server (Supabase Self-Hosted + moduły RENGER) · RC 1.4
+# 03_SERVER – RENGER Server (Supabase Self-Hosted + moduły RENGER) · RC 1.5
 
 **Podział danych:** Supabase CCTVG = konta (e-mail, imię, rola). Ten serwer = awizacje, zdjęcia, patrole, raporty i cała reszta.
 **Certyfikat:** telefony z Androidem nie ufają certyfikatowi wewnętrznemu (`--tls internal`). Do pracy z telefonami użyj `--tls letsencrypt` albo publicznego certyfikatu firmy (`--tls own`).
@@ -7,7 +7,7 @@
 Zawartość:
 - `supabase-docker/` – oficjalny Supabase Self-Hosted (Apache 2.0, commit 0ceff90, bez zmian)
 - `docker-compose.renger.yml` – nakładka RENGER (funkcje serwera, migrator, Storage Agent, zadania okresowe, HTTPS)
-- `renger/` – migracje SQL 0001–0010, funkcje serwera, Storage Agent, konfiguracja Caddy
+- `renger/` – migracje SQL 0001–0012, funkcje serwera, Storage Agent, konfiguracja Caddy
 - `scripts/` – instalacja, diagnostyka, kopie, przywracanie, aktualizacja, obrazy offline
 - `WYMAGANIA_TECHNICZNE.md` – sprzęt, sieć, certyfikaty, NAS, chmura, kopie, RODO
 

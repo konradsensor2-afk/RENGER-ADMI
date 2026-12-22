@@ -12,8 +12,8 @@ psql -q -d "$DB" -f "$ENT/supabase/tests/00_supabase_auth_shim.sql"
 cp "$ENT"/supabase/migrations/*.sql "$W/" ; mkdir -p "$W/m" && mv "$W"/*.sql "$W/m/"
 
 echo "== migracje.sh"
-PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out1" && grep -q "nałożono 10" "$W/out1" && ok "pierwsze uruchomienie: 10 migracji" || { cat "$W/out1"; ko "pierwsze uruchomienie"; }
-PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out2" && grep -q "nałożono 0, pominięto (już nałożone) 10" "$W/out2" && ok "ponowne uruchomienie: nic do zrobienia" || ko "ponowne uruchomienie"
+PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out1" && grep -q "nałożono 12" "$W/out1" && ok "pierwsze uruchomienie: 12 migracji" || { cat "$W/out1"; ko "pierwsze uruchomienie"; }
+PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out2" && grep -q "nałożono 0, pominięto (już nałożone) 12" "$W/out2" && ok "ponowne uruchomienie: nic do zrobienia" || ko "ponowne uruchomienie"
 echo "-- zmiana" >> "$W/m/20261220_0003_storage_cron.sql"
 set +e; PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out3" 2>&1; rc=$?; set -e
 [ $rc = 3 ] && ok "zmieniona, już nałożona migracja zatrzymuje proces (kod 3)" || ko "brak wykrycia zmiany ($rc)"
@@ -26,6 +26,7 @@ rm "$W/m/20261220_0099_zla.sql"
 
 echo "== kopia_zapasowa.sh / przywroc.sh"
 psql -q -d "$DB" <<'SQL'
+update public.sk_settings set value='{"shared":false}' where key='system.auth';
 insert into auth.users(email) values ('adam@sk.test'),('och@sk.test');
 update public.sk_profiles set is_active = true, role = case email when 'adam@sk.test' then 'super_admin' else 'ochrona' end;
 insert into public.sk_objects(category, object_key, target_id, sha256, size_bytes)

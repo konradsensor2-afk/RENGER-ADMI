@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RC 1.4: buduje programy Windows w DWÓCH architekturach – x64 (specyfikacja RC 1.4) i ia32 (32-bit, starsze stanowiska) –
+# RC 1.5: buduje programy Windows w DWÓCH architekturach – x64 (specyfikacja RC 1.5) i ia32 (32-bit, starsze stanowiska) –
 # na Linuksie lub Windows (Git Bash), bez Wine:
 #  1) electron-builder pakuje każdy program (target "dir"),
 #  2) makensis tworzy instalatory i START_RENGER.exe.
@@ -36,7 +36,7 @@ cp installer/diagnostyka.ps1 installer/sprawdz_sumy.ps1 "$OUT/04_SERVER_CONFIGUR
 "$MAKENSIS" -V2 -DOUTFILE="$PWD/$OUT/START_RENGER.exe" -DICON="$PWD/build/icon.ico" -DVERSION="$VERSION" installer/start.nsi
 (cd "$OUT" && find . -name '*.exe' | sort | xargs sha256sum > SHA256SUMS.txt && cat SHA256SUMS.txt)
 {
-  echo "RENGER RC 1.4 – raport kompilacji programów Windows"
+  echo "RENGER RC 1.5 – raport kompilacji programów Windows"
   echo "Data: $(date -Iseconds)   Wersja: $VERSION   Host: $(uname -srm)"
   echo "Electron: $(node -p 'require("./node_modules/electron/package.json").version')   electron-builder: $(node -p 'require("./node_modules/electron-builder/package.json").version')   NSIS: $("$MAKENSIS" -VERSION 2>/dev/null)"
   echo "Architektury: $ARCHS"

@@ -1,3 +1,4 @@
+update public.sk_settings set value='{"shared":false}' where key='system.auth';  -- dawny tryb kont (dane testowe dodawane wprost do Auth)
 -- RC 1.4: konta po e-mailu, most logowania, kontrola paki, formularz awizacji
 alter function t.login(text,text,int,int) security definer;
 insert into public.sk_invitations(email,role,full_name) values ('adam@sk.test','super_admin','Adam'),('och@sk.test','ochrona','Ola'),('pat@sk.test','patrol','Piotr'),('kom@sk.test','komendant','Kazik');
@@ -11,6 +12,9 @@ select t.fail($$select public.sk_admin_add_email('zly','patrol')$$,'zły adres o
 select t.fail($$select public.sk_admin_add_email('x@y.pl',null)$$,'brak roli odrzucony');
 select t.ok($$select public.sk_admin_add_email('sklep@klient.test','patrol','Klient')$$,'istniejące konto Auth bez roli dostaje rolę');
 select t.eq($$select role||is_active from public.sk_profiles where email='sklep@klient.test'$$,'patroltrue','rola nadana');
+select t.fail($$select public.sk_admin_login_code_allowed(current_setting('t.och')::uuid)$$,'kod dla konta spoza RENGER odrzucony');
+reset role; set role service_role; select public.sk_account_mark_managed(current_setting('t.och')::uuid); reset role; set role authenticated;
+select t.login('adam@sk.test');
 select t.eq($$select public.sk_admin_login_code_allowed(current_setting('t.och')::uuid)$$,'och@sk.test','kod startowy dla ochrony');
 select t.fail($$select public.sk_admin_login_code_allowed(current_setting('t.adam')::uuid)$$,'brak kodu startowego dla Super Admina');
 select t.ok($$select public.sk_admin_set_setting('server.dane','{"url":"https://renger.sk.test","publishable":"k"}')$$,'zapis adresu serwera');

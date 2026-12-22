@@ -2,7 +2,7 @@
 // Program loguje się w Supabase CCTVG (tylko e-mail i rola), a tu wymienia ten token na sesję serwera firmowego.
 // Zmienne: RENGER_KONTA_URL i RENGER_KONTA_KEY (adres i klucz PUBLICZNY Supabase CCTVG). Tokenu nie zapisujemy.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { claims, decide } from "./logic.ts";
+import { claims, decide, zaloga } from "./logic.ts";
 const cors = { "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") ?? "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -12,8 +12,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Dozwolona tylko metoda POST" }, 405);
   const base = (Deno.env.get("RENGER_KONTA_URL") ?? "").replace(/\/+$/, ""), key = Deno.env.get("RENGER_KONTA_KEY") ?? "";
   if (!base.startsWith("https://") || !key) return json({ error: "Serwer: brak ustawień RENGER_KONTA_URL / RENGER_KONTA_KEY" }, 503);
-  let token = "";
-  try { token = String((await req.json()).token ?? ""); } catch { /* niżej */ }
+  let token = "", action = "";
+  try { const b = await req.json(); token = String(b.token ?? ""); action = String(b.action ?? ""); } catch { /* niżej */ }
   if (token.split(".").length !== 3 || token.length > 8000) return json({ error: "Brak zalogowania" }, 401);
   try {
     const headers = { apikey: key, Authorization: "Bearer " + token, "Content-Type": "application/json" }, signal = AbortSignal.timeout(10000);
@@ -30,6 +30,25 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, opt);
     const local = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, opt);
     const find = async () => (await admin.from("sk_profiles").select("id").eq("email", d.email).maybeSingle()).data?.id as string | undefined;
+    // Załoga: Komendant lub Super Administrator pobiera listę kont, aby ludzie byli widoczni przed pierwszym logowaniem
+    if (action === "zaloga") {
+      if (d.error || !["super_admin", "komendant"].includes(d.role)) return json({ error: "Brak uprawnień" }, 403);
+      const r = await fetch(base + "/rest/v1/rpc/sk_crew_list", { method: "POST", headers, body: "{}", signal });
+      if (!r.ok) return json({ error: "Nie pobrano listy kont" }, 502);
+      const { data: local } = await admin.from("sk_profiles").select("id,email,full_name,role,is_active").limit(2000);
+      const have = new Map((local ?? []).map((x) => [x.email, x])); let zmiany = 0; const bledy: string[] = [];
+      for (const o of zaloga(await r.json())) {
+        const l = have.get(o.email), role = o.is_active ? o.role : "brak";
+        if (l && l.role === role && l.is_active === o.is_active && (!o.full_name || l.full_name === o.full_name)) continue;
+        try {
+          let uid = l?.id as string | undefined;
+          if (!uid) { if (!o.is_active) continue; const { data, error } = await admin.auth.admin.createUser({ email: o.email, email_confirm: true }); if (error) throw error; uid = data.user.id; }
+          const { error } = await admin.rpc("sk_bridge_profile", { p_user: uid, p_email: o.email, p_name: o.full_name, p_role: role, p_active: o.is_active });
+          if (error) throw error; zmiany++;
+        } catch (e) { bledy.push(o.email); console.error("zaloga", (e as Error)?.message); }
+      }
+      return json({ ok: true, zmiany, bledy });
+    }
     let id = await find();
     if (d.error) {
       if (id && d.disable) await admin.rpc("sk_bridge_profile", { p_user: id, p_email: d.email, p_name: null, p_role: "brak", p_active: false });

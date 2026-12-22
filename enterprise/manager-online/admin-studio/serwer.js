@@ -55,7 +55,14 @@ window.RengerSerwer = (() => {
       return "Serwer odpowiedział: HTTP " + r.status + ". Sprawdź klucz publiczny.";
     } catch (_) { return "Nie można połączyć się z serwerem. Sprawdź adres, sieć i certyfikat HTTPS."; } finally { clearTimeout(t); }
   }
-  return { connect, drop, test };
+  /** Pobiera na serwer firmowy listę kont (Komendant, Super Administrator), aby załoga była widoczna przed pierwszym logowaniem. */
+  async function zaloga(auth) {
+    if (!db) return "Brak serwera";
+    const { data: a } = await auth.auth.getSession();
+    const { data, error } = await db.functions.invoke("most-logowania", { body: { token: a.session?.access_token || "", action: "zaloga" } });
+    return error ? ((await error.context?.json?.().catch(() => null))?.error || error.message) : data?.bledy?.length ? "Nie pobrano: " + data.bledy.join(", ") : null;
+  }
+  return { connect, drop, test, zaloga };
 })();
 // Okno pytania – zastępuje window.prompt, którego programy Windows (Electron) nie obsługują.
 window.pytaj = (text, value = "") => new Promise(done => {
@@ -68,3 +75,18 @@ window.pytaj = (text, value = "") => new Promise(done => {
   d.onkeydown = e => { if (e.key === "Escape") end(null); };
   document.body.appendChild(d); i.focus(); i.select();
 });
+// Wybór z listy z wyszukiwarką: items = [{ id, name, sub }]
+window.wybierz = (title, items, empty = "Brak osób do wyboru.") => new Promise(done => {
+  const d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:99;padding:16px";
+  d.innerHTML = '<div class="card" style="width:min(460px,100%);max-height:80vh;display:flex;flex-direction:column"><h3 style="margin-top:0"></h3><input placeholder="Szukaj"><div class="lista" style="overflow:auto;margin:10px 0;display:grid;gap:6px"></div><button class="btn sec" type="button">Anuluj</button></div>';
+  const q = d.querySelector("input"), list = d.querySelector(".lista"), end = v => { d.remove(); done(v); };
+  d.querySelector("h3").textContent = title;
+  const draw = () => { list.textContent = ""; const f = items.filter(x => (x.name + " " + (x.sub || "")).toLowerCase().includes(q.value.trim().toLowerCase()));
+    if (!f.length) list.append(Object.assign(document.createElement("p"), { className: "muted", textContent: empty }));
+    f.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.dataset.pick = x.id; b.style.cssText = "text-align:left;background:#0f1216;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer";
+      b.append(Object.assign(document.createElement("b"), { textContent: x.name })); if (x.sub) b.append(Object.assign(document.createElement("div"), { className: "muted", textContent: x.sub, style: "font-size:12px" })); b.onclick = () => end(x.id); list.append(b); }); };
+  q.oninput = draw; d.querySelector(".btn.sec").onclick = () => end(null); d.onkeydown = e => { if (e.key === "Escape") end(null); };
+  document.body.appendChild(d); draw(); q.focus();
+});
+// Hasło łatwe do przepisania, ale losowe (ok. 70 bitów): bez samogłosek i znaków podobnych do siebie
+window.nowehaslo = () => { const a = "bcdfghjkmnpqrstvwxz23456789"; for (;;) { const r = crypto.getRandomValues(new Uint32Array(15)), t = [...r].map(x => a[x % a.length]); const h = [t.slice(0, 5), t.slice(5, 10), t.slice(10)].map(x => x.join("")).join("-"); if (/\d/.test(h) && /[a-z]/.test(h)) return h; } };

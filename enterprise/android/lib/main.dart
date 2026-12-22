@@ -25,7 +25,7 @@ import 'porownanie.dart';
 
 part 'paka.dart';
 
-const appVersion = '4.2.0';
+const appVersion = '4.3.0';
 // Logowanie: Supabase CCTVG (tylko e-mail i rola). Klucz publiczny. Dane trafiają na serwer firmowy.
 const kKontaUrl = 'https://asuczudczefjjrubjxzh.supabase.co';
 const kKontaKey = 'sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85';
@@ -457,9 +457,9 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  final email = TextEditingController(), kod = TextEditingController(), etykieta = TextEditingController(text: 'Telefon służbowy');
+  final email = TextEditingController(), kod = TextEditingController(), haslo = TextEditingController(), etykieta = TextEditingController(text: 'Telefon służbowy');
   String? blad, info, serwerBlad;
-  bool praca = false, odmowa = false;
+  bool praca = false, odmowa = false, kodem = false;
   Map<String, dynamic>? profil;
 
   @override
@@ -538,17 +538,23 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> zaloguj() async {
     final e = _adres(), k = kod.text.replaceAll(RegExp(r'\s'), '');
     if (e == null) return;
-    if (!RegExp(r'^\d{6,10}$').hasMatch(k)) return setState(() => blad = 'Wpisz kod (same cyfry)');
+    if (kodem && !RegExp(r'^\d{6,10}$').hasMatch(k)) return setState(() => blad = 'Wpisz kod (same cyfry)');
+    if (!kodem && haslo.text.isEmpty) return setState(() => blad = 'Wpisz hasło');
     setState(() {
       praca = true;
       blad = info = null;
     });
     try {
-      await Sync.i.konto.auth.verifyOTP(email: e, token: k, type: OtpType.email);
+      if (kodem) {
+        await Sync.i.konto.auth.verifyOTP(email: e, token: k, type: OtpType.email);
+      } else {
+        await Sync.i.konto.auth.signInWithPassword(email: e, password: haslo.text);
+      }
       kod.clear();
+      haslo.clear();
       await _start();
     } on AuthException catch (_) {
-      blad = 'Kod nieprawidłowy lub wygasł. Poproś o nowy.';
+      blad = kodem ? 'Kod nieprawidłowy lub wygasł. Poproś o nowy.' : 'Błędny e-mail lub hasło';
     } catch (_) {
       blad = 'Brak połączenia. Sprawdź internet.';
     }
@@ -575,14 +581,16 @@ class _AuthGateState extends State<AuthGate> {
         const SizedBox(height: 24),
         TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-mail nadany przez administratora')),
         const SizedBox(height: 10),
-        TextField(controller: kod, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 24, letterSpacing: 4), decoration: const InputDecoration(labelText: 'Jednorazowy kod')),
+        if (!kodem) TextField(controller: haslo, obscureText: true, onSubmitted: (_) => zaloguj(), decoration: const InputDecoration(labelText: 'Hasło')),
+        if (kodem) TextField(controller: kod, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 24, letterSpacing: 4), decoration: const InputDecoration(labelText: 'Jednorazowy kod')),
         const SizedBox(height: 10),
         TextField(controller: etykieta, decoration: const InputDecoration(labelText: 'Nazwa tego telefonu (przy pierwszym logowaniu)')),
         if (blad != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(blad!, style: const TextStyle(color: kRed))),
         if (info != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(info!, style: const TextStyle(color: kOk))),
         const SizedBox(height: 16),
         ElevatedButton(onPressed: praca ? null : zaloguj, child: Text(praca ? 'Proszę czekać…' : 'Zaloguj')),
-        TextButton(onPressed: praca ? null : wyslijKod, child: const Text('Wyślij kod na e-mail')),
+        TextButton(onPressed: praca ? null : () => setState(() { kodem = !kodem; blad = info = null; }), child: Text(kodem ? 'Mam hasło' : 'Mam kod')),
+        if (kodem) TextButton(onPressed: praca ? null : wyslijKod, child: const Text('Wyślij kod na e-mail')),
       ])));
     }
     if (odmowa || Sync.i.uid == null) {
@@ -601,6 +609,10 @@ class _AuthGateState extends State<AuthGate> {
     final rola = profil?['role'] as String?;
     if (profil != null && (profil!['is_active'] != true || rola == null || rola == 'brak')) {
       return _Blokada(tekst: 'Konto nieaktywne lub bez roli.', onWyloguj: wyloguj);
+    }
+    final programy = profil?['apps'];
+    if (programy is List && !programy.contains('telefon')) {
+      return _Blokada(tekst: 'To konto nie ma dostępu do aplikacji na telefon. Dostęp nadaje Super Administrator.', onWyloguj: wyloguj);
     }
     return HomePage(profil: profil ?? const {}, onWyloguj: wyloguj);
   }
@@ -661,7 +673,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  String? sluzbaId;
+  String? sluzbaId, posterunek;
   DateTime? sluzbaOd;
   RealtimeChannel? kanal;
 
@@ -672,6 +684,7 @@ class _HomePageState extends State<HomePage> {
     if (c is Map) {
       sluzbaId = c['id'];
       sluzbaOd = DateTime.tryParse(c['od'] ?? '');
+      posterunek = c['posterunek'];
     }
     _pobierzSlowniki();
     kanal = Sync.i.db
@@ -701,6 +714,7 @@ class _HomePageState extends State<HomePage> {
     if (!Sync.i.online) return;
     final db = Sync.i.db;
     try {
+      await Sync.i.putCache('posterunki', await db.rpc('sk_my_posts'));
       await Sync.i.putCache('trasy', await db.from('sk_routes').select('id,name,max_duration_min').eq('is_active', true).order('name'));
       await Sync.i.putCache('punkty', await db.from('sk_route_points').select('route_id,seq,sk_checkpoints(id,tag_uid,name)').order('seq'));
       await Sync.i.putCache('wszystkie_punkty', await db.from('sk_checkpoints').select('id,tag_uid,name').eq('is_active', true));
@@ -714,11 +728,26 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> sluzba() async {
     if (sluzbaId == null) {
+      // Posterunek z przydziału Komendanta; przy jednym wybiera się sam
+      final lista = ((Sync.i.cache['posterunki'] ?? []) as List).map((e) => Map<String, dynamic>.from(e)).toList();
+      Map<String, dynamic>? p = lista.length == 1 ? lista.first : null;
+      if (lista.length > 1) {
+        p = await showModalBottomSheet<Map<String, dynamic>>(
+            context: context,
+            backgroundColor: kPanel,
+            builder: (c) => SafeArea(
+                    child: ListView(shrinkWrap: true, children: [
+                  const ListTile(title: Text('Na którym posterunku zaczynasz?', style: TextStyle(fontWeight: FontWeight.w800))),
+                  for (final x in lista) ListTile(leading: const Icon(Icons.location_on, color: kAcc), title: Text(x['post'] ?? ''), subtitle: Text(x['site'] ?? ''), onTap: () => Navigator.pop(c, x)),
+                ])));
+        if (p == null || !mounted) return;
+      }
+      posterunek = p == null ? null : '${p['site']} · ${p['post']}';
       final id = uuid4();
-      await Sync.i.insert('sk_duties', {'id': id, 'client_uuid': uuid4(), 'user_id': Sync.i.uid, 'started_at': DateTime.now().toUtc().toIso8601String()});
+      await Sync.i.insert('sk_duties', {'id': id, 'client_uuid': uuid4(), 'user_id': Sync.i.uid, 'post_id': p?['post_id'], 'started_at': DateTime.now().toUtc().toIso8601String()});
       sluzbaId = id;
       sluzbaOd = DateTime.now();
-      await Sync.i.putCache('sluzba', {'id': id, 'od': sluzbaOd!.toIso8601String()});
+      await Sync.i.putCache('sluzba', {'id': id, 'od': sluzbaOd!.toIso8601String(), 'posterunek': posterunek});
       await _pobierzSlowniki();
       if (mounted) toast(context, 'Rozpoczęto służbę ${hhmm(sluzbaOd!)}');
     } else {
@@ -726,6 +755,7 @@ class _HomePageState extends State<HomePage> {
       await Sync.i.rpcQueued('sk_end_duty', {'p_duty': sluzbaId});
       sluzbaId = null;
       sluzbaOd = null;
+      posterunek = null;
       await Sync.i.putCache('sluzba', null);
       if (mounted) toast(context, 'Służba zakończona');
     }
@@ -768,6 +798,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: sluzba,
               icon: Icon(sluzbaId == null ? Icons.play_arrow : Icons.stop),
               label: Text(sluzbaId == null ? 'ROZPOCZNIJ SŁUŻBĘ' : 'ZAKOŃCZ SŁUŻBĘ (od ${hhmm(sluzbaOd ?? DateTime.now())})')),
+          if (sluzbaId != null && posterunek != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(posterunek!, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
           const SizedBox(height: 14),
           GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.25, children: [
             kafel(Icons.nfc, 'Patrol NFC', () => PatrolPage(sluzbaId: sluzbaId)),

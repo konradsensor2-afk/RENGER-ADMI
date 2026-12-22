@@ -19,3 +19,10 @@ export function decide(user: { id?: string; email?: string }, who: Who, c: Claim
   if (out.role === "super_admin" && !out.mfaAt) return { ...out, error: "Super Administrator musi potwierdzić logowanie kodem 2FA" };
   return out;
 }
+
+/** Lista kont z Supabase CCTVG: tylko poprawne wpisy, bez powtórzeń. */
+export function zaloga(rows: unknown): { email: string; full_name: string | null; role: string; is_active: boolean }[] {
+  const seen = new Set<string>();
+  return (Array.isArray(rows) ? rows : []).map((x) => ({ email: String(x?.email ?? "").toLowerCase(), full_name: x?.full_name ? String(x.full_name).slice(0, 120) : null, role: String(x?.role ?? ""), is_active: x?.is_active === true }))
+    .filter((x) => /^[^@\s]+@[^@\s]+$/.test(x.email) && ROLES.includes(x.role) && !seen.has(x.email) && !!seen.add(x.email)).slice(0, 500);
+}

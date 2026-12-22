@@ -3,7 +3,7 @@
 #
 # Dodaje:
 #   * funkcje serwera RENGER (Edge Functions) + sekrety magazynów z pliku renger-secrets.env (poza repozytorium)
-#   * renger-migrator     – jednorazowo nakłada migracje SQL RENGER (0001…0010) w kolejności, z kontrolą SHA256
+#   * renger-migrator     – jednorazowo nakłada migracje SQL RENGER (0001…0012) w kolejności, z kontrolą SHA256
 #   * renger-storage-agent – magazyn plików na dysku serwera lub zamontowanym udziale NAS / SMB
 #   * renger-maintenance  – co 5 min: stan magazynów, migracje danych, retencja (RODO), kopie z harmonogramu
 #   * Caddy z certyfikatem: Let's Encrypt / wewnętrzny CA firmy / własny certyfikat (caddy/Caddyfile.renger)

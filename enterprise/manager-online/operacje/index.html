@@ -61,6 +61,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 @media (max-width:820px){.layout{grid-template-columns:1fr}nav.side{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;overflow-x:auto;padding:6px;border-right:0;border-top:2px solid var(--acc)}
  nav.side button{flex-direction:column;gap:2px;font-size:11px;min-width:72px;margin:0;justify-content:center}nav.side .badge{margin:0}main{padding:12px 10px 90px}.vendor{display:none}#kpis{grid-template-columns:repeat(2,1fr)}}
 @media print{.brandbar,nav,.noprint,.toast{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:1px solid #999;background:#fff;color:#000}.layout{display:block}}
+.site{border-left:5px solid var(--acc);padding:16px}.site>.row h3{margin:0;font-size:20px}.posts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:14px}
+.post{border:1px solid var(--line);border-radius:12px;background:#0f1216;padding:12px;display:flex;flex-direction:column;gap:8px}.post.on{border-color:#2fbf7188}.post.empty{border-color:#ff4d4f88}.post>.row b{font-size:16px}
+.who{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#1d222a}.who small{display:block;color:var(--muted);font-size:12px}.who .dot{width:12px;height:12px;border-radius:50%;background:#55606e}.who.on .dot{background:var(--ok);box-shadow:0 0 0 4px #2fbf7126}.who.sos{outline:2px solid var(--bad)}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:16px;padding:4px 8px;border-radius:8px}.x:hover,.x:focus-visible{color:#fff;background:#2a313b}
+.kpi.ok{border-color:var(--ok)}
 </style>
 </head>
 <body>
@@ -101,8 +106,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     <div class="head"><div class="c">SK NEXILIS POLAND · RENGER <span id="roleLabel"></span></div><h2 id="hello"></h2></div>
     <div id="offlineNote" class="note hidden"></div>
 
-    <div id="sec-dash"><div class="grid" id="kpis"></div>
+    <div id="sec-dash"><div id="dutyBar" class="card hidden"></div><div class="grid" id="kpis"></div>
       <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Powiadomienia</h3><div id="notifList" class="muted">Brak.</div></div></div>
+
+    <div id="sec-crew" class="hidden">
+      <div class="grid" id="crewKpis"></div>
+      <div class="row" style="margin:14px 0"><button class="btn" id="btnSiteAdd">Dodaj obiekt</button><input id="crewSearch" placeholder="Szukaj osoby, obiektu, posterunku" style="max-width:320px"><span class="spacer"></span><span id="crewMsg" class="muted" style="font-size:13px"></span></div>
+      <div id="crewSites"></div>
+      <div class="card" id="crewFree"></div>
+    </div>
 
     <div id="sec-gate" class="hidden">
       <div class="card"><h3 style="margin-top:0">Kontrola tablicy</h3>
@@ -320,14 +332,15 @@ async function q(key, promise) {
 }
 
 // ---------- Start ----------
-let codeMode = OCHRONA;
+let codeMode = false;
 function loginMode(code) {
-  codeMode = OCHRONA || code;
-  $("boxPass").classList.toggle("hidden", codeMode); $("boxCode").classList.toggle("hidden", !codeMode); $("btnSendCode").classList.toggle("hidden", !codeMode);
-  $("btnMode").classList.toggle("hidden", OCHRONA); $("btnMode").textContent = codeMode ? "Zaloguj hasłem" : "Zaloguj kodem"; setMsg("loginMsg", "");
+  codeMode = code; try { localStorage.setItem("renger_login_kod", code ? "1" : ""); } catch (_) {}
+  $("boxPass").classList.toggle("hidden", code); $("boxCode").classList.toggle("hidden", !code); $("btnSendCode").classList.toggle("hidden", !code);
+  $("btnMode").textContent = code ? "Mam hasło" : "Mam kod"; setMsg("loginMsg", "");
 }
-if (OCHRONA) { $("boxPass").remove(); $("loginTitle").textContent = "RENGER Ochrona"; $("loginSub").textContent = "Stanowisko ochrony · By CCTVG"; $("boxCode").classList.remove("hidden"); $("btnMode").remove(); }
-else { if (APP === "manager") $("loginTitle").textContent = "RENGER Manager"; loginMode(false); $("btnMode").onclick = () => loginMode(!codeMode); }
+if (OCHRONA) { $("loginTitle").textContent = "RENGER Ochrona"; $("loginSub").textContent = "Stanowisko ochrony · By CCTVG"; } else if (APP === "manager") $("loginTitle").textContent = "RENGER Manager";
+loginMode((() => { try { return localStorage.getItem("renger_login_kod") === "1"; } catch (_) { return false; } })());
+$("btnMode").onclick = () => loginMode(!codeMode);
 async function boot() {
   const cfg = readConfig();
   if (!cfg || !window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia – nie można załadować logowania."); }
@@ -348,6 +361,8 @@ async function route() {
   role = p?.is_active ? p.role : null;
   if (!role || role === "brak") { $("deniedText").textContent = "Konto nieaktywne lub bez roli. Skontaktuj się z administratorem."; await RengerSerwer.drop(); return show("viewDenied"); }
   if (role === "super_admin" && aal?.currentLevel !== "aal2") { $("deniedText").textContent = "Super Administrator musi mieć włączone 2FA – skonfiguruj je w Server Configuration."; return show("viewDenied"); }
+  if (APP && p.apps && !p.apps.includes(APP)) { const n = { manager: "Manager", ochrona: "Ochrona", telefon: "Telefon", konfiguracja: "Konfiguracja serwera" };
+    $("deniedText").textContent = "To konto nie ma dostępu do tego programu. Ma dostęp do: " + p.apps.map(x => n[x] || x).join(", ") + "."; return show("viewDenied"); }
   try { const s = await RengerSerwer.connect(konto); db = s.db; me = { id: s.uid, email: p.email }; profile = { ...p, id: s.uid }; }
   catch (e) { $(e.code === "odmowa" ? "deniedText" : "serwerText").textContent = e.message; return show(e.code === "odmowa" ? "viewDenied" : "viewSerwer"); }
   $("hello").textContent = "Witaj, " + ((p.full_name || "").split(/\s+/)[0] || p.email.split("@")[0]) + "!";
@@ -360,7 +375,7 @@ async function route() {
 async function keepAlive() {
   if (navigator.onLine) try { await RengerSerwer.connect(konto); }
     catch (e) { if (e.code === "odmowa") { clearInterval(pollTimer); $("deniedText").textContent = e.message; return show("viewDenied"); } }
-  if (!rt || rt.state !== "joined") refresh();
+  if (!rt || rt.state !== "joined" || (current === "crew" && ++crewTick % 4 === 0)) refresh();
 }
 const loginEmail = () => { const v = $("loginEmail").value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setMsg("loginMsg", "Wpisz poprawny e-mail."); return null; } return v; };
 $("btnSendCode").onclick = async () => {
@@ -397,6 +412,7 @@ $("btnLogout").onclick = logout; $("btnSerwerLogout").onclick = logout; $("btnSe
 // ---------- Nawigacja wg roli (uprawnienia i tak egzekwuje baza) ----------
 const SECS = [
   { id: "dash", ic: "◆", label: "Pulpit", roles: ["super_admin","komendant","ochrona","patrol"] },
+  { id: "crew", ic: "🏢", label: "Obiekty i załoga", roles: ["super_admin","komendant"] },
   { id: "gate", ic: "🚗", label: "Brama", roles: ["super_admin","komendant","ochrona"] },
   { id: "cargo", ic: "📦", label: "Kontrola paki", roles: ["super_admin","komendant","ochrona"] },
   { id: "awiz", ic: "📋", label: "Awizacje", roles: ["super_admin","komendant","ochrona"] },
@@ -422,7 +438,7 @@ function openSec(id) {
   document.querySelectorAll("#nav button[data-sec]").forEach(b => b.classList.toggle("active", b.dataset.sec === id));
   refresh();
 }
-function refresh() { ({ rep: () => { if (!$("rpFrom").value) { $("rpTo").value = new Date().toISOString().slice(0, 10); $("rpFrom").value = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10); } }, dash: loadDash, gate: loadGate, awiz: loadAwiz, cargo: loadCargo, fire: loadFire, book: loadBook, patrols: loadPatrols, cmd: loadCmd, proc: loadProc, msg: loadMsg })[current]?.(); }
+function refresh() { ({ rep: () => { if (!$("rpFrom").value) { $("rpTo").value = new Date().toISOString().slice(0, 10); $("rpFrom").value = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10); } }, dash: loadDash, crew: loadCrew, gate: loadGate, awiz: loadAwiz, cargo: loadCargo, fire: loadFire, book: loadBook, patrols: loadPatrols, cmd: loadCmd, proc: loadProc, msg: loadMsg })[current]?.(); }
 
 // ---------- Realtime: awizacje, alarmy, SOS, polecenia (sygnał dźwiękowy) ----------
 function subscribe() {
@@ -433,6 +449,7 @@ function subscribe() {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_sos" }, p => { if (p.new.user_id !== me.id) { beep("alarm"); toast("🆘 SOS!"); badge("msg"); } refresh(); })
     .on("postgres_changes", { event: "*", schema: "public", table: "sk_commands" }, () => { badge("cmd"); if (current === "cmd" || current === "dash") refresh(); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_messages" }, () => { if (current === "msg") loadMsg(); else badge("msg"); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "sk_duties" }, () => { if (current === "crew") loadCrew(); })
     .on("postgres_changes", { event: "*", schema: "public", table: "sk_cargo_checks" }, p => {
       if (p.new?.verdict && p.new.verdict !== "zgodny") { beep(p.new.verdict === "podejrzane" ? "alarm" : "bad"); toast((p.new.verdict === "podejrzane" ? "⚠ PODEJRZANA PAKA: " : "📦 Różnica na pace: ") + p.new.plate); badge("cargo"); }
       if (current === "cargo") loadCargo(); })
@@ -444,6 +461,7 @@ document.addEventListener("click", e => { const b = e.target.closest("#nav butto
 
 // ---------- Pulpit ----------
 async function loadDash() {
+  loadDuty();
   const now = new Date().toISOString(), startDay = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
   const k = (v, l, c = "") => `<div class="card kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
   let html = "";
@@ -464,6 +482,64 @@ async function loadDash() {
   const n = await q("dash_notif", db.from("sk_notifications").select("*").order("created_at", { ascending: false }).limit(15));
   $("notifList").innerHTML = n.length ? `<table><tbody>${n.map(x => `<tr style="${x.read_at ? "opacity:.55" : ""}"><td style="width:120px">${fmt(x.created_at)}</td><td><b>${esc(x.title)}</b> <span class="muted">${esc(x.body)}</span></td></tr>`).join("")}</tbody></table>` : "Brak powiadomień.";
 }
+
+// ---------- Służba (Ochrona, Patrol) ----------
+let dutyRow = null;
+async function loadDuty() {
+  const bar = $("dutyBar"); bar.classList.toggle("hidden", !["ochrona", "patrol"].includes(role)); if (bar.classList.contains("hidden")) return;
+  dutyRow = (await q("duty", db.from("sk_duties").select("id,started_at,post_id").eq("user_id", me.id).is("ended_at", null).order("started_at", { ascending: false }).limit(1)))[0] || null;
+  const posts = await q("my_posts", db.rpc("sk_my_posts"));
+  const p = posts?.find(x => x.post_id === dutyRow?.post_id);
+  bar.innerHTML = dutyRow ? `<div class="row"><span class="pill p-ok">na służbie</span><b>${p ? esc(p.site) + " · " + esc(p.post) : "bez posterunku"}</b><span class="muted">od ${fmt(dutyRow.started_at)}</span><span class="spacer"></span><button class="btn bad" data-duty="end">Zakończ służbę</button></div>`
+    : `<div class="row"><b>Nie jesteś na służbie</b><span class="spacer"></span>${posts?.length ? `<select id="dutyPost" aria-label="Posterunek" style="width:auto">${posts.map(x => `<option value="${esc(x.post_id)}">${esc(x.site)} · ${esc(x.post)}</option>`).join("")}</select>` : ""}<button class="btn okb" data-duty="start">Rozpocznij służbę</button></div>`;
+}
+$("dutyBar").onclick = async e => { const x = e.target.closest("button[data-duty]")?.dataset.duty; if (!x) return;
+  const r = x === "start" ? await save("sk_duties", { user_id: me.id, post_id: $("dutyPost")?.value || null, started_at: new Date().toISOString() }) : await db.rpc("sk_end_duty", { p_duty: dutyRow.id });
+  if (r.error) return toast(r.error.message); toast(x === "start" ? "Rozpoczęto służbę." : "Zakończono służbę."); loadDuty(); };
+
+// ---------- Obiekty i załoga (Komendant, Super Administrator) ----------
+let crew = null, crewTick = 0, crewSync = 0;
+const ago = t => { if (!t) return "telefon: brak kontaktu"; const m = Math.round((Date.now() - new Date(t)) / 6e4); return "telefon: " + (m < 2 ? "teraz" : m < 60 ? m + " min temu" : m < 1440 ? Math.round(m / 60) + " godz. temu" : fmt(t)); };
+async function loadCrew() {
+  if (navigator.onLine && Date.now() - crewSync > 5 * 6e4) { crewSync = Date.now(); const err = await RengerSerwer.zaloga(konto).catch(e => e.message); $("crewMsg").textContent = err ? "Lista ludzi nieodświeżona: " + err : ""; }
+  const d = await q("crew", db.rpc("sk_crew_view")); if (!d?.sites) return; crew = d; drawCrew();
+}
+function drawCrew() {
+  const s = $("crewSearch").value.trim().toLowerCase(), hit = (...t) => !s || t.join(" ").toLowerCase().includes(s);
+  const posts = crew.sites.flatMap(x => x.posts), onPost = (p, o) => p.duty && (p.duty.post_id === o.id), on = crew.staff.filter(x => [...posts.flatMap(o => o.crew), ...crew.free].some(c => c.id === x.id && c.duty)).length;
+  const empty = posts.filter(o => !o.crew.some(c => onPost(c, o))).length, sos = new Set([...posts.flatMap(o => o.crew), ...crew.free].filter(c => c.sos).map(c => c.id)).size;
+  const k = (v, l, c = "") => `<div class="card kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  $("crewKpis").innerHTML = k(crew.sites.length, "obiekty") + k(posts.length, "posterunki") + k(on, "osoby na służbie teraz", on ? "ok" : "") + k(empty, "posterunki bez obsady", empty ? "warn" : "") + k(sos, "SOS", sos ? "bad" : "");
+  const who = (c, o) => { const here = o ? onPost(c, o) : !!c.duty; return `<div class="who ${here ? "on" : ""} ${c.sos ? "sos" : ""}"><span class="dot" title="${here ? "na służbie" : "poza służbą"}"></span><div><b>${esc(c.name)}</b>${c.sos ? ' <span class="pill p-bad">SOS</span>' : ""}<small>${here ? "na służbie od " + hhmm(c.duty.since) : c.duty ? "na służbie w innym miejscu" : "poza służbą"} · ${ago(c.seen)}</small><small>${esc(ROLE_PL[c.role])} · patrole dziś: ${esc(c.patrols)}${+c.incidents ? " · zgłoszenia: " + esc(c.incidents) : ""}</small></div>${o ? `<button class="x" data-c="out" data-post="${esc(o.id)}" data-user="${esc(c.id)}" title="Usuń z posterunku" aria-label="Usuń ${esc(c.name)} z posterunku">✕</button>` : `<button class="btn sm sec" data-c="assign" data-user="${esc(c.id)}">Przydziel</button>`}</div>`; };
+  $("crewSites").innerHTML = crew.sites.map(x => {
+    const ps = x.posts.filter(o => hit(x.name, x.address, o.name, ...o.crew.map(c => c.name + " " + c.email))); if (s && !ps.length && !hit(x.name, x.address)) return "";
+    return `<div class="card site"><div class="row"><div><h3>${esc(x.name)}</h3><span class="muted">${esc(x.address || "")}</span></div><span class="spacer"></span>
+      <button class="btn sm" data-c="post" data-site="${esc(x.id)}">Dodaj posterunek</button><button class="btn sm sec" data-c="edit" data-site="${esc(x.id)}">Edytuj</button><button class="btn sm sec" data-c="close" data-site="${esc(x.id)}">Zamknij obiekt</button></div>
+      <div class="row" style="margin-top:8px"><span class="muted">Komendant:</span>${x.commanders.map(c => `<span class="pill p-info">${esc(c.name)}${crew.admin ? ` <button class="x" style="padding:0 4px;font-size:12px" data-c="cmdout" data-site="${esc(x.id)}" data-user="${esc(c.id)}" aria-label="Odbierz obiekt: ${esc(c.name)}">✕</button>` : ""}</span>`).join("") || '<span class="pill p-warn">nieprzydzielony</span>'}${crew.admin ? `<button class="btn sm sec" data-c="cmd" data-site="${esc(x.id)}">Przydziel Komendanta</button>` : ""}</div>
+      <div class="posts">${ps.map(o => { const full = o.crew.some(c => onPost(c, o)); return `<div class="post ${full ? "on" : "empty"}"><div class="row"><b>${esc(o.name)}</b><span class="pill ${full ? "p-ok" : "p-bad"}">${full ? "obsadzony" : "bez obsady"}</span><span class="spacer"></span><button class="x" data-c="ren" data-post="${esc(o.id)}" title="Zmień nazwę" aria-label="Zmień nazwę posterunku">✎</button><button class="x" data-c="del" data-post="${esc(o.id)}" title="Zamknij posterunek" aria-label="Zamknij posterunek">✕</button></div>
+        ${o.crew.map(c => who(c, o)).join("")}<button class="btn sm sec" data-c="in" data-post="${esc(o.id)}">Dodaj osobę</button></div>`; }).join("") || '<p class="muted">Dodaj pierwszy posterunek, np. „Brama główna”.</p>'}</div></div>`; }).join("")
+    || `<div class="card">${s ? "Nic nie pasuje do wyszukiwania." : crew.admin ? "Dodaj pierwszy obiekt, potem przydziel mu Komendanta." : "Dodaj swój pierwszy obiekt. Potem dodasz w nim posterunki i ludzi."}</div>`;
+  const free = crew.free.filter(c => hit(c.name, c.email));
+  $("crewFree").innerHTML = `<h3 style="margin-top:0">Bez przydziału · ${crew.free.length}</h3><div class="posts" style="margin-top:0">${free.map(c => who(c)).join("") || '<p class="muted">Wszyscy mają swój posterunek. Nowe osoby dodaje Super Administrator w Konfiguracji serwera.</p>'}</div>`;
+}
+$("crewSearch").oninput = () => crew && drawCrew();
+async function crewDo(fn, args, ok) { const { error } = await db.rpc(fn, args); toast(error ? error.message : ok); if (!error) loadCrew(); return !error; }
+async function siteForm(x) { const name = await pytaj(x ? "Nazwa obiektu" : "Nazwa nowego obiektu", x?.name || ""); if (!name?.trim()) return; const address = await pytaj("Adres (opcjonalnie)", x?.address || ""); if (address === null) return;
+  crewDo("sk_site_save", { p_id: x?.id || null, p_name: name, p_address: address, p_note: x?.note || null }, x ? "Zapisano obiekt." : "Dodano obiekt."); }
+$("btnSiteAdd").onclick = () => siteForm(null);
+$("sec-crew").onclick = async e => {
+  const b = e.target.closest("button[data-c]"); if (!b || !crew) return; const d = b.dataset, x = crew.sites.find(o => o.id === d.site), all = crew.sites.flatMap(o => o.posts.map(p => ({ ...p, site: o.name }))), o = all.find(p => p.id === d.post);
+  if (d.c === "edit") return siteForm(x);
+  if (d.c === "close") return confirm("Zamknąć obiekt „" + x.name + "” razem z posterunkami? Zniknie z listy, historia zostaje.") && crewDo("sk_site_archive", { p_id: x.id }, "Zamknięto obiekt.");
+  if (d.c === "post") { const n = await pytaj("Nowy posterunek w: " + x.name); return n?.trim() && crewDo("sk_post_save", { p_id: null, p_site: x.id, p_name: n }, "Dodano posterunek."); }
+  if (d.c === "ren") { const n = await pytaj("Nazwa posterunku", o.name); return n?.trim() && crewDo("sk_post_save", { p_id: o.id, p_site: null, p_name: n }, "Zapisano."); }
+  if (d.c === "del") return confirm("Zamknąć posterunek „" + o.name + "”?") && crewDo("sk_post_archive", { p_id: o.id }, "Zamknięto posterunek.");
+  if (d.c === "in") { const u = await wybierz("Kto pracuje na: " + o.name, crew.staff.filter(p => !o.crew.some(c => c.id === p.id)).map(p => ({ id: p.id, name: p.name, sub: ROLE_PL[p.role] }))); return u && crewDo("sk_post_member", { p_post: o.id, p_user: u, p_on: true }, "Dodano do posterunku."); }
+  if (d.c === "assign") { const p = await wybierz("Do którego posterunku?", all.map(p => ({ id: p.id, name: p.name, sub: p.site })), "Najpierw dodaj obiekt i posterunek."); return p && crewDo("sk_post_member", { p_post: p, p_user: d.user, p_on: true }, "Przydzielono."); }
+  if (d.c === "out") return crewDo("sk_post_member", { p_post: o.id, p_user: d.user, p_on: false }, "Usunięto z posterunku.");
+  if (d.c === "cmd") { const u = await wybierz("Komendant dla: " + x.name, crew.commanders.filter(c => !x.commanders.some(y => y.id === c.id)), "Brak kont Komendanta. Dodaj je w Konfiguracji serwera."); return u && crewDo("sk_site_commander", { p_site: x.id, p_user: u, p_on: true }, "Przydzielono Komendanta."); }
+  if (d.c === "cmdout") return crewDo("sk_site_commander", { p_site: x.id, p_user: d.user, p_on: false }, "Odebrano obiekt.");
+};
 
 // ---------- Brama: kontrola tablic, wjazd/wyjazd ----------
 let checkedPlate = null;

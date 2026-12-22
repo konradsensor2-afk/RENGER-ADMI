@@ -3,7 +3,7 @@ name: RENGER NFC Patrol Enterprise – APK (Android)
 on:
   workflow_dispatch:
   push:
-    branches: [sk-nexilis-enterprise, sk-nexilis-rc13, sk-nexilis-rc14]
+    branches: [sk-nexilis-enterprise, sk-nexilis-rc13, sk-nexilis-rc14, sk-nexilis-rc15]
     paths:
       - "enterprise/android/**"
       - ".github/workflows/android-enterprise.yml"
@@ -108,14 +108,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # Kopia APK w osobnej gałęzi (apk-rc14) – do pobrania przez git przy składaniu paczki USB
-      - name: Zapisz APK w gałęzi apk-rc14
-        if: github.ref == 'refs/heads/sk-nexilis-rc14'
+      # Kopia APK w osobnej gałęzi (apk-rc15) – do pobrania przez git przy składaniu paczki USB
+      - name: Zapisz APK w gałęzi apk-rc15
+        if: github.ref == 'refs/heads/sk-nexilis-rc15'
         shell: bash
         working-directory: ${{ github.workspace }}
         run: |
           mkdir -p /tmp/apkout && cp enterprise/android/RENGER_ANDROID_ARM64.apk enterprise/android/RENGER_ANDROID_ARM64.apk.sha256 /tmp/apkout/
-          cd /tmp/apkout && git init -q -b apk-rc14 && git add . \
+          cd /tmp/apkout && git init -q -b apk-rc15 && git add . \
             && git -c user.name="RENGER CI" -c user.email="ci@renger.invalid" commit -qm "APK ARM64 z ${GITHUB_SHA}" \
-            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-rc14
+            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-rc15
 

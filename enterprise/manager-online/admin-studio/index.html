@@ -105,6 +105,13 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
   #kpis{grid-template-columns:repeat(2,1fr)}
   .kpi b{font-size:24px}
 }
+.roles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:6px}.roles button{text-align:left;background:#0f1216;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;cursor:pointer}
+.roles button span{display:block;color:var(--muted);font-size:12px}.roles button.on{border-color:var(--acc);background:linear-gradient(135deg,#ff5a1f2e,#0f1216 70%);box-shadow:inset 0 0 0 1px var(--acc)}.roles button:focus-visible,.chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:#0f1216;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.chip.on{background:#ff5a1f26;border-color:var(--acc);color:#ffd9c9;font-weight:700}.chip:disabled{cursor:default;opacity:.85}
+.start{border-color:var(--acc)}#startBox{margin-bottom:12px}.steps{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.steps li{border-left:4px solid var(--line);padding:4px 12px}.steps li span{display:block;color:var(--muted);font-size:12px}.steps li.done{border-color:var(--ok)}.steps li.done b::after{content:" ✓";color:var(--ok)}.steps li.now{border-color:var(--acc)}
+.tree h4{margin:18px 0 6px;font-size:13px;letter-spacing:.08em;color:var(--muted);text-transform:none}.osoba{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#0f1216}.osoba .kto{flex:1 1 220px;min-width:0}.osoba .kto span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.osoba.off{opacity:.6}.osoba select{width:auto}
+.lvl1{margin-left:0}.lvl2{margin-left:18px}.lvl3{margin-left:36px}@media (max-width:820px){.lvl2,.lvl3{margin-left:0}}
+.setup nav.side button:not([data-sec=konta]){display:none!important}
 </style>
 </head>
 <body>
@@ -125,6 +132,7 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zaloguj</button><button class="btn sec" type="button" id="btnForgot">Nie pamiętam hasła</button></div>
     <div class="row" style="margin-top:10px"><button class="btn sec" type="button" id="btnCreatePass" style="width:100%">Utwórz hasło (pierwsze logowanie)</button></div>
     <div id="loginMsg" class="msg"></div>
+    <div class="row"><button class="btn sec sm" type="button" id="btnStartFile">Pierwsza konfiguracja (plik z kluczem)</button><input type="file" id="startFile" accept=".json,.txt" class="hidden"></div>
     <p class="muted" style="font-size:12px;margin-top:14px">Dostęp tylko dla Super Administratorów z włączonym logowaniem dwuskładnikowym (2FA). Konta zakładane wyłącznie przez zaproszenie.</p>
   </form>
 </section>
@@ -187,7 +195,7 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
 <section id="viewApp" class="layout hidden">
   <nav class="side" id="nav">
     <button data-sec="dash" class="active"><span class="ic">◆</span>Pulpit</button>
-    <button data-sec="konta"><span class="ic">🔑</span>E-maile i serwer</button>
+    <button data-sec="konta"><span class="ic">🔑</span>Ludzie i serwer</button>
     <button data-sec="users"><span class="ic">👥</span>Użytkownicy</button>
     <button data-sec="invites"><span class="ic">✉</span>Zaproszenia</button>
     <button data-sec="devices"><span class="ic">📱</span>Urządzenia</button>
@@ -216,25 +224,37 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     </div>
 
     <div id="sec-konta" class="hidden">
-      <form class="card" id="formKonto" novalidate>
-        <div class="section-title"><h3>Dodaj e-mail</h3></div>
-        <p class="muted" style="font-size:13px">Tylko adresy dodane tutaj mogą się zalogować do Ochrony, Managera i telefonu. W Supabase zapisuje się e-mail, imię i rola – nic więcej.</p>
+      <div id="startBox" class="card start hidden">
+        <div class="section-title"><h3>Pierwsza konfiguracja</h3><span class="pill active">bez hasła</span></div>
+        <ol class="steps"><li id="stp1"><b>Dodaj ludzi</b><span>co najmniej jeden Super Administrator</span></li><li id="stp2"><b>Podepnij serwer</b><span>adres i klucz serwera firmowego</span></li><li id="stp3"><b>Zakończ</b><span>od tej chwili wejście tylko z hasłem</span></li></ol>
+      </div>
+      <form class="card" id="formKonto" novalidate autocomplete="off">
+        <div class="section-title"><h3>Dodaj osobę</h3></div>
+        <div class="roles" id="ktRoles" role="radiogroup" aria-label="Rola">
+          <button type="button" data-r="super_admin"><b>Super Administrator</b><span>wszystko i konfiguracja</span></button>
+          <button type="button" data-r="komendant"><b>Komendant</b><span>swoje obiekty i załoga</span></button>
+          <button type="button" data-r="ochrona"><b>Ochrona</b><span>brama, awizacje, alarmy</span></button>
+          <button type="button" data-r="patrol"><b>Patrol</b><span>telefon, obchody NFC</span></button>
+        </div>
         <div class="grid">
           <div><label for="ktEmail">E-mail</label><input id="ktEmail" type="email" autocomplete="off"></div>
           <div><label for="ktName">Imię i nazwisko</label><input id="ktName" maxlength="120" autocomplete="off"></div>
-          <div><label for="ktRole">Dostęp</label><select id="ktRole"><option value="ochrona">Ochrona</option><option value="patrol">Patrol (telefon)</option><option value="komendant">Manager (Komendant)</option></select></div>
+          <div><label for="ktPass">Hasło <span id="ktPassHint"></span></label><div class="row" style="flex-wrap:nowrap"><input id="ktPass" autocomplete="off" spellcheck="false" maxlength="72"><button class="btn sm sec" type="button" id="btnGen">Losuj</button></div></div>
         </div>
-        <div class="row" style="margin-top:12px"><button class="btn" type="submit">Dodaj e-mail</button><span id="ktMsg" class="msg"></span></div>
+        <label>Do czego ma dostęp</label><div class="chips" id="ktApps"></div>
+        <div class="row" style="margin-top:14px"><button class="btn" type="submit">Dodaj osobę</button><span id="ktMsg" class="msg"></span></div>
       </form>
       <div class="card" style="margin-top:12px"><div class="section-title"><h3>Kto ma dostęp</h3></div>
-        <div id="ktCode" class="note hidden"></div>
-        <div class="tablewrap"><table><thead><tr><th>Osoba</th><th>Dostęp</th><th>Stan</th><th></th></tr></thead><tbody id="ktBody"></tbody></table></div></div>
+        <div id="ktCode" class="note hidden"></div><div id="ktTree"></div></div>
       <form class="card" style="margin-top:12px" id="formDane" novalidate>
         <div class="section-title"><h3>Serwer firmowy</h3><span class="pill" id="dnPill">—</span></div>
-        <p class="muted" style="font-size:13px">Tu trafiają awizacje, zdjęcia, patrole i raporty. Adres i klucz publiczny wypisuje instalator pakietu 03_SERVER.</p>
+        <p class="muted" style="font-size:13px">Tu trafiają awizacje, zdjęcia, patrole i raporty. Po zapisaniu wszystkie programy łączą się z tym serwerem same. Adres i klucz publiczny wypisuje instalator z folderu 03_SERVER.</p>
         <div class="grid"><div><label for="dnUrl">Adres serwera (https://…)</label><input id="dnUrl" autocomplete="off"></div><div><label for="dnKey">Klucz publiczny serwera</label><input id="dnKey" autocomplete="off"></div></div>
         <div class="row" style="margin-top:12px"><button class="btn" type="submit">Sprawdź i zapisz</button><span id="dnMsg" class="msg"></span></div>
       </form>
+      <div id="koniecBox" class="card start hidden" style="margin-top:12px"><div class="section-title"><h3>Zakończ konfigurację</h3></div>
+        <p style="margin-top:0">Klucz startowy przestanie działać. Do konfiguracji wejdzie tylko Super Administrator: e-mail, hasło i kod 2FA, który ustawi przy pierwszym logowaniu.</p>
+        <div class="row"><button class="btn" id="btnKoniec">Zakończ i włącz hasło</button><span id="koniecMsg" class="msg"></span></div></div>
     </div>
 
     <div id="sec-users" class="hidden card">
@@ -559,6 +579,8 @@ async function boot() {
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   if (["recovery","invite"].includes(hash.get("type"))) { await db.auth.getSession(); return show("viewNewPass"); }
   db.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") show("viewNewPass"); });
+  let klucz = null; try { klucz = await window.rengerStart?.klucz(); } catch (_) {}
+  if (klucz) { const err = await startSetup(klucz); if (!err) return; setMsg("loginMsg", err); if (/zakończona/.test(err)) try { await window.rengerStart.usun(); } catch (_) {} }
   await route();
 }
 
@@ -743,36 +765,91 @@ $("formCrit").onsubmit = async e => {
   $("critModal").classList.add("hidden"); toast("Wykonano."); openSection(location.hash.replace("#", ""));
 };
 
-// ---------- E-maile i serwer ----------
+// ---------- Ludzie i serwer ----------
+// Dwa wejścia do tych samych czynności: zalogowany Super Administrator albo pierwsza konfiguracja z kluczem startowym.
+let startKey = null, people = [], ktRole = "super_admin";
+const APPS_PL = { manager: "Manager", ochrona: "Ochrona", telefon: "Telefon", konfiguracja: "Konfiguracja serwera" };
+const DEF_APPS = { super_admin: ["manager", "ochrona", "telefon", "konfiguracja"], komendant: ["manager", "telefon"], ochrona: ["ochrona", "telefon"], patrol: ["telefon"] };
+const appsOf = u => u.role === "super_admin" ? DEF_APPS.super_admin : (u.apps || []).filter(x => x !== "konfiguracja").length ? u.apps.filter(x => x !== "konfiguracja") : DEF_APPS[u.role] || [];
+async function edge(fn, body) { const { data, error } = await db.functions.invoke(fn, { body }); const msg = await edgeError(error, data); if (msg) throw new Error(msg); return data; }
+const rpcx = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; };
+const Konta = {
+  async load() {
+    if (startKey) { const d = await edge("start-konfiguracji", { key: startKey, action: "state" }); return { people: d.people, server: d.server }; }
+    const [a, server] = await Promise.all([db.from("sk_profiles").select("*").order("email"), rpcx("sk_server_info")]); if (a.error) throw a.error;
+    return { people: a.data.filter(u => u.role !== "brak"), server };
+  },
+  add: x => startKey ? edge("start-konfiguracji", { key: startKey, action: "add", ...x }) : edge("admin-konta", { action: "add", ...x }),
+  password: (user_id, password) => startKey ? edge("start-konfiguracji", { key: startKey, action: "password", user_id, password }) : edge("admin-konta", { action: "password", user_id, password }),
+  apps: (u, apps) => startKey ? edge("start-konfiguracji", { key: startKey, action: "change", user_id: u.id, role: u.role, apps }) : rpcx("sk_admin_set_apps", { p_user: u.id, p_apps: apps }),
+};
+function pickRole(r) {
+  ktRole = r; document.querySelectorAll("#ktRoles button").forEach(b => { b.classList.toggle("on", b.dataset.r === r); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", b.dataset.r === r); });
+  $("ktApps").innerHTML = Object.keys(APPS_PL).filter(k => r === "super_admin" || k !== "konfiguracja").map(k => `<button type="button" class="chip ${DEF_APPS[r].includes(k) ? "on" : ""}" data-k="${k}" ${r === "super_admin" ? "disabled" : ""}>${APPS_PL[k]}</button>`).join("");
+  $("ktPassHint").textContent = ["super_admin", "komendant"].includes(r) ? "(wymagane)" : "(puste = logowanie kodem)";
+}
+$("ktRoles").onclick = e => { const b = e.target.closest("button[data-r]"); if (b) pickRole(b.dataset.r); };
+$("ktApps").onclick = e => e.target.closest("button[data-k]")?.classList.toggle("on");
+$("btnGen").onclick = () => { $("ktPass").value = nowehaslo(); };
+const ORDER = [["super_admin", "Super Administratorzy", 1], ["komendant", "Komendanci", 2], ["ochrona", "Ochrona", 3], ["patrol", "Patrol", 3]];
 async function loadKonta() {
-  const [{ data, error }, { data: info }] = await Promise.all([db.from("sk_profiles").select("*").order("role").order("email"), db.rpc("sk_server_info")]);
-  if (error) return fail("Konta", error);
-  $("ktBody").innerHTML = data.filter(u => u.role !== "brak").map(u => `<tr><td><b>${esc(u.full_name || "—")}</b><br><span class="muted">${esc(u.email)}</span></td><td><span class="pill ${esc(u.role)}">${esc(ROLE_PL[u.role] || u.role)}</span></td>
-    <td><span class="pill ${u.is_active ? "active" : "blocked"}">${u.is_active ? "Aktywne" : "Zablokowane"}</span></td><td><div class="row">${u.role !== "super_admin" && u.is_active ? `<button class="btn sm" data-kod="${esc(u.id)}">Kod logowania</button>` : ""}
-    ${u.id !== me.id ? `<button class="btn sm ${u.is_active ? "bad" : "sec"}" data-kact="${esc(u.id)}" data-on="${u.is_active ? 0 : 1}" data-email="${esc(u.email)}">${u.is_active ? "Zablokuj" : "Odblokuj"}</button>` : ""}</div></td></tr>`).join("") || `<tr><td class="muted">Brak kont.</td></tr>`;
+  let d; try { d = await Konta.load(); } catch (e) { if (startKey) { startKey = null; location.reload(); } return fail("Ludzie", e); }
+  people = d.people; const info = d.server;
+  if (!$("ktApps").children.length) pickRole(people.some(u => u.role === "super_admin" && u.managed) && !startKey ? "ochrona" : "super_admin");
+  $("ktTree").className = "tree"; $("ktTree").innerHTML = ORDER.map(([r, t, l]) => { const g = people.filter(u => u.role === r);
+    return `<div class="lvl${l}"><h4>${t} · ${g.length}</h4>${g.map(osoba).join("") || '<p class="muted" style="margin:4px 0">Jeszcze nikogo nie ma.</p>'}</div>`; }).join("");
   if (document.activeElement?.form !== $("formDane")) { $("dnUrl").value = info?.url || ""; $("dnKey").value = info?.publishable || ""; }
-  $("dnPill").className = "pill " + (sdb ? "active" : "blocked"); $("dnPill").textContent = sdb ? "połączony" : info?.url ? "brak połączenia" : "niepodłączony";
-  if (!sdb && info?.url) setMsg("dnMsg", sdbErr);
+  const ok = startKey ? !!info?.url : !!sdb;
+  $("dnPill").className = "pill " + (ok ? "active" : "blocked"); $("dnPill").textContent = ok ? (startKey ? "zapisany" : "połączony") : info?.url ? "brak połączenia" : "niepodłączony";
+  if (!startKey && !sdb && info?.url) setMsg("dnMsg", sdbErr);
+  $("startBox").classList.toggle("hidden", !startKey); $("koniecBox").classList.toggle("hidden", !startKey);
+  if (startKey) { const s1 = people.some(u => u.role === "super_admin" && u.managed && u.is_active), s2 = !!info?.url;
+    $("stp1").className = s1 ? "done" : "now"; $("stp2").className = s2 ? "done" : s1 ? "now" : ""; $("stp3").className = s1 && s2 ? "now" : ""; }
+}
+function osoba(u) {
+  const mine = me && u.id === me.id, can = u.managed && !mine, apps = appsOf(u), id = esc(u.id);
+  return `<div class="osoba ${u.is_active ? "" : "off"}"><div class="kto"><b>${esc(u.full_name || u.email.split("@")[0])}</b>${mine ? ' <span class="pill active" style="display:inline-block">to Ty</span>' : ""}<span>${esc(u.email)}${u.is_active ? "" : " · zablokowane"}</span></div>
+    <div class="chips">${Object.keys(APPS_PL).filter(k => k !== "konfiguracja" || u.role === "super_admin").map(k => `<button type="button" class="chip ${apps.includes(k) ? "on" : ""}" data-app="${k}" data-id="${id}" ${u.role === "super_admin" || (startKey && !can) ? "disabled" : ""}>${APPS_PL[k]}</button>`).join("")}</div>
+    <div class="row">${startKey && can ? `<select data-rola="${id}" aria-label="Rola">${ORDER.map(([r]) => `<option value="${r}" ${r === u.role ? "selected" : ""}>${esc(ROLE_PL[r])}</option>`).join("")}</select>` : ""}
+      ${can && u.is_active ? `<button class="btn sm sec" type="button" data-haslo="${id}">Nowe hasło</button>` : ""}${!startKey && can && u.is_active && u.role !== "super_admin" ? `<button class="btn sm sec" type="button" data-kod="${id}">Kod logowania</button>` : ""}
+      ${(startKey ? can : !mine) ? `<button class="btn sm ${u.is_active ? "bad" : "sec"}" type="button" data-kact="${id}">${u.is_active ? "Zablokuj" : "Odblokuj"}</button>` : ""}${!u.managed && !mine ? '<span class="muted" style="font-size:12px">loguje się swoim hasłem CCTVG</span>' : ""}</div></div>`;
+}
+function karta(email, tytul, dane, opis) {
+  $("ktCode").classList.remove("hidden");
+  $("ktCode").innerHTML = `${esc(tytul)} dla <b>${esc(email)}</b>:<div id="ktDane" style="font:800 28px Consolas,monospace;letter-spacing:.06em;margin:6px 0;overflow-wrap:anywhere">${esc(dane)}</div>${esc(opis)}<div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="btnKtCopy">Kopiuj</button><button class="btn sm sec" type="button" id="btnKtHide">Ukryj</button></div>`;
+  $("btnKtHide").onclick = () => { $("ktCode").classList.add("hidden"); $("ktCode").textContent = ""; };
+  $("btnKtCopy").onclick = async () => { try { await navigator.clipboard.writeText("RENGER\nE-mail: " + email + "\n" + tytul + ": " + dane); toast("Skopiowano."); } catch (_) { toast("Zaznacz i skopiuj ręcznie."); } };
+  $("ktCode").scrollIntoView({ block: "center" });
 }
 $("formKonto").onsubmit = async e => {
   e.preventDefault(); setMsg("ktMsg", "Dodaję…", "ok");
-  const { data, error } = await db.functions.invoke("admin-konta", { body: { action: "add", email: $("ktEmail").value.trim().toLowerCase(), role: $("ktRole").value, full_name: $("ktName").value.trim() || null } });
-  const msg = await edgeError(error, data); if (msg) return setMsg("ktMsg", msg);
-  e.target.reset(); await loadKonta(); setMsg("ktMsg", "Dodano " + data.email, "ok"); showKod(data.user_id);
+  const email = $("ktEmail").value.trim().toLowerCase(), password = $("ktPass").value.trim(), apps = [...document.querySelectorAll("#ktApps .chip.on")].map(b => b.dataset.k);
+  if (!apps.length) return setMsg("ktMsg", "Zaznacz co najmniej jeden program.");
+  try {
+    const d = await Konta.add({ email, role: ktRole, full_name: $("ktName").value.trim() || null, password, apps: ktRole === "super_admin" ? [] : apps });
+    ["ktEmail", "ktName", "ktPass"].forEach(i => $(i).value = ""); await loadKonta(); setMsg("ktMsg", "Dodano " + email, "ok");
+    if (d.existed) return toast("Ta osoba ma już konto CCTVG – loguje się dotychczasowym hasłem. Podane hasło nie zostało użyte.");
+    if (password) karta(email, "Hasło", password, "Przekaż je tej osobie bezpośrednio. Później nie da się go odczytać, można tylko nadać nowe.");
+    else if (!startKey) showKod(d.user_id); else toast("Bez hasła: kod logowania wygenerujesz po zakończeniu konfiguracji.");
+  } catch (err) { setMsg("ktMsg", err.message); }
 };
-async function showKod(id) {
-  const { data, error } = await db.functions.invoke("admin-konta", { body: { action: "code", user_id: id } });
-  const msg = await edgeError(error, data); if (msg) return fail("Kod logowania", msg);
-  $("ktCode").classList.remove("hidden");
-  $("ktCode").innerHTML = `Kod logowania dla <b>${esc(data.email)}</b>:<div style="font:800 34px Consolas,monospace;letter-spacing:.15em;margin:6px 0">${esc(data.code)}</div>Działa jeden raz i tylko przez krótki czas. Przekaż go tej osobie bezpośrednio.`;
-  $("ktCode").scrollIntoView({ block: "center" });
-}
-$("ktBody").onclick = e => {
-  const k = e.target.closest("button[data-kod]"), a = e.target.closest("button[data-kact]");
-  if (k) return showKod(k.dataset.kod);
-  if (a) { const on = a.dataset.on === "1";
-    critical({ title: on ? "Odblokowanie konta" : "Blokada konta", text: on ? "Konto odzyska dostęp." : "Osoba zostanie wylogowana ze wszystkich programów.", email: a.dataset.email,
-      run: c => db.rpc("sk_admin_set_active", { p_user: a.dataset.kact, p_active: on, p_confirm: c }) }); }
+async function showKod(id) { try { const d = await edge("admin-konta", { action: "code", user_id: id }); karta(d.email, "Kod logowania", d.code, "Działa jeden raz i tylko przez krótki czas."); } catch (e) { fail("Kod logowania", e); } }
+$("ktTree").onchange = async e => { const s = e.target.closest("select[data-rola]"); if (!s) return;
+  try { await edge("start-konfiguracji", { key: startKey, action: "change", user_id: s.dataset.rola, role: s.value, apps: [] }); toast("Zmieniono rolę."); } catch (err) { fail("Rola", err); } loadKonta(); };
+$("ktTree").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const id = b.dataset.id || b.dataset.kod || b.dataset.haslo || b.dataset.kact, u = people.find(x => x.id === id); if (!u) return;
+  if (b.dataset.kod) return showKod(id);
+  if (b.dataset.app) { const set = new Set(appsOf(u)); set.has(b.dataset.app) ? set.delete(b.dataset.app) : set.add(b.dataset.app);
+    if (!set.size) return toast("Zostaw co najmniej jeden program albo zablokuj konto.");
+    try { await Konta.apps(u, [...set]); toast("Zapisano dostęp: " + u.email); } catch (err) { fail("Dostęp", err); } return loadKonta(); }
+  if (b.dataset.haslo) { const p = await pytaj("Nowe hasło dla " + u.email + "\n(co najmniej 10 znaków, litery i cyfry)", nowehaslo()); if (!p) return;
+    const run = async () => { try { await Konta.password(id, p.trim()); karta(u.email, "Hasło", p.trim(), "Stare hasło już nie działa, a osoba została wylogowana."); return {}; } catch (error) { return { error }; } };
+    if (startKey) { const r = await run(); if (r.error) fail("Hasło", r.error); return; }
+    return srvConfirm({ title: "Nowe hasło", text: "Zmiana hasła dla " + u.email, run }); }
+  if (b.dataset.kact) { const on = !u.is_active;
+    if (startKey) { try { await edge("start-konfiguracji", { key: startKey, action: "active", user_id: id, on }); } catch (err) { fail("Konto", err); } return loadKonta(); }
+    critical({ title: on ? "Odblokowanie konta" : "Blokada konta", text: on ? "Konto odzyska dostęp." : "Osoba zostanie wylogowana ze wszystkich programów.", email: u.email, run: c => db.rpc("sk_admin_set_active", { p_user: id, p_active: on, p_confirm: c }) }); }
 };
 $("formDane").onsubmit = async e => {
   e.preventDefault();
@@ -783,9 +860,27 @@ $("formDane").onsubmit = async e => {
   if (!key || /^sb_secret_|service_role/i.test(key) || r === "service_role") return setMsg("dnMsg", "Podaj klucz PUBLICZNY (anon / publishable), nie serwisowy.");
   setMsg("dnMsg", "Sprawdzam połączenie…", "ok");
   const err = await RengerSerwer.test(url, key); if (err) return setMsg("dnMsg", err);
+  if (startKey) { try { await edge("start-konfiguracji", { key: startKey, action: "server", url, publishable: key }); document.activeElement?.blur(); setMsg("dnMsg", "Serwer odpowiada. Zapisano.", "ok"); } catch (x) { setMsg("dnMsg", x.message); } return loadKonta(); }
   setMsg("dnMsg", "Serwer odpowiada. Potwierdź zapis kodem 2FA.", "ok");
   srvConfirm({ title: "Serwer firmowy", text: "Od teraz wszystkie programy będą zapisywać dane na: " + url,
     run: async () => { const x = await db.rpc("sk_admin_set_setting", { p_key: "server.dane", p_value: { url, publishable: key } }); if (!x.error) { document.activeElement?.blur(); await connectServer(true); setMsg("dnMsg", sdb ? "Zapisano i połączono." : sdbErr, sdb ? "ok" : "err"); await loadKonta(); } return x; } });
+};
+// Pierwsza konfiguracja: klucz startowy z pliku obok programu (albo wybrany ręcznie)
+async function startSetup(raw) {
+  let k = String(raw || "").trim(); try { k = JSON.parse(k).klucz || k; } catch (_) {}
+  k = String(k).trim().toLowerCase(); if (!/^[0-9a-f]{64}$/.test(k)) return "To nie jest klucz startowy.";
+  startKey = k;
+  try { await edge("start-konfiguracji", { key: k, action: "state" }); } catch (e) { startKey = null; return e.message; }
+  document.body.classList.add("setup"); $("welcomeName").textContent = "Pierwsza konfiguracja"; show("viewApp"); $("btnLogout").classList.add("hidden"); openSection("konta"); return null;
+}
+$("btnStartFile").onclick = () => $("startFile").click();
+$("startFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f || f.size > 4096) return; const err = await startSetup(await f.text()); if (err) setMsg("loginMsg", err); };
+$("btnKoniec").onclick = async () => {
+  if (!$("dnUrl").value && !confirm("Serwer firmowy nie jest jeszcze podpięty. Można to zrobić później po zalogowaniu. Zakończyć mimo to?")) return;
+  setMsg("koniecMsg", "Zamykam…", "ok");
+  try { await edge("start-konfiguracji", { key: startKey, action: "finish" }); } catch (e) { return setMsg("koniecMsg", e.message); }
+  startKey = null; try { await window.rengerStart?.usun(); } catch (_) {}
+  document.body.classList.remove("setup"); show("viewLogin"); setMsg("loginMsg", "Konfiguracja zakończona. Zaloguj się e-mailem i hasłem Super Administratora.", "ok");
 };
 
 // ---------- Użytkownicy ----------

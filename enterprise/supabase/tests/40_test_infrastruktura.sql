@@ -1,3 +1,4 @@
+update public.sk_settings set value='{"shared":false}' where key='system.auth';  -- dawny tryb kont (dane testowe dodawane wprost do Auth)
 -- Testy migracji 0006 (RC 1.3): profil infrastruktury, magazyny, trasy zapisu, autoryzacja plików,
 -- deduplikacja, migracje z weryfikacją SHA256, eksport/import bez sekretów, retencja. Dane fikcyjne.
 \set ON_ERROR_STOP on

@@ -1,3 +1,5 @@
+-- RC 1.5: ten zestaw sprawdza też starszy tryb (osobny projekt Auth – rejestracja bez zaproszenia widoczna dla administratorów)
+update public.sk_settings set value='{"shared":false}' where key='system.auth';
 -- Testy automatyczne migracji 0001 (Auth / role / RLS / Administrator Studio).
 -- Uruchamianie: enterprise/supabase/tests/run_tests.sh
 -- Dane fikcyjne. Domena testowa: sknexilis.test

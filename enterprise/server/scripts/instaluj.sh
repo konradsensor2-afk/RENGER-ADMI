@@ -84,7 +84,7 @@ fi
 log "4/8 Uruchamiam bazę danych"
 ( cd "$DEST" && docker compose up -d --wait db )
 
-log "5/8 Nakładam migracje RENGER (0001…0010)"
+log "5/8 Nakładam migracje RENGER (0001…0012)"
 ( cd "$DEST" && docker compose run --rm renger-migrator )
 
 log "6/8 Rejestruję magazyn lokalny serwera (RENGER Storage Agent)"
@@ -107,7 +107,7 @@ cat <<EOF
 
  DALEJ (05_DOKUMENTACJA/INSTALACJA_SERWERA.md):
   1. Przekaż adres https://$DOMENA i powyższy klucz publiczny administratorowi CCTVG:
-     RENGER SERVER CONFIGURATION → E-maile i serwer → Serwer firmowy. Konta zakłada się tylko tam.
+     RENGER SERVER CONFIGURATION → Ludzie i serwer → Serwer firmowy. Konta zakłada się tylko tam.
   2. Poczta (zaproszenia, reset hasła): SMTP_* w $DEST/.env, potem: sh run.sh restart auth
   3. Kopie zapasowe: scripts/zainstaluj_harmonogram_kopii.sh
   4. Certyfikat wewnętrzny (tls internal): zaimportuj root CA – scripts/eksport_ca.sh

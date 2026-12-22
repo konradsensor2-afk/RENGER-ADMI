@@ -1,4 +1,4 @@
-; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.4 · By CCTVG
+; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.5 · By CCTVG
 ; Jeden instalator wszystkich programów Windows (wspólny silnik Electron, wybór programów na liście).
 ; Parametry: /DSRC_DIR /DOUTFILE /DICON /DLICENSE /DVERSION /DARCH (x64 | ia32)
 Unicode true
@@ -18,13 +18,13 @@ BrandingText "SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1045 "ProductName" "RENGER SECURITY ENTERPRISE"
 VIAddVersionKey /LANG=1045 "CompanyName" "CCTVG Konrad Szewc dla SK Nexilis Poland"
-VIAddVersionKey /LANG=1045 "FileDescription" "Instalator RENGER RC 1.4 (${ARCH}): Manager, Ochrona, Administrator Studio, Server Configuration"
+VIAddVersionKey /LANG=1045 "FileDescription" "Instalator RENGER RC 1.5 (${ARCH}): Manager, Ochrona, Administrator Studio, Server Configuration"
 VIAddVersionKey /LANG=1045 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK Nexilis Poland"
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "RENGER SECURITY ENTERPRISE RC 1.4"
+!define MUI_WELCOMEPAGE_TITLE "RENGER SECURITY ENTERPRISE RC 1.5"
 !define MUI_WELCOMEPAGE_TEXT "SK NEXILIS POLAND$\r$\nRENGER SECURITY ENTERPRISE$\r$\nBy CCTVG$\r$\n$\r$\nNa następnej stronie zaznacz programy dla tego komputera: RENGER Manager, RENGER Ochrona, RENGER Administrator Studio, RENGER Server Configuration.$\r$\n$\r$\nInstalacja dla bieżącego użytkownika (bez uprawnień administratora). Wersja: ${ARCH}.$\r$\nPodpis cyfrowy: TESTOWY – Windows może pokazać ostrzeżenie SmartScreen."
 !define MUI_COMPONENTSPAGE_SMALLDESC
 !insertmacro MUI_PAGE_WELCOME
@@ -76,14 +76,20 @@ SectionEnd
 Section /o "RENGER Administrator Studio – Super Administratorzy" SecStu
   !insertmacro Shortcut "RENGER ADMINISTRATOR STUDIO" "studio"
 SectionEnd
-Section /o "RENGER Server Configuration – e-maile i serwer" SecSrv
+; Klucz startowy: tylko gdy właściciel położył plik obok instalatora lub w głównym folderze paczki
+Section /o "RENGER Server Configuration – ludzie i serwer" SecSrv
   !insertmacro Shortcut "RENGER SERVER CONFIGURATION" "serwer"
+  ${If} ${FileExists} "$EXEDIR\klucz_startowy.json"
+    CopyFiles /SILENT "$EXEDIR\klucz_startowy.json" "$INSTDIR\klucz_startowy.json"
+  ${ElseIf} ${FileExists} "$EXEDIR\..\..\klucz_startowy.json"
+    CopyFiles /SILENT "$EXEDIR\..\..\klucz_startowy.json" "$INSTDIR\klucz_startowy.json"
+  ${EndIf}
 SectionEnd
 
 LangString D_Man 1045 "Manager Online na komputerze: patrole, awizacje, alarmy, polecenia, procedury, raporty, wiadomości."
 LangString D_Och 1045 "Awizacje, brama i kontrola tablic, książka służby, klucze, alarmy pożarowe, praca offline."
 LangString D_Stu 1045 "Użytkownicy, role, 2FA, urządzenia, poczta, kopie, diagnostyka, audyt. Tylko dla Super Administratorów."
-LangString D_Srv 1045 "Dodawanie e-maili pracowników, kody logowania, adres serwera firmowego, magazyny i kopie."
+LangString D_Srv 1045 "Dodawanie ludzi (e-mail, hasło, rola), adres serwera firmowego, magazyny i kopie."
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMan} $(D_Man)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecOch} $(D_Och)

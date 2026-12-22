@@ -1,7 +1,7 @@
 name: renger_nfc_patrol
 description: RENGER NFC Patrol (SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG) – patrole NFC, ANPR, polecenia, procedury, SOS, praca offline.
 publish_to: 'none'
-version: 4.2.0+12
+version: 4.3.0+13
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

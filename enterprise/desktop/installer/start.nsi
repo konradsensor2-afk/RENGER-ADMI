@@ -1,4 +1,4 @@
-; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.4 · By CCTVG
+; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.5 · By CCTVG
 ; START_RENGER.exe – kreator instalacji z pendrive'a (uruchamiany RĘCZNIE, bez autostartu; zabezpieczenia USB Windows nie są obchodzone).
 ; Leży w katalogu głównym paczki; komponenty: 01_WINDOWS\x64|ia32 (RENGER_SETUP_<arch>.exe), 02_ANDROID, 03_SERVER, 04_SERVER_CONFIGURATION, 05_DOKUMENTACJA,
 ; 06_FILMY_INSTRUKTAZOWE, 10_BACKUP. Nic nie jest pobierane z internetu. Parametry: /DOUTFILE /DICON /DVERSION
@@ -8,7 +8,7 @@ SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
 !include "x64.nsh"
-Name "RENGER SECURITY ENTERPRISE RC 1.4"
+Name "RENGER SECURITY ENTERPRISE RC 1.5"
 Caption "SK NEXILIS POLAND · RENGER – kreator instalacji"
 OutFile "${OUTFILE}"
 RequestExecutionLevel user
@@ -16,12 +16,12 @@ InstallDir "$TEMP\renger_start"
 BrandingText "SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1045 "ProductName" "START_RENGER"
-VIAddVersionKey /LANG=1045 "FileDescription" "Kreator instalacji RENGER RC 1.4 Enterprise Multi-Server Edition"
+VIAddVersionKey /LANG=1045 "FileDescription" "Kreator instalacji RENGER RC 1.5 Enterprise Multi-Server Edition"
 VIAddVersionKey /LANG=1045 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=1045 "CompanyName" "CCTVG Konrad Szewc dla SK Nexilis Poland"
 VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK Nexilis Poland"
 !define MUI_ICON "${ICON}"
-!define MUI_WELCOMEPAGE_TITLE "RENGER SECURITY ENTERPRISE RC 1.4"
+!define MUI_WELCOMEPAGE_TITLE "RENGER SECURITY ENTERPRISE RC 1.5"
 !define MUI_WELCOMEPAGE_TEXT "SK NEXILIS POLAND$\r$\nRENGER SECURITY ENTERPRISE · Enterprise Multi-Server Edition$\r$\nBy CCTVG$\r$\n$\r$\nKreator prowadzi przez instalację programów Windows, aplikacji Android, konfigurację serwera (Supabase Cloud, serwer własny, tryb hybrydowy), magazynów plików, diagnostykę, dokumentację oraz kopie zapasowe.$\r$\n$\r$\nWszystko jest na tym nośniku – nic nie jest pobierane z internetu.$\r$\nPliki nie są podpisane komercyjnym certyfikatem – Windows może pokazać ostrzeżenie SmartScreen (sprawdź sumy SHA256SUMS.txt)."
 !insertmacro MUI_PAGE_WELCOME
 Page custom MenuPage MenuLeave

@@ -1,3 +1,4 @@
+update public.sk_settings set value='{"shared":false}' where key='system.auth';  -- dawny tryb kont (dane testowe dodawane wprost do Auth)
 -- Testy migracji 0004 (poczta, awizacje e-mail). Dane fikcyjne.
 \set ON_ERROR_STOP on
 insert into auth.users(email) values ('adam@sk.test'),('och@sk.test'),('pat@sk.test');

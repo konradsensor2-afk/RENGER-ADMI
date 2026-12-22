@@ -1,5 +1,13 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## RC 1.5 – 2026-12-22 (gałąź sk-nexilis-rc15)
+- Server Configuration: pierwsze uruchomienie bez hasła (jednorazowy klucz startowy w pliku). Po „Zakończ” tylko e-mail, hasło i 2FA.
+- Konta: e-mail, hasło, rola (Super Administrator → Komendant → Ochrona → Patrol) i przydział programów (Manager, Ochrona, Telefon, Konfiguracja).
+- Logowanie hasłem albo jednorazowym kodem w Ochronie, Managerze i telefonie. Konto bez przydziału nie wejdzie do programu.
+- Manager → „Obiekty i załoga”: Komendant dodaje obiekty i posterunki, przydziela ludzi, widzi kto jest na służbie; Super Administrator przydziela Komendantów.
+- Służba z posterunkiem w Ochronie i w telefonie (4.3).
+- Bezpieczeństwo: konta sklepu CCTVG są dla RENGER niewidoczne i nietykalne (hasło, kod logowania, powiadomienia).
+
 ## RC 1.4 – 2026-12-22 (gałąź sk-nexilis-rc14)
 - Logowanie tylko przez Supabase CCTVG (adres wbudowany w programy). Supabase trzyma konta: e-mail, imię, rola, 2FA. Dane idą na serwer firmowy.
 - Ochrona i telefon: bez hasła – e-mail i jednorazowy kod. Manager: hasło albo kod. Server Configuration: e-mail, hasło, 2FA (usunięte hasło aplikacji).
