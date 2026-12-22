@@ -1,0 +1,15 @@
+OK  aplikacja startuje i prosi o serwer
+OK  telefon pokazuje kod serwera YQ47-DDNK-ZDMX
+OK  złe hasło odrzucone
+OK  konto bez dostępu do Ochrony odrzucone
+OK  ochrona zalogowana
+OK  całe menu widoczne (10 zakładek), nic nie wystaje
+OK  nowa awizacja pojawia się sama
+OK  wjazd zapisany na serwerze
+OK  auto bez awizacji oznaczone
+OK  bez zasięgu: wpis czeka w telefonie
+OK  po powrocie zasięgu wpis wysłany sam, jeden raz
+OK  po zamknięciu aplikacji: bez ponownego logowania, zaległy wpis wysłany
+OK  ekran nie gaśnie przy otwartej Ochronie
+OK  powrót do aplikacji
+WSZYSTKO OK

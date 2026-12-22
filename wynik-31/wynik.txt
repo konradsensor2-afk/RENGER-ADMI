@@ -1,0 +1,53 @@
+OK  aplikacja startuje i prosi o serwer
+OK  telefon pokazuje kod serwera 7NLN-DNHK-8QQC
+OK  złe hasło odrzucone
+OK  konto bez dostępu do Ochrony odrzucone
+OK  ochrona zalogowana
+OK  całe menu widoczne (10 zakładek), nic nie wystaje
+OK  nowa awizacja pojawia się sama
+BŁĄD Error: Nie ma w bazie: sk_vehicle_movements plate=eq.RZ77275
+    at wBazie (file:///home/runner/work/RENGER-ADMI/RENGER-ADMI/enterprise/android-manager/proba/emulator.mjs:25:164)
+    at async file:///home/runner/work/RENGER-ADMI/RENGER-ADMI/enterprise/android-manager/proba/emulator.mjs:45:17
+strona: R
+OCHRONA
+online · synchr. 16:03
+Wyloguj
+◆
+Pulpit
+🚗
+Brama
+📦
+Kontrola paki
+📋
+Awizacje
+1
+🔥
+Alarmy poż.
+📖
+Książka służby
+🛡
+Patrole
+📌
+Polecenia
+📑
+Procedury
+💬
+Łączność / SOS
+SK NEXILIS POLAND · RENGER · OCHRONA · Ochrona
+Witaj, Olga!
+Kontrola tablicy
+Sprawdź
+✔ RZ77275 – POJAZD AWIZOWANY
+dostawa · Próba Żółć · ważna do 22.12.2026, 17:03
+Wjazd – wpuszczono
+Odmowa wjazdu
+Wyjazd
+
+Decyzja o wjeździe należy do pracownika ochrony. Program tylko porównuje tablicę z awizacjami.
+
+Pojazdy na terenie 0
+Brak pojazdów na terenie.
+Ruch dzisiaj
+Godz.	Tablica	Kierunek	Awizacja	Decyzja
+Brak ruchu.
+
