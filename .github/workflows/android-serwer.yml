@@ -1,0 +1,90 @@
+name: RENGER Serwer w telefonie – APK (Android)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [serwer-telefon]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: enterprise/android-serwer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Silnik, ekrany i Node
+        run: (cd ../serwer-windows && npm ci --silent) && npm ci --silent && node przygotuj.mjs
+      - name: Zbuduj APK
+        run: |
+          for i in 1 2 3; do gradle --no-daemon :app:assembleRelease :app:assembleDebug && break; [ $i = 3 ] && exit 1; sleep $((i*20)); done
+          mkdir -p out && cp app/build/outputs/apk/release/app-release-unsigned.apk out/RENGER_SERWER_niepodpisany.apk && cp app/build/outputs/apk/debug/app-debug.apk out/emulator.apk
+          for a in arm64-v8a armeabi-v7a; do for l in libnode.so librenger.so libc++_shared.so; do unzip -l out/RENGER_SERWER_niepodpisany.apk | grep -q "lib/$a/$l" || { echo "Brak $a/$l"; exit 1; }; done; done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: enterprise/android-serwer/out/
+          if-no-files-found: error
+
+  emulator:
+    needs: apk
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: enterprise/android-serwer/out
+      - run: cd enterprise/android-serwer && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --silent
+      - name: Włącz KVM
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: cd enterprise/android-serwer && node tests/emulator.mjs out/emulator.apk zrzuty 2>&1 | tee wynik.txt; grep -q "WSZYSTKO OK" wynik.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wynik-${{ matrix.api }}
+          path: |
+            enterprise/android-serwer/zrzuty/
+            enterprise/android-serwer/wynik.txt
+
+  # APK i wyniki prób w osobnej gałęzi, skąd pobieramy je do podpisania
+  publikuj:
+    needs: [apk, emulator]
+    if: ${{ !cancelled() && needs.apk.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/w
+      - run: |
+          cd /tmp/w && rm -f apk/emulator.apk && split -b 45M -d apk/RENGER_SERWER_niepodpisany.apk apk/czesc_ && (cd apk && sha256sum RENGER_SERWER_niepodpisany.apk > suma.txt && rm RENGER_SERWER_niepodpisany.apk)
+          echo "${GITHUB_SHA}" > commit.txt; ls -laR . ; git init -q -b apk-serwer && git add . && git -c user.name="RENGER CI" -c user.email="ci@renger.invalid" commit -qm "RENGER Serwer (telefon) z ${GITHUB_SHA}" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-serwer

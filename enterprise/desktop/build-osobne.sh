@@ -21,4 +21,7 @@ jeden serwer "RENGER Konfiguracja serwera" "RENGER_KONFIGURACJA_SERWERA_${B}bit.
 jeden manager "RENGER Manager" "RENGER_MANAGER_${B}bit.exe" & p2=$!
 wait $p1; wait $p2
 jeden ochrona "RENGER Ochrona" "RENGER_OCHRONA_${B}bit.exe"
+# Wersja testowa: ten sam program z osobną nazwą, danymi i portami (rengerTest), trzy programy w jednym instalatorze
+if [ "${SKIP_PACKAGING:-0}" != 1 ]; then npx electron-builder --win dir "--$ARCH" --config build-suite.json "--config.directories.output=dist/suite-test-$ARCH" --config.extraMetadata.rengerTest=true --publish never; fi
+"$MAKENSIS" -V2 -DTEST -DSRC_DIR="$PWD/dist/suite-test-$ARCH/$DIR" -DARCH="$ARCH" -DONLY=test "-DONLY_NAME=RENGER TEST" -DOUTFILE="$OUT/RENGER_WERSJA_TESTOWA_${B}bit.exe" -DICON="$PWD/build/icon.ico" -DLICENSE="$PWD/LICENCJA.txt" -DVERSION="$VERSION" installer/renger_suite.nsi
 (cd "$OUT" && sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt)

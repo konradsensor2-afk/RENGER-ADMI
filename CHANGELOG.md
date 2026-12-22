@@ -1,5 +1,10 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## RC 1.6.1 – 2026-12-22 (gałąź serwer-telefon)
+- Serwer w telefonie: aplikacja Android „RENGER Serwer” (`enterprise/android-serwer`), ten sam silnik i ekrany Konfiguracji co w Windows.
+- Windows: serwer rusza też przy 2 GB pamięci na program (gotowa, pusta baza w instalatorze); brak pamięci nie udaje uszkodzonej bazy.
+- Osobna wersja testowa Windows (`build-osobne.sh`, `rengerTest`): zmyślone dane, własne porty i folder.
+
 ## RC 1.6 – 2026-12-22 (gałąź sk-nexilis-rc15)
 - RENGER Serwer na zwykłym Windows 10/11 (32 i 64 bity), bez Linuksa: zapis na komputerze albo praca w sieci firmy (HTTPS, 12-znakowy kod serwera, wyszukiwanie w sieci).
 - Konfiguracja serwera otwiera się bez hasła; login i hasło zakłada się na końcu, z jednorazowo pokazanym kodem odzyskiwania. 2FA Super Administratora bez zmian.

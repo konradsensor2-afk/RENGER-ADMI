@@ -1,6 +1,6 @@
 {
   "name": "renger-serwer-windows",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "RENGER Serwer – prosty serwer firmowy na zwykłym Windows (baza, logowanie, pliki, powiadomienia, poczta). By CCTVG",
   "type": "module",

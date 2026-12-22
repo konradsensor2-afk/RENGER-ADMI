@@ -1,9 +1,10 @@
 // Z którym serwerem łączy się ten komputer: serwer na tym komputerze, serwer firmowy w sieci albo konto CCTVG (Supabase).
 const fs = require("fs"), path = require("path"), tls = require("tls"), http = require("http"), dgram = require("dgram"), os = require("os");
 const { spawn } = require("child_process"), { createHash } = require("crypto");
-const PORT_UDP = 47815, PORT_SIEC = 47816, A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const kodSerwera = odc => { let n = BigInt("0x" + Buffer.from(odc, "base64").subarray(0, 8).toString("hex")), s = ""; for (let i = 0; i < 12; i++) { s += A[Number(n & 31n)]; n >>= 5n; } return s.match(/.{4}/g).join("-"); };
-module.exports = wspolny => {
+module.exports = (wspolny, porty = { udp: 47815, siec: 47816, lokalny: 47817 }) => {
+  const PORT_UDP = porty.udp, PORT_SIEC = porty.siec;
   const plik = path.join(wspolny, "polaczenie.json"), plikSerwer = path.join(wspolny, "serwer.json"), plikDziala = path.join(wspolny, "serwer-dziala.json");
   const czytaj = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } };
   const pisz = (f, d) => { fs.mkdirSync(wspolny, { recursive: true }); fs.writeFileSync(f + ".tmp", JSON.stringify(d, null, 2), { mode: 0o600 }); fs.renameSync(f + ".tmp", f); };
@@ -32,5 +33,5 @@ module.exports = wspolny => {
         const pyt = () => { for (const c of cele) s.send("RENGER?1", PORT_UDP, c, () => {}); }; pyt(); setTimeout(pyt, 700); });
       setTimeout(() => { try { s.close(); } catch {} ok([...w.values()]); }, ms); });
   }
-  return { plik, plikSerwer, plikDziala, czytaj, pisz, pytaj, uruchomSerwer, sprawdz, szukaj, kodSerwera };
+  return { porty, plik, plikSerwer, plikDziala, czytaj, pisz, pytaj, uruchomSerwer, sprawdz, szukaj, kodSerwera };
 };

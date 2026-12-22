@@ -1,0 +1,10 @@
+node_modules/
+libnode/
+build/
+build-silnik/
+app/build/
+app/.cxx/
+.gradle/
+node-android.zip
+app/src/main/assets/
+local.properties

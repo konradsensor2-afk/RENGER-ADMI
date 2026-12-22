@@ -34,6 +34,7 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 - `enterprise/manager-online/admin-studio/` – Administrator Studio (web, telefon + laptop).
 - `enterprise/manager-online/tests/` – testy interfejsu (Playwright, atrapa backendu).
 - `enterprise/serwer-windows/` – RENGER Serwer na zwykłym Windows (PGlite, protokół Supabase); testy: `node build.mjs && node --test tests/*.test.mjs`.
+- `enterprise/android-serwer/` – serwer w telefonie (Node dla Androida + silnik z `serwer-windows`); APK buduje workflow `android-serwer.yml` (niepodpisany, gałąź `apk-serwer`), podpis stałym kluczem właściciela poza repozytorium.
 - `enterprise/android/` – NFC Patrol; `enterprise/android-manager/` – Manager na Androida (ekrany z `manager-online/operacje`, kopiuje `przygotuj.sh`).
 - `enterprise/server/` – pakiet serwera własnego (Supabase Self-Hosted + nakładka RENGER, Storage Agent, skrypty).
 - `enterprise/dokumentacja/rc13/` – 11 instrukcji dla informatyka (PDF: `generuj_pdf.py`).

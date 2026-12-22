@@ -12,6 +12,9 @@
   // Serwer na tym komputerze działa także bez żadnej sieci – nie przechodzimy wtedy w tryb offline
   if (S?.rodzaj === "lokalny") { Object.defineProperty(navigator, "onLine", { get: () => true, configurable: true }); addEventListener("offline", e => e.stopImmediatePropagation(), true); }
   if (!R) return;
+  // Wersja testowa: podpowiedź z kontami na ekranie logowania
+  if (R.test && R.program !== "serwer") { const dodaj = () => { const v = document.querySelector("#viewLogin form") || document.querySelector("#viewLogin"); if (!v) return; const b = document.createElement("div"); b.style.cssText = "border:2px dashed #ff5a1f;border-radius:12px;padding:12px 14px;margin:0 0 14px;line-height:1.5"; const l = R.program === "manager" ? "komendant" : "ochrona";
+    b.append(Object.assign(document.createElement("b"), { textContent: "WERSJA TESTOWA – dane są zmyślone" }), document.createElement("br"), "Login: " + l, document.createElement("br"), "Hasło: " + R.test.haslo); v.prepend(b); }; document.readyState === "loading" ? addEventListener("DOMContentLoaded", dodaj) : dodaj(); }
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let d = null;
   function rama(html) { if (!d) { d = document.createElement("section"); d.id = "viewPolacz"; d.style.cssText = "position:fixed;inset:0;z-index:40;overflow:auto;background:#0d0f12;display:grid;place-items:center;padding:24px 16px"; document.body.appendChild(d); }

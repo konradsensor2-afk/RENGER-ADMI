@@ -1,7 +1,7 @@
 // RENGER Serwer: działa w tle na tym komputerze (ikona przy zegarze), startuje razem z Windows.
 const { app, BrowserWindow, Tray, Menu, nativeImage, safeStorage, dialog, shell } = require("electron");
 const fs = require("fs"), path = require("path");
-module.exports = ({ pol, ikona, wersja, wspolny }) => {
+module.exports = ({ pol, ikona, wersja, wspolny, test = false }) => {
   const ust = pol.czytaj(pol.plikSerwer), folder = ust?.folder; let silnik = null, tray = null, koniec = false;
   const dz = path.join(wspolny, "serwer.log"), log = x => { try { if (fs.existsSync(dz) && fs.statSync(dz).size > 2e6) fs.renameSync(dz, dz + ".1"); fs.appendFileSync(dz, new Date().toISOString() + " " + String(x) + "\n"); } catch {} };
   const szyfr = { zamknij: t => safeStorage.isEncryptionAvailable() ? "s1:" + safeStorage.encryptString(t).toString("base64") : "p1:" + Buffer.from(t).toString("base64"),
@@ -13,13 +13,14 @@ module.exports = ({ pol, ikona, wersja, wspolny }) => {
   app.whenReady().then(async () => {
     if (process.argv.includes("--stop") || !folder) { fs.rmSync(pol.plikDziala, { force: true }); return app.exit(0); }
     try {
-      const { Silnik } = require(path.join(__dirname, "silnik", "silnik.cjs"));
-      silnik = new Silnik({ dir: folder, zasoby: path.join(__dirname, "silnik"), szyfr, wersja, dziennik: log }); silnik.wczytaj = require;
+      const { Silnik, Testowe } = require(path.join(__dirname, "silnik", "silnik.cjs"));
+      silnik = new Silnik({ dir: folder, zasoby: path.join(__dirname, "silnik"), szyfr, wersja, dziennik: log, porty: pol.porty }); silnik.wczytaj = require;
       await silnik.start({ tryb: ust.tryb }); if (ust.tryb || ust.nazwa) { if (ust.nazwa) { silnik.ust.nazwa = ust.nazwa; silnik.zapiszUst(); } pol.pisz(pol.plikSerwer, { folder }); }
+      if (test) await Testowe.daneTestowe(silnik).catch(e => log("Dane testowe: " + e.message));
       const zapisz = () => pol.pisz(pol.plikDziala, { port: silnik.portLokalny, klucz: silnik.sek.publiczny, nazwa: silnik.ust.nazwa, start: silnik.klucz || null, pid: process.pid });
       zapisz(); let bylo = silnik.klucz; setInterval(() => { if (silnik.klucz !== bylo) { bylo = silnik.klucz; zapisz(); } }, 500);
     } catch (e) { log(e.stack || e); pol.pisz(pol.plikDziala, { blad: "Serwer nie uruchomił się: " + e.message }); dialog.showErrorBox("RENGER Serwer", "Serwer nie uruchomił się.\n\n" + e.message + "\n\nDane są w folderze:\n" + folder); return app.exit(1); }
-    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, path: process.execPath, args: ["--app=silnik"], name: "RENGER Serwer" });
+    if (app.isPackaged && !test) app.setLoginItemSettings({ openAtLogin: true, path: process.execPath, args: ["--app=silnik"], name: "RENGER Serwer" });
     // Ukryte okno odbiera zamykanie Windows, żeby baza zdążyła się zamknąć
     const w = new BrowserWindow({ show: false, width: 200, height: 100 }); w.on("session-end", () => stop()); w.on("query-session-end", () => { silnik?.baza?.db.exec("checkpoint").catch(() => {}); });
     try { tray = new Tray(nativeImage.createFromPath(ikona).resize({ width: 16, height: 16 })); tray.setToolTip("RENGER Serwer działa");

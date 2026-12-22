@@ -11,6 +11,8 @@ import { rest, opisBledu } from "./rest.mjs";
 import { DOMENA, Konta, krotki, loginOk, pelny } from "./konta.mjs";
 import { Pliki } from "./pliki.mjs";
 import { NaZywo } from "./nazywo.mjs";
+import { rozpakuj } from "./pusta.mjs";
+import * as Testowe from "./testowe.mjs";
 import * as Kopie from "./kopie.mjs";
 import * as Poczta from "./poczta.mjs";
 import { PORT_LOKALNY, PORT_SIEC, PORT_UDP, adresy, certyfikat, kodSerwera, odcisk, oglaszaj } from "./siec.mjs";
@@ -18,7 +20,7 @@ import { PORT_LOKALNY, PORT_SIEC, PORT_UDP, adresy, certyfikat, kodSerwera, odci
 const sha = t => createHash("sha256").update(t).digest("hex"), rowne = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
 const AK = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", nowyKodOdz = () => [...randomBytes(20)].map(x => AK[x & 31]).join("").match(/.{4}/g).join("-"), czystyKod = k => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const MAX = 26 * 1024 * 1024;
-export { Kopie, kodSerwera, odcisk, krotki, pelny, DOMENA };
+export { Baza, Testowe, Kopie, kodSerwera, odcisk, krotki, pelny, DOMENA };
 
 export class Silnik {
   /** zasoby: folder z migracjami i funkcjami; szyfr: { zamknij(tekst)→base64, otworz(base64)→tekst } (na Windows: DPAPI konta użytkownika) */
@@ -41,9 +43,14 @@ export class Silnik {
   async otworzBaze(kopia = null) {
     const m = path.join(this.zasoby, "migracje"), dane = path.join(this.dir, "baza");
     const opt = { dir: dane, schemat: fs.readFileSync(path.join(this.zasoby, "schemat.sql"), "utf8"), migracje: fs.readdirSync(m).filter(x => x.endsWith(".sql")).sort().map(nazwa => ({ nazwa, sql: fs.readFileSync(path.join(m, nazwa), "utf8") })) };
-    const mialem = fs.existsSync(dane);
+    // Bez PG_VERSION nie było jeszcze żadnych danych (pierwszy start został przerwany): odkładamy resztki i zaczynamy od gotowej, pustej bazy
+    const mialem = fs.existsSync(path.join(dane, "PG_VERSION")), wzor = path.join(this.zasoby, "pusta.tar.gz");
+    if (!mialem && fs.existsSync(dane)) { if (fs.readdirSync(dane).length) { this.log("Niedokończona baza – odkładam i zaczynam od nowa"); fs.renameSync(dane, dane + "-niedokonczona-" + Kopie.znak()); } else fs.rmdirSync(dane); }
+    if (!mialem && !kopia && fs.existsSync(wzor)) rozpakuj(wzor, dane);
     try { this.baza = await Baza.otworz({ ...opt, kopia }); }
     catch (e) {
+      // Za mało pamięci to nie uszkodzona baza: niczego nie odkładamy i mówimy wprost
+      if (/allocation failed|out of memory|could not allocate|memory access out of bounds/i.test(e.message)) { this.log("Brak pamięci: " + (e.stack || e)); throw new Error("Na tym komputerze brakuje pamięci dla serwera. Dane są bezpieczne. Zamknij inne programy i spróbuj ponownie albo użyj komputera z 64-bitowym Windows."); }
       if (!mialem || kopia) throw e;
       // Uszkodzona baza (np. brak prądu): nic nie kasujemy, odkładamy ją i wracamy do najnowszej kopii
       const odl = dane + "-uszkodzona-" + Kopie.znak(); this.log("Baza nie otwiera się: " + e.message); fs.renameSync(dane, odl);

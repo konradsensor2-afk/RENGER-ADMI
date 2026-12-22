@@ -21,15 +21,17 @@ APPS.silnik = { title: "RENGER SERWER" };
 const argApp = (process.argv.find(a => a.startsWith("--app=")) || "").slice(6);
 const appKey = APPS[argApp] ? argApp : (APPS[pkg.rengerApp] ? pkg.rengerApp : "manager");
 const cfg = APPS[appKey];
+// Wersja testowa: osobny folder danych, porty i nazwa – może działać obok prawdziwej i nigdy nie łączy się z jej danymi
+const TEST = pkg.rengerTest === true, MARKA = TEST ? "RENGER TEST" : "RENGER", FOLDER_DANYCH = TEST ? "RENGER-test-dane" : "RENGER-dane"; if (TEST) cfg.title = "WERSJA TESTOWA · " + cfg.title;
 // osobne dane i blokada pojedynczego uruchomienia dla każdego programu
-app.setPath("userData", path.join(app.getPath("appData"), "RENGER", appKey));
-app.setAppUserModelId("pl.sknexilis.renger." + appKey);
-const WSPOLNY = path.join(app.getPath("appData"), "RENGER"), pol = require("./polaczenie.js")(WSPOLNY), IKONA = path.join(__dirname, "build", "icon.ico");
+app.setPath("userData", path.join(app.getPath("appData"), MARKA, appKey));
+app.setAppUserModelId("pl.sknexilis.renger." + (TEST ? "test." : "") + appKey);
+const WSPOLNY = path.join(app.getPath("appData"), MARKA), pol = require("./polaczenie.js")(WSPOLNY, TEST ? { udp: 47915, siec: 47916, lokalny: 47917 } : undefined), IKONA = path.join(__dirname, "build", "icon.ico");
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const LOCAL_SUPABASE = pathToFileURL(path.join(__dirname, "app", "vendor", "supabase.js")).toString();
 
 if (!app.requestSingleInstanceLock(process.argv)) app.exit(0);
-else if (appKey === "silnik") require("./silnik-program.js")({ pol, ikona: IKONA, wersja: pkg.version, wspolny: WSPOLNY });
+else if (appKey === "silnik") require("./silnik-program.js")({ pol, ikona: IKONA, wersja: pkg.version, wspolny: WSPOLNY, test: TEST });
 else program();
 
 function program() {
@@ -38,6 +40,7 @@ let polaczenie = null, start = null, blad = null;
 const wlasny = e => e.senderFrame?.url.startsWith(pathToFileURL(path.join(__dirname, "app")).toString());
 /** Ustala serwer przed otwarciem okna. Serwer na tym komputerze jest w razie potrzeby uruchamiany. */
 async function ustal() {
+  if (TEST && !fs.existsSync(pol.plik) && !fs.existsSync(pol.plikSerwer)) pol.pisz(pol.plikSerwer, { folder: path.join(process.env.LOCALAPPDATA || app.getPath("appData"), FOLDER_DANYCH), tryb: "komputer", nazwa: "RENGER TEST" });
   polaczenie = null; start = null; blad = null; const z = pol.czytaj(pol.plik), lok = pol.czytaj(pol.plikSerwer);
   try {
     if (z?.rodzaj === "chmura" && appKey !== "serwer") polaczenie = { rodzaj: "chmura" };
@@ -46,30 +49,30 @@ async function ustal() {
     else if (lok?.folder) { const d = await pol.uruchomSerwer(EXE[0], [...EXE[1], "--app=silnik"]); polaczenie = { rodzaj: "lokalny", url: "http://127.0.0.1:" + d.port, klucz: d.klucz, nazwa: d.nazwa }; start = d.start; }
   } catch (e) { blad = e.message; }
 }
-const dane = () => ({ program: appKey, polaczenie: polaczenie && { rodzaj: polaczenie.rodzaj, url: polaczenie.url, klucz: polaczenie.klucz, nazwa: polaczenie.nazwa, kod: polaczenie.kod, adres: polaczenie.host }, blad, wersja: pkg.version });
+const dane = () => ({ program: appKey, polaczenie: polaczenie && { rodzaj: polaczenie.rodzaj, url: polaczenie.url, klucz: polaczenie.klucz, nazwa: polaczenie.nazwa, kod: polaczenie.kod, adres: polaczenie.host }, blad, wersja: pkg.version, test: TEST ? { haslo: "Proba-2026-ok" } : null });
 ipcMain.on("renger:dane", e => { e.returnValue = wlasny(e) ? dane() : null; });
 const na = (n, f, tylkoSerwer = false) => ipcMain.handle("renger:" + n, async (e, ...a) => { if (!wlasny(e) || (tylkoSerwer && appKey !== "serwer")) return { blad: "Niedozwolone" }; try { return { ok: await f(BrowserWindow.fromWebContents(e.sender), ...a) }; } catch (x) { return { blad: x.message }; } });
 let doPolaczenia = null;
 na("szukaj", () => pol.szukaj());
 na("sprawdz", async (_, adres) => { const s = await pol.sprawdz(adres); doPolaczenia = s; return { nazwa: s.nazwa, kod: s.kod, adres: s.host }; });
 na("polacz", async (w, kod) => { if (!doPolaczenia || doPolaczenia.kod !== kod) throw new Error("Najpierw sprawdź serwer"); pol.pisz(pol.plik, { rodzaj: "siec", ...doPolaczenia }); await ustal(); wczytaj(w); });
-na("chmura", async w => { pol.pisz(pol.plik, { rodzaj: "chmura" }); await ustal(); wczytaj(w); });
+na("chmura", async w => { if (TEST) throw new Error("Wersja testowa działa tylko na danych testowych."); pol.pisz(pol.plik, { rodzaj: "chmura" }); await ustal(); wczytaj(w); });
 na("ponow", async w => { await ustal(); wczytaj(w); });
 na("rozlacz", async w => { fs.rmSync(pol.plik, { force: true }); await ustal(); wczytaj(w); });
 na("folder", async w => { const r = await dialog.showOpenDialog(w, { title: "Wybierz folder", properties: ["openDirectory", "createDirectory"] }); return r.canceled ? null : r.filePaths[0]; }, true);
 na("plik-kopii", async w => { const r = await dialog.showOpenDialog(w, { title: "Wybierz kopię RENGER", properties: ["openFile"], filters: [{ name: "Kopia RENGER", extensions: ["gz", "renger-kopia"] }] }); return r.canceled ? null : r.filePaths[0]; }, true);
-na("domyslny-folder", () => path.join(process.env.LOCALAPPDATA || app.getPath("appData"), "RENGER-dane"), true);
+na("domyslny-folder", () => path.join(process.env.LOCALAPPDATA || app.getPath("appData"), FOLDER_DANYCH), true);
 na("otworz-folder", (_, f) => shell.openPath(String(f)), true);
 na("zapisz-tekst", async (w, nazwa, tresc) => { const r = await dialog.showSaveDialog(w, { defaultPath: String(nazwa).replace(/[^\p{L}\p{N} ._-]/gu, "_") }); if (r.canceled) return false; fs.writeFileSync(r.filePath, String(tresc), "utf8"); return true; });
 na("utworz", async (w, { tryb, folder, nazwa }) => {
   if (!["komputer", "siec"].includes(tryb)) throw new Error("Wybierz miejsce zapisu"); if (pol.czytaj(pol.plikSerwer)?.folder) throw new Error("Serwer na tym komputerze już istnieje");
-  folder = path.resolve(folder || path.join(process.env.LOCALAPPDATA || app.getPath("appData"), "RENGER-dane")); if (/^\\\\/.test(folder)) throw new Error("Wybierz dysk tego komputera, nie folder sieciowy"); if (/onedrive|dropbox|google drive/i.test(folder)) throw new Error("Nie wybieraj folderu synchronizowanego z chmurą – baza mogłaby się uszkodzić. Wybierz zwykły folder na dysku.");
+  folder = path.resolve(folder || path.join(process.env.LOCALAPPDATA || app.getPath("appData"), FOLDER_DANYCH)); if (/^\\\\/.test(folder)) throw new Error("Wybierz dysk tego komputera, nie folder sieciowy"); if (/onedrive|dropbox|google drive/i.test(folder)) throw new Error("Nie wybieraj folderu synchronizowanego z chmurą – baza mogłaby się uszkodzić. Wybierz zwykły folder na dysku.");
   fs.mkdirSync(folder, { recursive: true }); fs.accessSync(folder, fs.constants.W_OK); pol.pisz(pol.plikSerwer, { folder, tryb, nazwa: String(nazwa || "").trim().slice(0, 60) || "RENGER Serwer" }); fs.rmSync(pol.plik, { force: true });
   await ustal(); if (blad) { const b = blad; if (!fs.existsSync(path.join(folder, "baza"))) fs.rmSync(pol.plikSerwer, { force: true }); throw new Error(b); } wczytaj(w); }, true);
 na("klucz-startowy", async () => pol.czytaj(pol.plikDziala)?.start || null, true);
 // Zapora Windows: zgoda administratora (okno Windows), dostęp tylko z sieci lokalnej
 na("zapora", () => new Promise((ok, zle) => { if (process.platform !== "win32") return zle(new Error("Dostępne tylko w Windows"));
-  const cmd = `Start-Process -FilePath netsh -ArgumentList 'advfirewall firewall delete rule name="RENGER Serwer"' -Verb RunAs -WindowStyle Hidden -Wait; Start-Process -FilePath netsh -ArgumentList 'advfirewall firewall add rule name="RENGER Serwer" dir=in action=allow program="${process.execPath.replace(/'/g, "''")}" remoteip=localsubnet profile=any enable=yes' -Verb RunAs -WindowStyle Hidden -Wait`;
+  const cmd = `Start-Process -FilePath netsh -ArgumentList 'advfirewall firewall delete rule name="${TEST ? "RENGER TEST Serwer" : "RENGER Serwer"}"' -Verb RunAs -WindowStyle Hidden -Wait; Start-Process -FilePath netsh -ArgumentList 'advfirewall firewall add rule name="${TEST ? "RENGER TEST Serwer" : "RENGER Serwer"}" dir=in action=allow program="${process.execPath.replace(/'/g, "''")}" remoteip=localsubnet profile=any enable=yes' -Verb RunAs -WindowStyle Hidden -Wait`;
   require("child_process").execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", cmd], { windowsHide: true, timeout: 120000 }, e => e ? zle(new Error("Windows nie zmienił zapory. Potrzebna jest zgoda administratora komputera.")) : ok(true)); }), true);
 
 // Klucz startowy RC 1.5 (konfiguracja przez Supabase CCTVG): plik kopiowany przez instalator do folderu programu

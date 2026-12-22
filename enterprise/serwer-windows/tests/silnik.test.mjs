@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import { createClient } from "@supabase/supabase-js";
 import { WebSocket } from "ws";
 globalThis.WebSocket ??= WebSocket;
-const req = createRequire(import.meta.url), { Silnik, odcisk, kodSerwera, Kopie } = req("../dist/silnik.cjs");
+const req = createRequire(import.meta.url), { Silnik, Testowe, odcisk, kodSerwera, Kopie } = req("../dist/silnik.cjs");
 const { totp } = await import("../src/konta.mjs");
 const szyfr = { zamknij: t => Buffer.from(t).toString("base64"), otworz: t => Buffer.from(t, "base64").toString() }, zasoby = path.join(import.meta.dirname, "../dist");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "renger-")); let s, url, pub, key; const log = [];
@@ -105,4 +105,10 @@ test("kopia, ponowne uruchomienie, przywrócenie i uszkodzona baza", async () =>
   assert.equal((await panel("przywroc", { plik: path.join(dir, "x.renger-kopia"), haslo: "Haslo-do-kopii" }, admin.c)).ok, true); assert.equal((await s.baza.q("select count(*)::int n from sk_awizacje"))[0].n, 2);
   await s.stop(); s = nowy(); s.wczytaj = req; await s.start(); url = s.baza_url; assert.equal(s.klucz, null); assert.equal((await s.baza.q("select count(*)::int n from sk_awizacje"))[0].n, 2); await s.stop({ kopia: false });
   for (const f of fs.readdirSync(path.join(dir, "baza", "global"))) fs.writeFileSync(path.join(dir, "baza", "global", f), "zepsute"); s = nowy(); s.wczytaj = req; await s.start(); url = s.baza_url; assert.ok(s.ust.przywrocono, log.join("\n")); assert.equal((await s.baza.q("select count(*)::int n from sk_awizacje"))[0].n, 2);
+});
+test("przerwany pierwszy start i brak pamięci nie udają uszkodzonej bazy", async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "renger-p-")); fs.mkdirSync(path.join(d, "baza", "pg_wal"), { recursive: true }); fs.writeFileSync(path.join(d, "baza", "postgresql.conf"), "x");
+  const x = new Silnik({ dir: d, zasoby, szyfr, dziennik: () => {}, porty: { lokalny: 0, siec: 0, udp: 0 } }); x.wczytaj = f => { delete req.cache[f]; return req(f); }; await x.start(); assert.ok(x.klucz); assert.equal(x.ust.przywrocono, undefined); assert.ok(fs.readdirSync(d).some(n => n.startsWith("baza-niedokonczona-")));
+  assert.equal(await Testowe.daneTestowe(x), true); assert.equal(await Testowe.daneTestowe(x), false); assert.equal((await x.baza.q("select count(*)::int n from public.sk_awizacje"))[0].n, 3); assert.equal((await x.baza.q("select count(*)::int n from public.sk_post_members"))[0].n, 4);
+  await x.stop(); fs.rmSync(d, { recursive: true, force: true });
 });

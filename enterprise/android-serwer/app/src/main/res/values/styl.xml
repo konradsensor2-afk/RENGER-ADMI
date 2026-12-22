@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><style name="Renger" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#0d0f12</item><item name="android:statusBarColor">#0d0f12</item><item name="android:navigationBarColor">#0d0f12</item><item name="android:colorAccent">#ff5a1f</item></style></resources>
