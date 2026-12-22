@@ -63,10 +63,11 @@ class SerwerFirmowy {
   /// Od tej chwili każde połączenie aplikacji (także powiadomienia na żywo) uznaje certyfikat tylko tego serwera.
   void zaufaj() {
     zaufany = this;
-    HttpOverrides.global ??= _Zaufanie();
+    HttpOverrides.global = _zasady;
   }
 
   static SerwerFirmowy? zaufany;
+  static final _zasady = _Zaufanie();
 }
 
 class _Zaufanie extends HttpOverrides {

@@ -207,7 +207,7 @@ with sync_playwright() as p:
     check("65 konta spoza RENGER nie da się zmienić", pg.locator("button[data-haslo=u-w], button[data-kact=u-w], select[data-rola=u-w]").count() == 0)
     dodaj("ochrona", "ola@sk.test"); check("66 powtórzony e-mail odrzucony", "już istnieje" in pg.inner_text("#ktMsg"))
     pg.fill("#dnUrl", "https://serwer.test"); pg.fill("#dnKey", "anon"); pg.click("#formDane button[type=submit]"); pg.wait_for_timeout(400)
-    check("67 serwer firmowy podpięty bez 2FA tylko w pierwszej konfiguracji", "Zapisano" in pg.inner_text("#dnMsg") and pg.is_hidden("#srvMfaModal") and pg.locator(".steps .done").count() == 2)
+    check("67 serwer firmowy podpięty bez 2FA tylko w pierwszej konfiguracji", "Zapisano" in pg.inner_text("#dnMsg") and pg.is_hidden("#srvMfaModal") and pg.locator(".steps.tylko-chmura .done").count() == 2)
     pg.evaluate("scrollTo(0,0)"); pg.screenshot(path=str(OUT / "27_pierwsza_konfiguracja.png"), full_page=True)
     pg.click("#btnKoniec"); pg.wait_for_timeout(300)
     check("68 po zakończeniu tylko logowanie hasłem, klucz usunięty", pg.is_visible("#viewLogin") and pg.evaluate("window.__usunieto") is True)
