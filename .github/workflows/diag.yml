@@ -1,0 +1,12 @@
+name: Diagnoza telefonu
+on: { push: { branches: [diagnoza-tel] } }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: enterprise/android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get && grep -A6 -E "^  (realtime_client|supabase|web_socket_channel):" pubspec.lock; ../serwer-windows/tests/start_dla_telefonu.sh
+      - run: flutter test test/diag_test.dart; cat /tmp/proba.log; grep -rn "vsn" ~/.pub-cache/hosted/pub.dev/realtime_client-*/lib/src/{constants,realtime_client}.dart | head; F=$(dirname $(readlink -f $(which flutter))); sed -n '/static Future<WebSocket> connect/,/^  }/p' $F/cache/dart-sdk/lib/_http/websocket_impl.dart; grep -n "_httpClient" $F/cache/dart-sdk/lib/_http/websocket_impl.dart; cat ~/.pub-cache/hosted/pub.dev/realtime_client-*/lib/src/websocket/websocket_io.dart
