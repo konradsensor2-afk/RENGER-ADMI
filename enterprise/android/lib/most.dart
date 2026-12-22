@@ -1,4 +1,5 @@
-// Most między ekranem Managera a serwerem firmowym. Ekran jest w telefonie, dane idą na serwer po HTTPS z porównanym certyfikatem.
+// Most między aplikacją a serwerem firmowym (Manager i NFC Patrol). Dane idą na serwer po HTTPS z porównanym certyfikatem.
+// Powiadomienia na żywo muszą iść tędy: systemowy WebSocket.connect ma własnego klienta i nie zna naszego certyfikatu.
 // Nasłuchuje tylko w telefonie (127.0.0.1). Hasła i sesje sprawdza serwer – most niczego nie dopuszcza sam.
 import 'dart:async';
 import 'dart:convert';
@@ -8,8 +9,18 @@ import 'serwer.dart';
 
 typedef CzytajPlik = Future<List<int>> Function(String sciezka);
 
+/// Serwer odpowiada w protokole 1.0.0 (obiekt), nowsza biblioteka telefonu czeka na 2.0.0 (lista).
+dynamic naV2(dynamic d) {
+  if (d is! String) return d;
+  final m = jsonDecode(d);
+  return m is Map ? jsonEncode([m['join_ref'], m['ref'], m['topic'], m['event'], m['payload']]) : d;
+}
+
 class Most {
-  Most(this.serwer, this.czytaj);
+  Most(this.serwer, this.czytaj, {this.zrywaj = false});
+
+  /// true: przy braku serwera połączenie jest zrywane, więc aplikacja widzi zwykły brak sieci i trzyma wpisy w kolejce.
+  final bool zrywaj;
   final SerwerFirmowy serwer;
   final CzytajPlik czytaj;
   HttpServer? _http;
@@ -25,6 +36,7 @@ class Most {
     }
     _http!.listen((r) => _obsluz(r).catchError((Object e) async {
           try {
+            if (zrywaj) return (await r.response.detachSocket(writeHeaders: false)).destroy();
             r.response.statusCode = HttpStatus.badGateway;
             r.response.headers.contentType = ContentType.json;
             r.response.write(jsonEncode({'message': 'Failed to fetch: brak połączenia z serwerem firmy', 'error': 'Brak połączenia z serwerem firmy'}));
@@ -98,10 +110,10 @@ class Most {
   }
 
   Future<void> _naZywo(HttpRequest r) async {
-    final dalej = await WebSocket.connect('wss://${serwer.host}:${serwer.port}${r.uri.path}?${r.uri.query}').timeout(const Duration(seconds: 15));
+    final dalej = await WebSocket.connect('wss://${serwer.host}:${serwer.port}${r.uri.path}?${r.uri.query}', customClient: _klient).timeout(const Duration(seconds: 15));
     final tu = await WebSocketTransformer.upgrade(r);
-    void koniec(WebSocket a, WebSocket b) => a.listen(b.add, onDone: () => b.close(), onError: (_) => b.close(), cancelOnError: true);
-    koniec(tu, dalej);
-    koniec(dalej, tu);
+    void koniec(WebSocket a, WebSocket b, dynamic Function(dynamic) zmien) => a.listen((d) => b.add(zmien(d)), onDone: () => b.close(), onError: (_) => b.close(), cancelOnError: true);
+    koniec(tu, dalej, (d) => d);
+    koniec(dalej, tu, r.uri.queryParameters['vsn'] == '2.0.0' ? naV2 : (d) => d);
   }
 }

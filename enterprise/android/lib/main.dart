@@ -21,6 +21,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'most.dart';
 import 'porownanie.dart';
 import 'serwer.dart';
 import 'sugestia.dart';
@@ -361,6 +362,10 @@ class Sync extends ChangeNotifier {
             online = false;
             break;
           }
+          if (!odrzuconyNaStale(e)) {
+            lastError = 'Serwer nie przyjął jeszcze wpisów. Czekają w telefonie.';
+            break;
+          }
           // Błąd danych (np. brak uprawnień) – nie blokuje kolejki, zostaje zapisany do wglądu
           lastError = m;
           queue.removeAt(0);
@@ -421,11 +426,30 @@ Future<void> main() async {
   runApp(RengerApp(gotowe: s != null || p.getBool('konto_cctvg') == true));
 }
 
+/// Wpis usuwamy z kolejki tylko, gdy serwer wyraźnie go odrzucił (reguły bazy, zły plik).
+/// Awaria serwera, wygasła sesja, inny certyfikat czy przekroczony czas: wpis czeka.
+bool odrzuconyNaStale(Object e) {
+  if (e is PostgrestException) {
+    final k = e.code ?? '';
+    if (k.startsWith('PGRST')) return !k.startsWith('PGRST0') && !k.startsWith('PGRST3');
+    return RegExp(r'^[0-9A-Z]{5}$').hasMatch(k) && !RegExp('^(08|40|53|55|57|58|XX)').hasMatch(k);
+  }
+  final h = RegExp(r'\b(4\d\d)\b').firstMatch(e is SerwerBlad ? e.tekst : '$e')?[1];
+  return h != null && !const {'401', '403', '408', '425', '429'}.contains(h);
+}
+
 bool _uruchomione = false;
+Most? _most;
 Future<void> uruchom(SerwerFirmowy? s) async {
   if (_uruchomione) await Supabase.instance.dispose();
   s?.zaufaj();
-  await Supabase.initialize(url: s?.url ?? kKontaUrl, anonKey: s?.klucz ?? kKontaKey);
+  await _most?.stop();
+  _most = null;
+  if (s != null) {
+    _most = Most(s, (_) async => throw const FileSystemException('brak'), zrywaj: true);
+    await _most!.start(port: 47821);
+  }
+  await Supabase.initialize(url: _most?.adres ?? kKontaUrl, anonKey: s?.klucz ?? kKontaKey);
   _uruchomione = true;
   Sync.i.firmowy = s;
   await Sync.i.init();
