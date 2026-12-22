@@ -12,4 +12,8 @@ for (const d of ["operacje", "admin-studio"]) {
 }
 fs.mkdirSync(path.join(out, "vendor"), { recursive: true });
 fs.copyFileSync(require.resolve("@supabase/supabase-js/dist/umd/supabase.js"), path.join(out, "vendor", "supabase.js"));
-console.log("app/ gotowe");
+// RC 1.6: serwer dla Windows (enterprise/serwer-windows) – najpierw budujemy, potem kopiujemy wynik
+require("child_process").execFileSync(process.execPath, ["build.mjs"], { cwd: path.join(root, "..", "serwer-windows"), stdio: "inherit" });
+fs.rmSync(path.join(root, "silnik"), { recursive: true, force: true });
+fs.cpSync(path.join(root, "..", "serwer-windows", "dist"), path.join(root, "silnik"), { recursive: true });
+console.log("app/ i silnik/ gotowe");

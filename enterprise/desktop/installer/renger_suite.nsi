@@ -50,6 +50,28 @@ VIAddVersionKey /LANG=1045 "LegalCopyright" "Licencja Enterprise Lifetime – SK
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Polish"
 
+; RC 1.6: serwer RENGER działa w tle. Przed zmianą plików zamykamy go porządnie (baza musi się zapisać), potem uruchamiamy ponownie.
+!macro ZatrzymajSerwer un
+Function ${un}ZatrzymajSerwer
+  ${If} ${FileExists} "$APPDATA\RENGER\serwer.json"
+  ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
+    DetailPrint "Zatrzymuję serwer RENGER…"
+    Exec '"$INSTDIR\${EXE}" --app=silnik --stop'
+    StrCpy $1 0
+    ${DoWhile} ${FileExists} "$APPDATA\RENGER\serwer-dziala.json"
+      Sleep 500
+      IntOp $1 $1 + 1
+      ${If} $1 >= 60
+        ${ExitDo}
+      ${EndIf}
+    ${Loop}
+    Sleep 1500
+  ${EndIf}
+FunctionEnd
+!macroend
+!insertmacro ZatrzymajSerwer ""
+!insertmacro ZatrzymajSerwer "un."
+
 ; Wspólny silnik wszystkich programów RENGER: uruchomionego programu nie da się nadpisać
 Function SprawdzZamkniecie
   ${If} ${FileExists} "$INSTDIR\${EXE}"
@@ -90,6 +112,7 @@ FunctionEnd
 !macroend
 
 Section "-Wspólne pliki programu" SecCore
+  Call ZatrzymajSerwer
   Call SprawdzZamkniecie
   SetOutPath "$INSTDIR"
   File /r "${SRC_DIR}/*"
@@ -154,6 +177,8 @@ LangString D_Srv 1045 "Dodawanie ludzi (e-mail, hasło, rola), adres serwera fir
 !endif
 
 Section "Uninstall"
+  Call un.ZatrzymajSerwer
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "RENGER Serwer"
   Delete "$DESKTOP\RENGER MANAGER.lnk"
   Delete "$DESKTOP\RENGER OCHRONA.lnk"
   Delete "$DESKTOP\RENGER ADMINISTRATOR STUDIO.lnk"

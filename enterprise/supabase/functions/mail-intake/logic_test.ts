@@ -83,3 +83,7 @@ Deno.test("awizacja z brakami – do uzupełnienia", () => {
   const p = parseAwizacja("Proszę wpuścić", "Witam, proszę wpuścić jutro naszego pracownika.");
   assertEquals(p.missing, ["data", "osoby lub tablice"]);
 });
+Deno.test("DMARC pass dla obcej domeny nie potwierdza nadawcy", () => {
+  const v = parseAuthResults(["mx.google.com; dkim=pass header.i=@zly.test; spf=pass smtp.mailfrom=x@zly.test; dmarc=pass header.from=zly.test"], "mx.google.com", "firma.test");
+  assertEquals([v.dmarc, v.aligned], ["fail", false]);
+});

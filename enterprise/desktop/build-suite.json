@@ -11,9 +11,15 @@
   "files": [
     "main.js",
     "preload.js",
+    "polaczenie.js",
+    "silnik-program.js",
     "package.json",
     "app/**/*",
-    "build/icon.ico"
+    "silnik/**/*",
+    "build/icon.ico",
+    "!node_modules/@electric-sql/pglite/dist/**/*.map",
+    "!node_modules/@electric-sql/pglite/dist/**/*.d.ts",
+    "!node_modules/@electric-sql/pglite/dist/**/*.d.cts"
   ],
   "win": {
     "target": [
@@ -24,5 +30,8 @@
     "icon": "build/icon.ico",
     "publisherName": "CCTVG Konrad Szewc",
     "signAndEditExecutable": false
-  }
+  },
+  "asarUnpack": [
+    "node_modules/@electric-sql/pglite/**"
+  ]
 }

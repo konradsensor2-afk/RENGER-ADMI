@@ -1,0 +1,5 @@
+assets/
+lib/serwer.dart
+/android/
+build/
+.dart_tool/

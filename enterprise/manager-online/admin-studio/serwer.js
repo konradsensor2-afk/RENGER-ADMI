@@ -9,7 +9,17 @@ window.RengerSerwer = (() => {
   const fail = (code, msg) => Object.assign(new Error(msg), { code });
   const net = m => /fetch|network|load failed|timeout/i.test(m || "");
 
+  // RC 1.6: serwer na tym komputerze albo w sieci firmy ma własne konta – konto i dane są w jednym miejscu, bez mostu logowania.
+  const WLASNY = !!window.RENGER_CONFIG?.serwer;
+  async function wprost(auth) {
+    const { data: { session } } = await auth.auth.getSession(); if (!session) throw fail("odmowa", "Zaloguj się ponownie.");
+    if (navigator.onLine || window.RENGER_CONFIG.serwer.rodzaj === "lokalny") { const { data, error } = await auth.rpc("sk_whoami");
+      if (error && !net(error.message)) throw fail(/jwt|expired/i.test(error.message) ? "odmowa" : "siec", /jwt|expired/i.test(error.message) ? "Sesja wygasła albo konto zostało zablokowane. Zaloguj się ponownie." : error.message);
+      if (error) throw fail("siec", "Brak połączenia z serwerem RENGER. Sprawdź, czy komputer z serwerem jest włączony."); if (!data?.is_active) throw fail("odmowa", "To konto zostało zablokowane albo wylogowane przez administratora."); }
+    db = auth; uid = session.user.id; return { db, uid, info: { url: window.RENGER_CONFIG.serwer.url } };
+  }
   async function connect(auth, { force = false, persist = true } = {}) {
+    if (WLASNY) return wprost(auth);
     if (busy) { const r = await busy.catch(() => null); if (r && !force) return r; }
     busy = run(auth, force, persist); try { return await busy; } finally { busy = null; }
   }
@@ -42,7 +52,7 @@ window.RengerSerwer = (() => {
     uid = data.user_id; at = Date.now(); if (persist) set(UID, uid);
     return { db, uid, info };
   }
-  async function drop() { try { await db?.auth.signOut({ scope: "local" }); } catch (_) {} at = 0; uid = null; set(UID, null); }
+  async function drop() { if (WLASNY) { uid = null; return; } try { await db?.auth.signOut({ scope: "local" }); } catch (_) {} at = 0; uid = null; set(UID, null); }
   /** Próba połączenia przed zapisaniem adresu w konfiguracji. */
   async function test(url, publishable) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
@@ -57,7 +67,7 @@ window.RengerSerwer = (() => {
   }
   /** Pobiera na serwer firmowy listę kont (Komendant, Super Administrator), aby załoga była widoczna przed pierwszym logowaniem. */
   async function zaloga(auth) {
-    if (!db) return "Brak serwera";
+    if (WLASNY) return null; if (!db) return "Brak serwera";
     const { data: a } = await auth.auth.getSession();
     const { data, error } = await db.functions.invoke("most-logowania", { body: { token: a.session?.access_token || "", action: "zaloga" } });
     return error ? ((await error.context?.json?.().catch(() => null))?.error || error.message) : data?.bledy?.length ? "Nie pobrano: " + data.bledy.join(", ") : null;

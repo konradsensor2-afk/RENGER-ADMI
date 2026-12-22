@@ -22,10 +22,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'porownanie.dart';
+import 'serwer.dart';
+import 'sugestia.dart';
 
 part 'paka.dart';
 
-const appVersion = '4.3.0';
+const appVersion = '4.4.0';
 // Logowanie: Supabase CCTVG (tylko e-mail i rola). Klucz publiczny. Dane trafiają na serwer firmowy.
 const kKontaUrl = 'https://asuczudczefjjrubjxzh.supabase.co';
 const kKontaKey = 'sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85';
@@ -118,9 +120,14 @@ class Sync extends ChangeNotifier {
   String? lastError;
   bool _flushing = false;
   Timer? _timer;
+  StreamSubscription? _siec;
   SharedPreferences? _p;
 
   SupabaseClient get konto => Supabase.instance.client;
+
+  /// RC 1.6: własny serwer firmowy (konta i dane w jednym miejscu). null = konto w Supabase CCTVG.
+  SerwerFirmowy? firmowy;
+  bool get wlasny => firmowy != null;
   SupabaseClient? _srv;
   String? _srvUrl, _srvKey, _srvUid;
   bool get maSerwer => _srv != null;
@@ -137,6 +144,17 @@ class Sync extends ChangeNotifier {
 
   /// Wymienia logowanie z Supabase CCTVG na sesję serwera firmowego (sprawdza też blokadę konta).
   Future<void> polaczSerwer() async {
+    if (wlasny) {
+      if (konto.auth.currentSession == null) throw SerwerBlad('Zaloguj się ponownie', odmowa: true);
+      final w = await konto.rpc('sk_whoami');
+      if (w is! Map || w['is_active'] != true) throw SerwerBlad('To konto zostało zablokowane albo wylogowane przez administratora', odmowa: true);
+      _srv = konto;
+      _srvUrl = firmowy!.url;
+      _srvKey = firmowy!.klucz;
+      _srvUid = konto.auth.currentUser!.id;
+      await _p?.setString('srv_uid', _srvUid!);
+      return;
+    }
     final info = await konto.rpc('sk_server_info');
     if (info is! Map || info['url'] is! String || info['publishable'] is! String) {
       throw SerwerBlad('Serwer firmowy nie jest jeszcze podłączony. Ustawia go administrator w Server Configuration.', brak: true);
@@ -161,9 +179,11 @@ class Sync extends ChangeNotifier {
   }
 
   Future<void> wylogujSerwer() async {
-    try {
-      await _srv?.auth.signOut(scope: SignOutScope.local);
-    } catch (_) {}
+    if (!wlasny) {
+      try {
+        await _srv?.auth.signOut(scope: SignOutScope.local);
+      } catch (_) {}
+    }
     _srvUid = null;
     await _p?.remove('srv_uid');
   }
@@ -200,15 +220,22 @@ class Sync extends ChangeNotifier {
       queue = (jsonDecode(_p!.getString(_qKey) ?? '[]') as List).cast<Map<String, dynamic>>();
       cache = Map<String, dynamic>.from(jsonDecode(_p!.getString(_cacheKey) ?? '{}') as Map);
     } catch (_) {}
-    final u = _p!.getString('srv_url'), k = _p!.getString('srv_key');
-    if (u != null && k != null) _otworz(u, k);
+    if (wlasny) {
+      _srv = konto;
+      _srvUrl = firmowy!.url;
+      _srvKey = firmowy!.klucz;
+    } else {
+      final u = _p!.getString('srv_url'), k = _p!.getString('srv_key');
+      if (u != null && k != null) _otworz(u, k);
+    }
     _srvUid = _p!.getString('srv_uid');
     sprzataj();
     final ls = _p!.getString('renger_last_sync');
     if (ls != null) lastSync = DateTime.tryParse(ls);
     final c = await Connectivity().checkConnectivity();
     online = !c.contains(ConnectivityResult.none);
-    Connectivity().onConnectivityChanged.listen((r) {
+    await _siec?.cancel();
+    _siec = Connectivity().onConnectivityChanged.listen((r) {
       online = !r.contains(ConnectivityResult.none);
       notifyListeners();
       if (online) flush();
@@ -389,14 +416,63 @@ class Sync extends ChangeNotifier {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final p = await SharedPreferences.getInstance();
-  await Supabase.initialize(url: kKontaUrl, anonKey: kKontaKey);
+  final s = await SerwerFirmowy.wczytaj();
+  if (s != null || p.getBool('konto_cctvg') == true) await uruchom(s);
+  runApp(RengerApp(gotowe: s != null || p.getBool('konto_cctvg') == true));
+}
+
+bool _uruchomione = false;
+Future<void> uruchom(SerwerFirmowy? s) async {
+  if (_uruchomione) await Supabase.instance.dispose();
+  s?.zaufaj();
+  await Supabase.initialize(url: s?.url ?? kKontaUrl, anonKey: s?.klucz ?? kKontaKey);
+  _uruchomione = true;
+  Sync.i.firmowy = s;
   await Sync.i.init();
-  Sync.i.deviceStatus = p.getString('renger_device_status') ?? 'unknown';
-  runApp(const RengerApp());
+  Sync.i.deviceStatus = (await SharedPreferences.getInstance()).getString('renger_device_status') ?? 'unknown';
+}
+
+/// Pierwsze uruchomienie: wybór serwera. Potem od razu logowanie.
+class Brama extends StatefulWidget {
+  const Brama({super.key, required this.gotowe});
+  final bool gotowe;
+  @override
+  State<Brama> createState() => _BramaState();
+}
+
+class _BramaState extends State<Brama> {
+  late bool gotowe = widget.gotowe;
+  int nr = 0;
+
+  Future<void> zmien() async {
+    if (Sync.i.queue.isNotEmpty) {
+      toast(context, 'W telefonie są niewysłane wpisy. Najpierw zaloguj się i poczekaj, aż się wyślą.', color: kWarn);
+      return;
+    }
+    await SerwerFirmowy.usun();
+    await (await SharedPreferences.getInstance()).remove('konto_cctvg');
+    if (mounted) setState(() => gotowe = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => gotowe
+      ? AuthGate(key: ValueKey(nr), zmienSerwer: zmien)
+      : PolaczSerwerPage(
+          naglowek: const Brand(),
+          gotowe: (s) async {
+            await uruchom(s);
+            if (mounted) setState(() { gotowe = true; nr++; });
+          },
+          chmura: () async {
+            await (await SharedPreferences.getInstance()).setBool('konto_cctvg', true);
+            await uruchom(null);
+            if (mounted) setState(() { gotowe = true; nr++; });
+          });
 }
 
 class RengerApp extends StatelessWidget {
-  const RengerApp({super.key});
+  const RengerApp({super.key, required this.gotowe});
+  final bool gotowe;
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'RENGER NFC Patrol',
@@ -411,7 +487,7 @@ class RengerApp extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
           inputDecorationTheme: const InputDecorationTheme(filled: true, fillColor: Color(0xFF0F1216), border: OutlineInputBorder()),
         ),
-        home: const AuthGate(),
+        home: Brama(gotowe: gotowe),
       );
 }
 
@@ -451,7 +527,8 @@ Future<void> alarmDzwiek({bool mocny = false}) async {
 
 // ---------------- logowanie i stan urządzenia ----------------
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
+  const AuthGate({super.key, required this.zmienSerwer});
+  final VoidCallback zmienSerwer;
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
@@ -513,9 +590,9 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   String? _adres() {
-    final e = email.text.trim().toLowerCase();
+    final e = Sync.i.wlasny ? pelnyLogin(email.text) : email.text.trim().toLowerCase();
     if (RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(e)) return e;
-    setState(() => blad = 'Wpisz poprawny e-mail');
+    setState(() => blad = Sync.i.wlasny ? 'Wpisz swój login' : 'Wpisz poprawny e-mail');
     return null;
   }
 
@@ -553,10 +630,10 @@ class _AuthGateState extends State<AuthGate> {
       kod.clear();
       haslo.clear();
       await _start();
-    } on AuthException catch (_) {
-      blad = kodem ? 'Kod nieprawidłowy lub wygasł. Poproś o nowy.' : 'Błędny e-mail lub hasło';
+    } on AuthException catch (e) {
+      blad = RegExp('Za dużo prób|zablokowane').hasMatch(e.message) ? e.message : kodem ? 'Kod nieprawidłowy lub wygasł. Poproś o nowy.' : 'Błędny login lub hasło';
     } catch (_) {
-      blad = 'Brak połączenia. Sprawdź internet.';
+      blad = Sync.i.wlasny ? 'Brak połączenia z serwerem. Telefon musi być w sieci Wi-Fi firmy.' : 'Brak połączenia. Sprawdź internet.';
     }
     if (mounted) setState(() => praca = false);
   }
@@ -579,7 +656,7 @@ class _AuthGateState extends State<AuthGate> {
         const SizedBox(height: 30),
         const Brand(),
         const SizedBox(height: 24),
-        TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-mail nadany przez administratora')),
+        TextField(controller: email, autocorrect: false, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: Sync.i.wlasny ? 'Login' : 'E-mail nadany przez administratora')),
         const SizedBox(height: 10),
         if (!kodem) TextField(controller: haslo, obscureText: true, onSubmitted: (_) => zaloguj(), decoration: const InputDecoration(labelText: 'Hasło')),
         if (kodem) TextField(controller: kod, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 24, letterSpacing: 4), decoration: const InputDecoration(labelText: 'Jednorazowy kod')),
@@ -590,7 +667,10 @@ class _AuthGateState extends State<AuthGate> {
         const SizedBox(height: 16),
         ElevatedButton(onPressed: praca ? null : zaloguj, child: Text(praca ? 'Proszę czekać…' : 'Zaloguj')),
         TextButton(onPressed: praca ? null : () => setState(() { kodem = !kodem; blad = info = null; }), child: Text(kodem ? 'Mam hasło' : 'Mam kod')),
-        if (kodem) TextButton(onPressed: praca ? null : wyslijKod, child: const Text('Wyślij kod na e-mail')),
+        if (kodem && !Sync.i.wlasny) TextButton(onPressed: praca ? null : wyslijKod, child: const Text('Wyślij kod na e-mail')),
+        const SizedBox(height: 8),
+        Text(Sync.i.wlasny ? 'Nie pamiętasz loginu lub hasła? Nowe nada administrator w Konfiguracji serwera.\nSerwer: ${Sync.i.firmowy!.nazwa}' : 'Konto: Supabase CCTVG', textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 13)),
+        TextButton(onPressed: praca ? null : widget.zmienSerwer, child: const Text('Zmień serwer')),
       ])));
     }
     if (odmowa || Sync.i.uid == null) {
@@ -602,7 +682,7 @@ class _AuthGateState extends State<AuthGate> {
     }
     if (st == 'pending') {
       return _Blokada(
-          tekst: 'Telefon zarejestrowany i czeka na akceptację Super Administratora w Administrator Studio → Urządzenia.',
+          tekst: 'Telefon zarejestrowany i czeka na akceptację Super Administratora w Konfiguracji serwera → Urządzenia.',
           onWyloguj: wyloguj,
           onOdswiez: () => Sync.i.heartbeat());
     }

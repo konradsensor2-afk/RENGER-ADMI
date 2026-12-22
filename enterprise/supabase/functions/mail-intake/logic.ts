@@ -36,7 +36,7 @@ export function parseAuthResults(headers: string[], authservId: string, fromDoma
     if (method === "dmarc") {
       const hf = prop("header.from");
       if (result === "pass" && (!hf || domainsAligned(hf, fromDomain))) out.dmarc = "pass";
-      else if (out.dmarc !== "pass") out.dmarc = result;
+      else if (out.dmarc !== "pass") out.dmarc = result === "pass" ? "fail" : result;   // „pass” dla innej domeny niż w polu Od to nie jest potwierdzenie
     } else if (method === "dkim") {
       const d = prop("header.d") || prop("header.i").split("@").pop() || "";
       if (result === "pass" && domainsAligned(d, fromDomain)) { out.dkim = "pass"; out.aligned = true; }

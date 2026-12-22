@@ -6,6 +6,7 @@ on:
     branches: [sk-nexilis-enterprise, sk-nexilis-rc13, sk-nexilis-rc14, sk-nexilis-rc15]
     paths:
       - "enterprise/android/**"
+      - "enterprise/android-manager/**"
       - ".github/workflows/android-enterprise.yml"
 
 permissions:
@@ -81,6 +82,7 @@ jobs:
           print("Dodano regułę R8 dla opcjonalnych modułów ML Kit.")
           PY
           flutter pub get
+          V=$(sed -n 's/^version: //p' pubspec.yaml); printf 'flutter.versionName=%s\nflutter.versionCode=%s\n' "${V%+*}" "${V#*+}" >> android/local.properties
 
       - name: Analiza kodu
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -109,14 +111,71 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # Kopia APK w osobnej gałęzi (apk-rc15) – do pobrania przez git przy składaniu paczki USB
-      - name: Zapisz APK w gałęzi apk-rc15
-        if: github.ref == 'refs/heads/sk-nexilis-rc15'
+  manager:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: enterprise/android-manager
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Przygotuj projekt
         shell: bash
-        working-directory: ${{ github.workspace }}
         run: |
-          mkdir -p /tmp/apkout && cp enterprise/android/RENGER_NFC_PATROL.apk enterprise/android/RENGER_NFC_PATROL.apk.sha256 /tmp/apkout/
-          cd /tmp/apkout && git init -q -b apk-rc15 && git add . \
-            && git -c user.name="RENGER CI" -c user.email="ci@renger.invalid" commit -qm "APK (32 i 64 bity) z ${GITHUB_SHA}" \
-            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-rc15
+          ./przygotuj.sh
+          flutter create --platforms=android --org pl.sknexilis --project-name renger_manager .
+          rm -f test/widget_test.dart
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:networkSecurityConfig="@xml/siec"', 1)
+          s = s.replace('android:label="renger_manager"', 'android:label="RENGER Manager"')
+          p.write_text(s)
+          x = Path("android/app/src/main/res/xml"); x.mkdir(parents=True, exist_ok=True)
+          # bez szyfrowania wolno tylko wewnątrz telefonu (127.0.0.1); do serwera zawsze HTTPS
+          (x / "siec.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain></domain-config></network-security-config>\n')
+          PY
+          cp -r android_icon/. android/app/src/main/res/
+          flutter pub get
+          V=$(sed -n 's/^version: //p' pubspec.yaml); printf 'flutter.versionName=%s\nflutter.versionCode=%s\n' "${V%+*}" "${V#*+}" >> android/local.properties
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+      - name: Zbuduj APK
+        shell: bash
+        run: |
+          (cd android && chmod +x gradlew && ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=android-arm,android-arm64)
+          for abi in armeabi-v7a arm64-v8a; do unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/$abi/libapp.so" || { echo "Brak $abi w APK"; exit 1; }; done
+          cp build/app/outputs/flutter-apk/app-release.apk RENGER_MANAGER.apk && sha256sum RENGER_MANAGER.apk > RENGER_MANAGER.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RENGER_ANDROID_MANAGER
+          path: |
+            enterprise/android-manager/RENGER_MANAGER.apk
+            enterprise/android-manager/RENGER_MANAGER.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
 
+  # Oba APK w osobnej gałęzi (apk-rc16) – adresy do kodów QR
+  publikuj:
+    needs: [apk, manager]
+    if: github.ref == 'refs/heads/sk-nexilis-rc15'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/apkout
+          merge-multiple: true
+      - name: Zapisz APK w gałęzi apk-rc16
+        run: |
+          cd /tmp/apkout && ls -la && sha256sum -c *.sha256
+          git init -q -b apk-rc16 && git add . \
+            && git -c user.name="RENGER CI" -c user.email="ci@renger.invalid" commit -qm "RENGER NFC Patrol i Manager (APK, 32 i 64 bity) z ${GITHUB_SHA}" \
+            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-rc16

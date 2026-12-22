@@ -8,6 +8,7 @@
 <title>RENGER Operacje · SK NEXILIS POLAND</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../admin-studio/config.js"></script>
+<script src="../admin-studio/polacz.js"></script>
 <script src="../admin-studio/serwer.js"></script>
 <style>
 :root{--bg:#0d0f12;--panel:#161a20;--line:#2a313b;--text:#e9edf2;--muted:#8d98a6;--acc:#ff5a1f;--acc2:#e3262b;--ok:#2fbf71;--warn:#f2b233;--bad:#ff4d4f}
@@ -66,6 +67,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .who{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#1d222a}.who small{display:block;color:var(--muted);font-size:12px}.who .dot{width:12px;height:12px;border-radius:50%;background:#55606e}.who.on .dot{background:var(--ok);box-shadow:0 0 0 4px #2fbf7126}.who.sos{outline:2px solid var(--bad)}
 .x{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:16px;padding:4px 8px;border-radius:8px}.x:hover,.x:focus-visible{color:#fff;background:#2a313b}
 .kpi.ok{border-color:var(--ok)}
+.telefon #gfDruk,.telefon #btnRepPdf,.telefon [onclick="window.print()"],.telefon [data-fpdf],.telefon [data-druk],.telefon #prPdf,.telefon label[for=prPdf]{display:none!important}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.tabs button,.day{background:#0f1216;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}.tabs button.on,.day.on{border-color:var(--acc);background:#ff5a1f26}
+.tabs button:focus-visible,.day:focus-visible,.sl:focus-visible,.plus:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.post .info{font-size:13px;color:var(--muted);display:flex;gap:4px 14px;flex-wrap:wrap}.post.short{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}.post.closed{opacity:.75;border-color:var(--line)}
+.grafik{border-collapse:separate;border-spacing:0;min-width:100%}.grafik th,.grafik td{border-right:1px solid var(--line);min-width:128px}.grafik th:first-child,.grafik td:first-child{position:sticky;left:0;background:#161a20;min-width:170px;z-index:1}.grafik .dzis{background:#ff5a1f12}.grafik td.ob{background:#11141a;font-weight:800;color:var(--acc);letter-spacing:.04em}
+.sl{display:block;width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid #2f7bbf;background:#1d222a;color:var(--text);border-radius:8px;padding:6px 8px;margin-bottom:5px;font:inherit;font-size:13px;cursor:pointer}.sl b{display:block}.sl.trwa{border-left-color:var(--ok)}.sl.late,.sl.missed{border-left-color:var(--bad);background:#ff4d4f1f}.sl.koniec{opacity:.6}
+.plus{width:100%;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:8px;padding:5px;font:inherit;cursor:pointer}.plus:hover{color:#fff;border-color:var(--acc)}
+.okno{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:20;padding:16px}.okno form{width:min(620px,100%);max-height:92vh;overflow:auto;margin:0}.dni{display:flex;gap:6px;flex-wrap:wrap}
+.powitanie{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;background:radial-gradient(900px 500px at 50% 40%,#3a1a10,#0d0f12 70%);animation:wit 2.6s ease forwards;pointer-events:none;padding:20px}.powitanie b{display:block;font-size:clamp(38px,6vw,92px);line-height:1.05;letter-spacing:.01em}.powitanie span{color:var(--acc);font-weight:800;letter-spacing:.16em;font-size:clamp(13px,1.2vw,20px)}
+@keyframes wit{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}@media (prefers-reduced-motion:reduce){.powitanie{animation-duration:1.2s}.verdict.bad{animation:none}}
+@media (min-width:1600px){html,body{font-size:17px}.btn{font-size:16px}.btn.big{font-size:19px}.layout{grid-template-columns:270px 1fr}main{max-width:1650px;padding:24px 32px}nav.side button{padding:13px 14px;font-size:16px}table{font-size:16px}th,label{font-size:14px}.kpi b{font-size:40px}.kpi span,.msg,.note{font-size:15px}.head h2{font-size:34px}.btn.sm{font-size:15px;padding:8px 13px}.pill,.conn{font-size:14px}.brand b{font-size:18px}.who small,.post .info,.sl{font-size:14.5px}.posts{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}.auth{width:min(520px,100%)}.chat{max-height:560px}.plate{font-size:38px}}
 </style>
 </head>
 <body>
@@ -81,12 +93,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <section id="viewLogin" class="center hidden">
   <form class="card auth" id="formLogin" novalidate>
     <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1 id="loginTitle">RENGER Operacje</h1><div class="v" id="loginSub">Manager Online · Ochrona · By CCTVG</div></div>
-    <label for="loginEmail">E-mail nadany przez administratora</label><input id="loginEmail" type="email" autocomplete="username">
+    <label for="loginEmail" id="loginLabel">E-mail nadany przez administratora</label><input id="loginEmail" autocomplete="username" autocapitalize="none" spellcheck="false">
     <div id="boxPass"><label for="loginPass">Hasło</label><input id="loginPass" type="password" autocomplete="current-password"></div>
     <div id="boxCode" class="hidden"><label for="loginCode">Jednorazowy kod</label><input id="loginCode" class="plate" inputmode="numeric" maxlength="10" autocomplete="one-time-code">
-      <p class="muted" style="font-size:12px;margin:6px 0 0">Kod poda administrator albo przyjdzie na e-mail. Potem ten komputer pamięta logowanie.</p></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Kod poda administrator. Potem ten komputer pamięta logowanie.</p></div>
     <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zaloguj</button><button class="btn sec" type="button" id="btnSendCode">Wyślij kod na e-mail</button><button class="btn sec sm" type="button" id="btnMode"></button></div>
-    <div id="loginMsg" class="msg"></div>
+    <div id="loginMsg" class="msg" role="status"></div>
+    <div id="loginPomoc" class="muted hidden" style="font-size:13px">Nie pamiętasz loginu lub hasła? Nowe nada Ci administrator w Konfiguracji serwera: Ludzie → „Nowe hasło”.</div>
+    <div class="row hidden" id="loginSerwer" style="margin-top:12px;font-size:13px"><span class="muted" id="loginSerwerNazwa"></span><span class="spacer"></span><button class="btn sec sm" type="button" id="btnZmienSerwer">Zmień serwer</button></div>
   </form>
 </section>
 <section id="viewSerwer" class="center hidden"><div class="card auth"><div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Serwer firmowy</h1></div><p id="serwerText"></p>
@@ -106,14 +120,22 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     <div class="head"><div class="c">SK NEXILIS POLAND · RENGER <span id="roleLabel"></span></div><h2 id="hello"></h2></div>
     <div id="offlineNote" class="note hidden"></div>
 
-    <div id="sec-dash"><div id="dutyBar" class="card hidden"></div><div class="grid" id="kpis"></div>
+    <div id="sec-dash"><div id="dutyBar" class="card hidden"></div><div id="mojeSluzby" class="card hidden"></div><div class="grid" id="kpis"></div>
       <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Powiadomienia</h3><div id="notifList" class="muted">Brak.</div></div></div>
 
     <div id="sec-crew" class="hidden">
+      <div class="tabs" id="crewTabs" role="tablist"><button type="button" role="tab" data-tab="posty">Posterunki i załoga</button><button type="button" role="tab" data-tab="grafik">Grafik służb</button><button type="button" role="tab" data-tab="godziny">Godziny załogi</button></div>
+      <div id="tab-grafik" class="hidden">
+        <div class="row" style="margin-bottom:12px"><button class="btn sec sm" id="gfWstecz" aria-label="Poprzedni tydzień">‹</button><b id="gfTytul" style="font-size:18px;min-width:210px;text-align:center"></b><button class="btn sec sm" id="gfDalej" aria-label="Następny tydzień">›</button><button class="btn sec sm" id="gfDzis">Ten tydzień</button><span class="spacer"></span><button class="btn sm" id="gfDodaj">Dodaj służbę</button><button class="btn sec sm" id="gfKopiuj">Skopiuj na następny tydzień</button><button class="btn sec sm" id="gfDruk">Drukuj / PDF</button></div>
+        <div class="dni hidden" id="gfDni" style="margin-bottom:10px"></div><div class="card" style="padding:0"><div class="tablewrap" id="gfTab"></div></div><p class="muted" style="font-size:13px">Czerwony wpis: osoba nie rozpoczęła służby. Po 10 minutach dostajesz powiadomienie.</p></div>
+      <div id="tab-godziny" class="hidden"><div class="card"><div class="row"><label for="gdMies" style="margin:0">Miesiąc</label><input id="gdMies" type="month" style="max-width:190px"><span class="spacer"></span><button class="btn sec sm" id="gdCsv">Pobierz do Excela</button></div>
+        <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Osoba</th><th>Posterunek</th><th>Plan (h)</th><th>Przepracowane (h)</th><th>Służby</th><th>Nieobecności</th></tr></thead><tbody id="gdBody"></tbody></table></div></div></div>
+      <div id="tab-posty">
       <div class="grid" id="crewKpis"></div>
       <div class="row" style="margin:14px 0"><button class="btn" id="btnSiteAdd">Dodaj obiekt</button><input id="crewSearch" placeholder="Szukaj osoby, obiektu, posterunku" style="max-width:320px"><span class="spacer"></span><span id="crewMsg" class="muted" style="font-size:13px"></span></div>
       <div id="crewSites"></div>
       <div class="card" id="crewFree"></div>
+      </div>
     </div>
 
     <div id="sec-gate" class="hidden">
@@ -133,7 +155,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     <div id="sec-cargo" class="hidden">
       <div class="note">Zdjęcia robi pracownik telefonem (RENGER NFC Patrol → Kontrola paki). Program zaznacza miejsca, które wyglądają inaczej niż na wjeździe. Wynik zawsze zatwierdza człowiek.</div>
       <div class="card"><div class="row"><h3 style="margin:0">Kontrola paki</h3><span class="spacer"></span><select id="cargoFilter" style="max-width:220px"><option value="otwarta">czekają na wyjazd</option><option value="uwaga">różnice i podejrzane</option><option value="all">wszystkie (100)</option></select></div>
-        <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pojazd</th><th>Wjazd</th><th>Wyjazd</th><th>Wynik</th><th></th></tr></thead><tbody id="cargoBody"></tbody></table></div></div>
+        <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pojazd</th><th>Na wjeździe</th><th>Wjazd</th><th>Wyjazd</th><th>Wynik</th><th></th></tr></thead><tbody id="cargoBody"></tbody></table></div></div>
       <div class="card hidden" id="cargoView"></div>
     </div>
 
@@ -238,7 +260,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = v => String(v ?? "").replace(/@renger\.local\b/g, "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = t => t ? new Date(t).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" }) : "—";
 const hhmm = t => t ? new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) : "—";
 const normPlate = p => String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -251,7 +273,9 @@ async function gwError(error) {
   const body = await error?.context?.json?.().catch(() => null);
   return { status: error?.context?.status, msg: body?.error || null, text: body?.error || error?.message };
 }
+const TEL = window.RengerTelefon || null;   // Manager na Androida
 async function fileOpen(category, path) {
+  if (TEL) { const r = await db.storage.from("sk-files").createSignedUrl(path, 300); return r.error ? toast(r.error.message) : TEL.otworz(r.data.signedUrl, path.split("/").pop()); }
   const { data, error } = await db.functions.invoke(GW("get", category, path), { method: "GET" });
   if (!error && data instanceof Blob) return window.open(URL.createObjectURL(data), "_blank");
   const e = await gwError(error);
@@ -318,7 +342,7 @@ function updateConn() {
   $("conn").className = "conn" + (on ? "" : " off");
   $("conn").textContent = (on ? "online" : "OFFLINE") + (n ? ` · ${n} w kolejce` : "") + (lastSync ? ` · synchr. ${hhmm(lastSync)}` : "");
   $("offlineNote").classList.toggle("hidden", on && !n);
-  $("offlineNote").textContent = on ? `Wysyłanie ${n} zapisanych wpisów…` : "Brak internetu. Nowe wpisy są zapisywane na tym urządzeniu i zostaną wysłane po odzyskaniu połączenia. Nowe e-maile z awizacjami nie dotrą do czasu połączenia.";
+  $("offlineNote").textContent = on ? `Wysyłanie ${n} zapisanych wpisów…` : "Brak połączenia. Nowe wpisy są zapisywane na tym urządzeniu i zostaną wysłane po odzyskaniu połączenia. Nowe awizacje nie dotrą do czasu połączenia.";
 }
 addEventListener("online", () => { updateConn(); flushOutbox(); refresh(); });
 addEventListener("offline", updateConn);
@@ -335,13 +359,14 @@ async function q(key, promise) {
 let codeMode = false;
 function loginMode(code) {
   codeMode = code; try { localStorage.setItem("renger_login_kod", code ? "1" : ""); } catch (_) {}
-  $("boxPass").classList.toggle("hidden", code); $("boxCode").classList.toggle("hidden", !code); $("btnSendCode").classList.toggle("hidden", !code);
+  $("boxPass").classList.toggle("hidden", code); $("boxCode").classList.toggle("hidden", !code); $("btnSendCode").classList.toggle("hidden", !code || RengerLogin.wlasny);
   $("btnMode").textContent = code ? "Mam hasło" : "Mam kod"; setMsg("loginMsg", "");
 }
 if (OCHRONA) { $("loginTitle").textContent = "RENGER Ochrona"; $("loginSub").textContent = "Stanowisko ochrony · By CCTVG"; } else if (APP === "manager") $("loginTitle").textContent = "RENGER Manager";
 loginMode((() => { try { return localStorage.getItem("renger_login_kod") === "1"; } catch (_) { return false; } })());
 $("btnMode").onclick = () => loginMode(!codeMode);
 async function boot() {
+  if (window.RengerPolacz?.potrzebne) return RengerPolacz.pokaz();
   const cfg = readConfig();
   if (!cfg || !window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia – nie można załadować logowania."); }
   konto = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "renger-konto" } });
@@ -365,11 +390,18 @@ async function route() {
     $("deniedText").textContent = "To konto nie ma dostępu do tego programu. Ma dostęp do: " + p.apps.map(x => n[x] || x).join(", ") + "."; return show("viewDenied"); }
   try { const s = await RengerSerwer.connect(konto); db = s.db; me = { id: s.uid, email: p.email }; profile = { ...p, id: s.uid }; }
   catch (e) { $(e.code === "odmowa" ? "deniedText" : "serwerText").textContent = e.message; return show(e.code === "odmowa" ? "viewDenied" : "viewSerwer"); }
-  $("hello").textContent = "Witaj, " + ((p.full_name || "").split(/\s+/)[0] || p.email.split("@")[0]) + "!";
+  const imie = (p.full_name || "").trim().split(/\s+/)[0], witaj = imie ? "Witaj, " + imie + "!" : role === "komendant" ? "Witaj, Komendancie!" : "Witaj, " + p.email.split("@")[0] + "!";
+  $("hello").textContent = witaj; powitanie(witaj);
   $("roleLabel").textContent = "· " + (role === "ochrona" ? "OCHRONA" : role === "patrol" ? "PATROL" : "MANAGER ONLINE") + " · " + ROLE_PL[role];
   buildNav(); show("viewApp"); updateConn(); subscribe(); flushOutbox();
   openSec(location.hash.slice(1) || "dash");
   clearInterval(pollTimer); pollTimer = setInterval(keepAlive, 15000); // awaryjnie co 15 s
+}
+// Powitanie na cały ekran, raz po zalogowaniu
+let powitany = null;
+function powitanie(t) {
+  if (powitany === me.id) return; powitany = me.id; const d = document.createElement("div"); d.className = "powitanie"; d.setAttribute("role", "status");
+  d.innerHTML = `<div><span>SK NEXILIS POLAND · RENGER</span><b></b><span>${esc(ROLE_PL[role])} · ${new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })}</span></div>`; d.querySelector("b").textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700);
 }
 // Odświeżanie i okresowe sprawdzenie, czy konto nie zostało zablokowane w Supabase CCTVG
 async function keepAlive() {
@@ -377,7 +409,11 @@ async function keepAlive() {
     catch (e) { if (e.code === "odmowa") { clearInterval(pollTimer); $("deniedText").textContent = e.message; return show("viewDenied"); } }
   if (!rt || rt.state !== "joined" || (current === "crew" && ++crewTick % 4 === 0)) refresh();
 }
-const loginEmail = () => { const v = $("loginEmail").value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setMsg("loginMsg", "Wpisz poprawny e-mail."); return null; } return v; };
+const LOK = RengerLogin.wlasny;   // własny serwer: logowanie loginem, bez e-maila
+const loginEmail = () => { const v = $("loginEmail").value; if (!RengerLogin.dobry(v)) { setMsg("loginMsg", LOK ? "Wpisz swój login." : "Wpisz poprawny e-mail."); return null; } return RengerLogin.pelny(v); };
+if (LOK) { $("loginLabel").textContent = "Login"; $("loginPomoc").classList.remove("hidden"); }
+if (TEL) { document.body.classList.add("telefon"); $("loginSerwer").classList.remove("hidden"); $("loginSerwerNazwa").textContent = "Serwer: " + RengerLogin.serwer.nazwa; $("btnZmienSerwer").onclick = () => TEL.serwer(); $("loginTitle").textContent = "RENGER Manager"; }
+if (window.renger) { $("loginSerwer").classList.remove("hidden"); $("loginSerwerNazwa").textContent = LOK ? "Serwer: " + (RengerLogin.serwer.rodzaj === "lokalny" ? "ten komputer" : RengerLogin.serwer.nazwa) : "Konto: Supabase CCTVG"; $("btnZmienSerwer").onclick = () => RengerPolacz.zmien(); }
 $("btnSendCode").onclick = async () => {
   const email = loginEmail(); if (!email) return;
   $("btnSendCode").disabled = true;
@@ -397,7 +433,7 @@ $("formLogin").onsubmit = async e => { e.preventDefault();
     $("loginCode").value = "";
   } else {
     ({ error } = await konto.auth.signInWithPassword({ email, password: $("loginPass").value }));
-    if (error) return setMsg("loginMsg", /invalid login/i.test(error.message) ? "Błędny e-mail lub hasło." : error.message);
+    if (error) return setMsg("loginMsg", /invalid login/i.test(error.message) ? (LOK ? "Błędny login lub hasło." : "Błędny e-mail lub hasło.") : error.message);
     $("loginPass").value = "";
   }
   setMsg("loginMsg", ""); route(); };
@@ -406,13 +442,13 @@ $("formMfa").onsubmit = async e => { e.preventDefault();
   const { data: ch } = await konto.auth.mfa.challenge({ factorId: id });
   const { error } = await konto.auth.mfa.verify({ factorId: id, challengeId: ch?.id, code: $("mfaCode").value.trim() });
   if (error) return setMsg("mfaMsg", "Kod nieprawidłowy."); route(); };
-async function logout() { clearInterval(pollTimer); try { rt && db.removeChannel(rt); } catch (_) {} rt = null; await RengerSerwer.drop(); try { await konto.auth.signOut(); } catch (_) {} cacheSet("konto", null); location.hash = ""; show("viewLogin"); }
+async function logout() { powitany = null; clearInterval(pollTimer); try { rt && db.removeChannel(rt); } catch (_) {} rt = null; await RengerSerwer.drop(); try { await konto.auth.signOut(); } catch (_) {} cacheSet("konto", null); location.hash = ""; show("viewLogin"); }
 $("btnLogout").onclick = logout; $("btnSerwerLogout").onclick = logout; $("btnSerwerRetry").onclick = route;
 
 // ---------- Nawigacja wg roli (uprawnienia i tak egzekwuje baza) ----------
 const SECS = [
   { id: "dash", ic: "◆", label: "Pulpit", roles: ["super_admin","komendant","ochrona","patrol"] },
-  { id: "crew", ic: "🏢", label: "Obiekty i załoga", roles: ["super_admin","komendant"] },
+  { id: "crew", ic: "🏢", label: "Zarządzaj posterunkami", roles: ["super_admin","komendant"] },
   { id: "gate", ic: "🚗", label: "Brama", roles: ["super_admin","komendant","ochrona"] },
   { id: "cargo", ic: "📦", label: "Kontrola paki", roles: ["super_admin","komendant","ochrona"] },
   { id: "awiz", ic: "📋", label: "Awizacje", roles: ["super_admin","komendant","ochrona"] },
@@ -425,7 +461,7 @@ const SECS = [
   { id: "msg", ic: "💬", label: "Łączność / SOS", roles: ["super_admin","komendant","ochrona","patrol"] }];
 function buildNav() {
   $("nav").innerHTML = SECS.filter(s => s.roles.includes(role)).map(s => `<button data-sec="${s.id}"><span>${s.ic}</span>${s.label}<span class="badge hidden" id="badge-${s.id}"></span></button>`).join("")
-    + (role === "super_admin" ? `<button onclick="location.href='../admin-studio/'"><span>⚙</span>Administrator Studio</button>` : "");
+    + (role === "super_admin" && !window.renger && !window.RengerTelefon ? `<button onclick="location.href='../admin-studio/'"><span>⚙</span>Administrator Studio</button>` : "");
   $("nav").onclick = e => { const b = e.target.closest("button[data-sec]"); if (b) openSec(b.dataset.sec); };
   $("formCmd").classList.toggle("hidden", !["super_admin","komendant"].includes(role));
   $("formProc").classList.toggle("hidden", !["super_admin","komendant"].includes(role));
@@ -450,6 +486,8 @@ function subscribe() {
     .on("postgres_changes", { event: "*", schema: "public", table: "sk_commands" }, () => { badge("cmd"); if (current === "cmd" || current === "dash") refresh(); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_messages" }, () => { if (current === "msg") loadMsg(); else badge("msg"); })
     .on("postgres_changes", { event: "*", schema: "public", table: "sk_duties" }, () => { if (current === "crew") loadCrew(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "sk_shifts" }, () => { if (current === "crew") loadCrew(); else if (current === "dash") loadDuty(); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_notifications", filter: "recipient_id=eq." + me.id }, p => { if (p.new.kind === "obsada") { beep("bad"); toast("🛡 " + p.new.title + ": " + p.new.body); badge("crew"); } if (current === "dash") loadDash(); })
     .on("postgres_changes", { event: "*", schema: "public", table: "sk_cargo_checks" }, p => {
       if (p.new?.verdict && p.new.verdict !== "zgodny") { beep(p.new.verdict === "podejrzane" ? "alarm" : "bad"); toast((p.new.verdict === "podejrzane" ? "⚠ PODEJRZANA PAKA: " : "📦 Różnica na pace: ") + p.new.plate); badge("cargo"); }
       if (current === "cargo") loadCargo(); })
@@ -476,6 +514,7 @@ async function loadDash() {
       + k(fire.length, "otwarte alarmy pożarowe", fire.length ? "bad" : "") + k(sos.length, "niepotwierdzone SOS", sos.length ? "bad" : "")
       + k(pat.length, "patrole dzisiaj") + k(pat.filter(x => x.status === "niepelny").length, "patrole niepełne", pat.some(x => x.status === "niepelny") ? "warn" : "");
   }
+  if (["super_admin", "komendant"].includes(role)) { const v = Object.values((await q("dash_posts", db.rpc("sk_posts_view"))) || {}).filter(x => x.min && x.open), br = v.filter(x => x.now < x.min).length; if (v.length) html += k(br, "posterunki z brakami obsady", br ? "bad" : "ok"); }
   const cmd = await q("dash_cmd", db.from("sk_commands").select("id,status").not("status", "in", "(wykonane,anulowane)"));
   html += k(cmd.length, "otwarte polecenia") + k(cmd.filter(c => c.status === "przeterminowane").length, "przeterminowane polecenia", cmd.some(c => c.status === "przeterminowane") ? "warn" : "");
   $("kpis").innerHTML = html;
@@ -489,35 +528,40 @@ async function loadDuty() {
   const bar = $("dutyBar"); bar.classList.toggle("hidden", !["ochrona", "patrol"].includes(role)); if (bar.classList.contains("hidden")) return;
   dutyRow = (await q("duty", db.from("sk_duties").select("id,started_at,post_id").eq("user_id", me.id).is("ended_at", null).order("started_at", { ascending: false }).limit(1)))[0] || null;
   const posts = await q("my_posts", db.rpc("sk_my_posts"));
-  const p = posts?.find(x => x.post_id === dutyRow?.post_id);
+  const p = posts?.find(x => x.post_id === dutyRow?.post_id), moje = (await q("my_shifts", db.rpc("sk_my_shifts"))) || [], teraz = moje.find(x => new Date(x.starts_at) - 36e5 < Date.now() && new Date(x.ends_at) > Date.now());
   bar.innerHTML = dutyRow ? `<div class="row"><span class="pill p-ok">na służbie</span><b>${p ? esc(p.site) + " · " + esc(p.post) : "bez posterunku"}</b><span class="muted">od ${fmt(dutyRow.started_at)}</span><span class="spacer"></span><button class="btn bad" data-duty="end">Zakończ służbę</button></div>`
-    : `<div class="row"><b>Nie jesteś na służbie</b><span class="spacer"></span>${posts?.length ? `<select id="dutyPost" aria-label="Posterunek" style="width:auto">${posts.map(x => `<option value="${esc(x.post_id)}">${esc(x.site)} · ${esc(x.post)}</option>`).join("")}</select>` : ""}<button class="btn okb" data-duty="start">Rozpocznij służbę</button></div>`;
+    : `<div class="row"><b>Nie jesteś na służbie</b><span class="spacer"></span>${posts?.length ? `<select id="dutyPost" aria-label="Posterunek" style="width:auto">${posts.map(x => `<option value="${esc(x.post_id)}" ${x.post_id === teraz?.post_id ? "selected" : ""}>${esc(x.site)} · ${esc(x.post)}</option>`).join("")}</select>` : ""}<button class="btn okb" data-duty="start">Rozpocznij służbę</button></div>`;
+  // Własny grafik i instrukcja posterunku
+  const info = dutyRow?.post_id ? await q("post_info", db.rpc("sk_post_info", { p_post: dutyRow.post_id })) : null, box = $("mojeSluzby"); box.classList.toggle("hidden", !moje.length && !info?.instruction && !info?.phone);
+  box.innerHTML = (info?.instruction || info?.phone ? `<h3 style="margin-top:0">Instrukcja posterunku · ${esc(info.post)}</h3>${info.phone ? `<p>Telefon: <b>${esc(info.phone)}</b></p>` : ""}<p style="white-space:pre-wrap">${esc(info.instruction || "")}</p>` : "")
+    + (moje.length ? `<h3 style="margin-top:0">Twoje najbliższe służby</h3><table><tbody>${moje.slice(0, 8).map(x => `<tr><td style="white-space:nowrap"><b>${new Date(x.starts_at).toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "numeric" })}</b> ${hhmm(x.starts_at)} – ${hhmm(x.ends_at)}</td><td>${esc(x.site)} · ${esc(x.post)}</td><td class="muted">${esc(x.note || "")}</td></tr>`).join("")}</tbody></table>` : "");
 }
 $("dutyBar").onclick = async e => { const x = e.target.closest("button[data-duty]")?.dataset.duty; if (!x) return;
   const r = x === "start" ? await save("sk_duties", { user_id: me.id, post_id: $("dutyPost")?.value || null, started_at: new Date().toISOString() }) : await db.rpc("sk_end_duty", { p_duty: dutyRow.id });
   if (r.error) return toast(r.error.message); toast(x === "start" ? "Rozpoczęto służbę." : "Zakończono służbę."); loadDuty(); };
 
 // ---------- Obiekty i załoga (Komendant, Super Administrator) ----------
-let crew = null, crewTick = 0, crewSync = 0;
+let crew = null, crewTick = 0, crewSync = 0, postV = {}, crewTab = "posty";
 const ago = t => { if (!t) return "telefon: brak kontaktu"; const m = Math.round((Date.now() - new Date(t)) / 6e4); return "telefon: " + (m < 2 ? "teraz" : m < 60 ? m + " min temu" : m < 1440 ? Math.round(m / 60) + " godz. temu" : fmt(t)); };
 async function loadCrew() {
   if (navigator.onLine && Date.now() - crewSync > 5 * 6e4) { crewSync = Date.now(); const err = await RengerSerwer.zaloga(konto).catch(e => e.message); $("crewMsg").textContent = err ? "Lista ludzi nieodświeżona: " + err : ""; }
-  const d = await q("crew", db.rpc("sk_crew_view")); if (!d?.sites) return; crew = d; drawCrew();
+  const [d, v] = await Promise.all([q("crew", db.rpc("sk_crew_view")), q("posts_view", db.rpc("sk_posts_view"))]); if (!d?.sites) return; crew = d; postV = v || {}; drawCrew(); if (crewTab === "grafik") loadGrafik(); if (crewTab === "godziny") loadGodziny();
 }
 function drawCrew() {
   const s = $("crewSearch").value.trim().toLowerCase(), hit = (...t) => !s || t.join(" ").toLowerCase().includes(s);
   const posts = crew.sites.flatMap(x => x.posts), onPost = (p, o) => p.duty && (p.duty.post_id === o.id), on = crew.staff.filter(x => [...posts.flatMap(o => o.crew), ...crew.free].some(c => c.id === x.id && c.duty)).length;
-  const empty = posts.filter(o => !o.crew.some(c => onPost(c, o))).length, sos = new Set([...posts.flatMap(o => o.crew), ...crew.free].filter(c => c.sos).map(c => c.id)).size;
+  const empty = posts.filter(o => { const v = postV[o.id]; return v?.min ? v.open && v.now < v.min : v?.open !== false && !o.crew.some(c => onPost(c, o)); }).length, sos = new Set([...posts.flatMap(o => o.crew), ...crew.free].filter(c => c.sos).map(c => c.id)).size;
   const k = (v, l, c = "") => `<div class="card kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
-  $("crewKpis").innerHTML = k(crew.sites.length, "obiekty") + k(posts.length, "posterunki") + k(on, "osoby na służbie teraz", on ? "ok" : "") + k(empty, "posterunki bez obsady", empty ? "warn" : "") + k(sos, "SOS", sos ? "bad" : "");
+  $("crewKpis").innerHTML = k(crew.sites.length, "obiekty") + k(posts.length, "posterunki") + k(on, "osoby na służbie teraz", on ? "ok" : "") + k(empty, "posterunki z brakiem obsady", empty ? "warn" : "") + k(sos, "SOS", sos ? "bad" : "");
   const who = (c, o) => { const here = o ? onPost(c, o) : !!c.duty; return `<div class="who ${here ? "on" : ""} ${c.sos ? "sos" : ""}"><span class="dot" title="${here ? "na służbie" : "poza służbą"}"></span><div><b>${esc(c.name)}</b>${c.sos ? ' <span class="pill p-bad">SOS</span>' : ""}<small>${here ? "na służbie od " + hhmm(c.duty.since) : c.duty ? "na służbie w innym miejscu" : "poza służbą"} · ${ago(c.seen)}</small><small>${esc(ROLE_PL[c.role])} · patrole dziś: ${esc(c.patrols)}${+c.incidents ? " · zgłoszenia: " + esc(c.incidents) : ""}</small></div>${o ? `<button class="x" data-c="out" data-post="${esc(o.id)}" data-user="${esc(c.id)}" title="Usuń z posterunku" aria-label="Usuń ${esc(c.name)} z posterunku">✕</button>` : `<button class="btn sm sec" data-c="assign" data-user="${esc(c.id)}">Przydziel</button>`}</div>`; };
   $("crewSites").innerHTML = crew.sites.map(x => {
     const ps = x.posts.filter(o => hit(x.name, x.address, o.name, ...o.crew.map(c => c.name + " " + c.email))); if (s && !ps.length && !hit(x.name, x.address)) return "";
     return `<div class="card site"><div class="row"><div><h3>${esc(x.name)}</h3><span class="muted">${esc(x.address || "")}</span></div><span class="spacer"></span>
       <button class="btn sm" data-c="post" data-site="${esc(x.id)}">Dodaj posterunek</button><button class="btn sm sec" data-c="edit" data-site="${esc(x.id)}">Edytuj</button><button class="btn sm sec" data-c="close" data-site="${esc(x.id)}">Zamknij obiekt</button></div>
       <div class="row" style="margin-top:8px"><span class="muted">Komendant:</span>${x.commanders.map(c => `<span class="pill p-info">${esc(c.name)}${crew.admin ? ` <button class="x" style="padding:0 4px;font-size:12px" data-c="cmdout" data-site="${esc(x.id)}" data-user="${esc(c.id)}" aria-label="Odbierz obiekt: ${esc(c.name)}">✕</button>` : ""}</span>`).join("") || '<span class="pill p-warn">nieprzydzielony</span>'}${crew.admin ? `<button class="btn sm sec" data-c="cmd" data-site="${esc(x.id)}">Przydziel Komendanta</button>` : ""}</div>
-      <div class="posts">${ps.map(o => { const full = o.crew.some(c => onPost(c, o)); return `<div class="post ${full ? "on" : "empty"}"><div class="row"><b>${esc(o.name)}</b><span class="pill ${full ? "p-ok" : "p-bad"}">${full ? "obsadzony" : "bez obsady"}</span><span class="spacer"></span><button class="x" data-c="ren" data-post="${esc(o.id)}" title="Zmień nazwę" aria-label="Zmień nazwę posterunku">✎</button><button class="x" data-c="del" data-post="${esc(o.id)}" title="Zamknij posterunek" aria-label="Zamknij posterunek">✕</button></div>
-        ${o.crew.map(c => who(c, o)).join("")}<button class="btn sm sec" data-c="in" data-post="${esc(o.id)}">Dodaj osobę</button></div>`; }).join("") || '<p class="muted">Dodaj pierwszy posterunek, np. „Brama główna”.</p>'}</div></div>`; }).join("")
+      <div class="posts">${ps.map(o => { const v = postV[o.id] || {}, jest = v.now ?? o.crew.filter(c => onPost(c, o)).length, full = jest >= (v.min || 1), zam = v.open === false; return `<div class="post ${full ? "on" : zam ? "closed" : v.min ? "short" : "empty"}"><div class="row"><b>${esc(o.name)}</b><span class="pill ${full ? "p-ok" : zam ? "" : "p-bad"}">${full ? "obsadzony" : zam ? "teraz nieczynny" : jest ? `jest ${jest} z ${v.min}` : "bez obsady"}</span><span class="spacer"></span><button class="x" data-c="set" data-post="${esc(o.id)}" title="Ustawienia posterunku" aria-label="Ustawienia posterunku ${esc(o.name)}">⚙</button><button class="x" data-c="del" data-post="${esc(o.id)}" title="Zamknij posterunek" aria-label="Zamknij posterunek">✕</button></div>
+        <div class="info"><span>🕒 ${v.from ? esc(v.from + "–" + v.to) : "całą dobę"}${v.days?.length < 7 ? " · " + v.days.map(d => DNI[d - 1]).join(", ") : ""}</span>${v.min ? `<span>👥 potrzeba ${v.min}</span>` : ""}${v.phone ? `<span>☎ ${esc(v.phone)}</span>` : ""}${v.instruction ? "<span>📄 instrukcja</span>" : ""}</div>
+        ${o.crew.map(c => who(c, o)).join("")}${v.plan?.length ? `<div class="info">Plan: ${v.plan.map(x => `${esc(x.name)} ${hhmm(x.from)}–${hhmm(x.to)}`).join(" · ")}</div>` : ""}<div class="row"><button class="btn sm sec" data-c="in" data-post="${esc(o.id)}">Dodaj osobę</button><button class="btn sm sec" data-c="shift" data-post="${esc(o.id)}">Zaplanuj służbę</button><button class="btn sm sec" data-c="order" data-post="${esc(o.id)}">Wydaj polecenie</button></div></div>`; }).join("") || '<p class="muted">Dodaj pierwszy posterunek, np. „Brama główna”.</p>'}</div></div>`; }).join("")
     || `<div class="card">${s ? "Nic nie pasuje do wyszukiwania." : crew.admin ? "Dodaj pierwszy obiekt, potem przydziel mu Komendanta." : "Dodaj swój pierwszy obiekt. Potem dodasz w nim posterunki i ludzi."}</div>`;
   const free = crew.free.filter(c => hit(c.name, c.email));
   $("crewFree").innerHTML = `<h3 style="margin-top:0">Bez przydziału · ${crew.free.length}</h3><div class="posts" style="margin-top:0">${free.map(c => who(c)).join("") || '<p class="muted">Wszyscy mają swój posterunek. Nowe osoby dodaje Super Administrator w Konfiguracji serwera.</p>'}</div>`;
@@ -532,7 +576,9 @@ $("sec-crew").onclick = async e => {
   if (d.c === "edit") return siteForm(x);
   if (d.c === "close") return confirm("Zamknąć obiekt „" + x.name + "” razem z posterunkami? Zniknie z listy, historia zostaje.") && crewDo("sk_site_archive", { p_id: x.id }, "Zamknięto obiekt.");
   if (d.c === "post") { const n = await pytaj("Nowy posterunek w: " + x.name); return n?.trim() && crewDo("sk_post_save", { p_id: null, p_site: x.id, p_name: n }, "Dodano posterunek."); }
-  if (d.c === "ren") { const n = await pytaj("Nazwa posterunku", o.name); return n?.trim() && crewDo("sk_post_save", { p_id: o.id, p_site: null, p_name: n }, "Zapisano."); }
+  if (d.c === "set") return postForm(o);
+  if (d.c === "shift") return shiftForm({ post_id: o.id });
+  if (d.c === "order") return orderForm(o);
   if (d.c === "del") return confirm("Zamknąć posterunek „" + o.name + "”?") && crewDo("sk_post_archive", { p_id: o.id }, "Zamknięto posterunek.");
   if (d.c === "in") { const u = await wybierz("Kto pracuje na: " + o.name, crew.staff.filter(p => !o.crew.some(c => c.id === p.id)).map(p => ({ id: p.id, name: p.name, sub: ROLE_PL[p.role] }))); return u && crewDo("sk_post_member", { p_post: o.id, p_user: u, p_on: true }, "Dodano do posterunku."); }
   if (d.c === "assign") { const p = await wybierz("Do którego posterunku?", all.map(p => ({ id: p.id, name: p.name, sub: p.site })), "Najpierw dodaj obiekt i posterunek."); return p && crewDo("sk_post_member", { p_post: p, p_user: d.user, p_on: true }, "Przydzielono."); }
@@ -540,6 +586,81 @@ $("sec-crew").onclick = async e => {
   if (d.c === "cmd") { const u = await wybierz("Komendant dla: " + x.name, crew.commanders.filter(c => !x.commanders.some(y => y.id === c.id)), "Brak kont Komendanta. Dodaj je w Konfiguracji serwera."); return u && crewDo("sk_site_commander", { p_site: x.id, p_user: u, p_on: true }, "Przydzielono Komendanta."); }
   if (d.c === "cmdout") return crewDo("sk_site_commander", { p_site: x.id, p_user: d.user, p_on: false }, "Odebrano obiekt.");
 };
+
+// ---------- Posterunki: ustawienia, polecenie, grafik, godziny ----------
+const DNI = ["pn", "wt", "śr", "cz", "pt", "sb", "nd"], dataLok = d => localDT(d).slice(0, 10);
+/** Okno z formularzem. zapisz(form) zwraca tekst błędu albo nic. */
+function okno(tytul, html, przycisk, zapisz, extra = "") {
+  const d = document.createElement("div"); d.className = "okno"; d.innerHTML = `<form class="card" novalidate role="dialog" aria-modal="true" aria-label="${esc(tytul)}"><h3 style="margin-top:0;font-size:22px">${esc(tytul)}</h3>${html}<div class="msg" role="status"></div><div class="row" style="margin-top:14px"><button class="btn" type="submit">${esc(przycisk)}</button><button class="btn sec" type="button" data-zamknij>Anuluj</button><span class="spacer"></span>${extra}</div></form>`;
+  const f = d.firstChild, m = f.querySelector(".msg"), zam = () => d.remove(); f.querySelector("[data-zamknij]").onclick = zam; d.onkeydown = e => { if (e.key === "Escape") zam(); };
+  f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector("[type=submit]"); b.disabled = true; let err; try { err = await zapisz(f); } catch (x) { err = x.message; } b.disabled = false; if (err) { m.className = "msg err"; m.textContent = err; } else { zam(); loadCrew(); } };
+  document.body.appendChild(d); f.querySelector("input,select,textarea")?.focus(); return { f, zam };
+}
+const dniHtml = sel => `<div class="dni" role="group" aria-label="Dni tygodnia">${DNI.map((n, i) => `<button type="button" class="day ${sel.includes(i + 1) ? "on" : ""}" data-d="${i + 1}" aria-pressed="${sel.includes(i + 1)}">${n}</button>`).join("")}</div>`;
+function postForm(o) {
+  const v = postV[o.id] || {};
+  const { f } = okno("Posterunek: " + o.name, `<label for="poName">Nazwa</label><input id="poName" maxlength="100" value="${esc(o.name)}">
+    <div class="grid"><div><label for="poMin">Ile osób musi być na służbie (0 = nie pilnuj)</label><input id="poMin" type="number" min="0" max="50" value="${esc(v.min ?? 0)}"></div><div><label for="poTel">Telefon na posterunek</label><input id="poTel" maxlength="40" value="${esc(v.phone || "")}"></div></div>
+    <label class="row" style="color:var(--text);font-size:15px"><input type="checkbox" id="poDoba" style="width:auto" ${v.from ? "" : "checked"}> Czynny całą dobę</label>
+    <div class="grid ${v.from ? "" : "hidden"}" id="poGodz"><div><label for="poOd">Od</label><input id="poOd" type="time" value="${esc(v.from || "06:00")}"></div><div><label for="poDo">Do</label><input id="poDo" type="time" value="${esc(v.to || "22:00")}"></div></div>
+    <label>Dni</label>${dniHtml(v.days || [1, 2, 3, 4, 5, 6, 7])}<label for="poIns">Instrukcja dla zmiany (widzi ją osoba na tym posterunku)</label><textarea id="poIns" maxlength="4000" style="min-height:130px">${esc(v.instruction || "")}</textarea>`, "Zapisz", async f => {
+    const n = f.querySelector("#poName").value.trim(), doba = f.querySelector("#poDoba").checked;
+    if (n !== o.name) { const { error } = await db.rpc("sk_post_save", { p_id: o.id, p_site: null, p_name: n }); if (error) return error.message; }
+    const { error } = await db.rpc("sk_post_details", { p_id: o.id, p_min: +f.querySelector("#poMin").value || 0, p_from: doba ? null : f.querySelector("#poOd").value, p_to: doba ? null : f.querySelector("#poDo").value, p_days: [...f.querySelectorAll(".day.on")].map(b => +b.dataset.d), p_phone: f.querySelector("#poTel").value, p_instruction: f.querySelector("#poIns").value });
+    if (error) return error.message; toast("Zapisano posterunek."); });
+  f.querySelector("#poDoba").onchange = e => f.querySelector("#poGodz").classList.toggle("hidden", e.target.checked);
+  f.querySelector(".dni").onclick = e => { const b = e.target.closest(".day"); if (b) { b.classList.toggle("on"); b.setAttribute("aria-pressed", b.classList.contains("on")); } };
+}
+function orderForm(o) {
+  okno("Polecenie dla: " + o.name, `<p class="muted" style="margin:0">Dostaną je osoby będące teraz na służbie. Gdy nikogo nie ma – wszyscy przydzieleni.</p><label for="orT">Co zrobić</label><input id="orT" maxlength="120"><label for="orB">Szczegóły</label><textarea id="orB"></textarea>
+    <div class="grid"><div><label for="orP">Priorytet</label><select id="orP"><option>niski</option><option selected>normalny</option><option>wysoki</option><option>krytyczny</option></select></div><div><label for="orD">Termin</label><input id="orD" type="datetime-local"></div></div>`, "Wyślij polecenie", async f => {
+    const t = f.querySelector("#orD").value, { data, error } = await db.rpc("sk_post_command", { p_post: o.id, p_title: f.querySelector("#orT").value, p_body: f.querySelector("#orB").value || null, p_priority: f.querySelector("#orP").value, p_due: t ? new Date(t).toISOString() : null });
+    if (error) return error.message; toast(`Polecenie wysłane: ${data.osoby} ${data.osoby === 1 ? "osoba" : "osób"}${data.na_sluzbie ? "" : " (nikogo nie ma teraz na służbie)"}.`); });
+}
+const poniedzialek = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+let gfOd = poniedzialek(new Date()), gfDane = [], gfDzien = (new Date().getDay() + 6) % 7;
+const dzien = i => { const d = new Date(gfOd); d.setDate(d.getDate() + i); return d; }, waski = () => innerWidth < 820;
+function shiftForm(x = {}) {
+  const posty = crew.sites.flatMap(s => s.posts.map(p => ({ ...p, site: s.name }))); if (!posty.length) return toast("Najpierw dodaj obiekt i posterunek."); if (!crew.staff.length) return toast("Najpierw dodaj ludzi w Konfiguracji serwera.");
+  const a = x.from ? new Date(x.from) : new Date((x.dzien || dataLok(new Date())) + "T06:00"), b = x.to ? new Date(x.to) : new Date(+a + 12 * 36e5);
+  const { f, zam } = okno(x.id ? "Zmień służbę" : "Zaplanuj służbę", `<label for="shU">Osoba</label><select id="shU">${crew.staff.map(p => `<option value="${esc(p.id)}" ${p.id === x.user_id ? "selected" : ""}>${esc(p.name)} (${esc(ROLE_PL[p.role])})</option>`).join("")}</select><label for="shP">Posterunek</label><select id="shP">${posty.map(p => `<option value="${esc(p.id)}" ${p.id === x.post_id ? "selected" : ""}>${esc(p.site)} · ${esc(p.name)}</option>`).join("")}</select>
+    <div class="grid"><div><label for="shD">Dzień</label><input id="shD" type="date" value="${dataLok(a)}"></div><div><label for="shA">Od</label><input id="shA" type="time" value="${localDT(a).slice(11)}"></div><div><label for="shB">Do</label><input id="shB" type="time" value="${localDT(b).slice(11)}"></div></div>
+    <div class="dni" style="margin-top:10px"><button type="button" class="day" data-z="06:00-18:00">Dzień 6–18</button><button type="button" class="day" data-z="18:00-06:00">Noc 18–6</button><button type="button" class="day" data-z="06:00-06:00">Doba 6–6</button><button type="button" class="day" data-z="06:00-14:00">6–14</button><button type="button" class="day" data-z="14:00-22:00">14–22</button><button type="button" class="day" data-z="22:00-06:00">22–6</button></div><label for="shN">Uwaga (opcjonalnie)</label><input id="shN" maxlength="300" value="${esc(x.note || "")}">`, x.id ? "Zapisz" : "Dodaj do grafiku", async f => {
+    const d = f.querySelector("#shD").value, od = f.querySelector("#shA").value, doo = f.querySelector("#shB").value; if (!d || !od || !doo) return "Podaj dzień i godziny.";
+    const A = new Date(d + "T" + od), B = new Date(d + "T" + doo); if (B <= A) B.setDate(B.getDate() + 1);   // koniec następnego dnia
+    const { error } = await db.rpc("sk_shift_save", { p_id: x.id || null, p_post: f.querySelector("#shP").value, p_user: f.querySelector("#shU").value, p_from: A.toISOString(), p_to: B.toISOString(), p_note: f.querySelector("#shN").value || null });
+    if (error) return error.message; toast("Zapisano w grafiku."); }, x.id ? '<button class="btn bad" type="button" id="shDel">Usuń</button>' : "");
+  f.querySelector(".dni").onclick = e => { const z = e.target.closest("[data-z]")?.dataset.z; if (z) [f.querySelector("#shA").value, f.querySelector("#shB").value] = z.split("-"); };
+  if (x.id) f.querySelector("#shDel").onclick = async () => { if (!confirm("Usunąć tę służbę z grafiku?")) return; const { error } = await db.rpc("sk_shift_delete", { p_id: x.id }); toast(error ? error.message : "Usunięto z grafiku."); if (!error) { zam(); loadCrew(); } };
+}
+async function loadGrafik() { gfDane = (await q("grafik", db.rpc("sk_grafik", { p_from: dataLok(gfOd), p_days: 7 }))) || []; drawGrafik(); }
+function gfWpis(x) { const t = Date.now(), a = new Date(x.from), b = new Date(x.to); return `<button type="button" class="sl ${x.late ? "late" : x.missed ? "missed" : b < t ? "koniec" : a <= t ? "trwa" : ""}" data-s="${esc(x.id)}"><b>${hhmm(a)}–${hhmm(b)}</b>${esc(x.name)}${x.late ? " · nie rozpoczął" : x.missed ? " · nieobecność" : ""}${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ""}</button>`; }
+function gfTabela(dni, druk = false) {
+  const dz = dataLok(new Date());
+  return `<table class="grafik"><thead><tr><th>Posterunek</th>${dni.map(d => `<th class="${dataLok(d) === dz ? "dzis" : ""}">${d.toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "numeric" })}</th>`).join("")}</tr></thead><tbody>${crew.sites.filter(s => s.posts.length).map(s => `<tr><td class="ob" colspan="${dni.length + 1}">${esc(s.name)}</td></tr>` + s.posts.map(p => `<tr><td><b>${esc(p.name)}</b>${postV[p.id]?.min ? `<br><span class="muted" style="font-size:12px">potrzeba ${postV[p.id].min}</span>` : ""}</td>${dni.map(d => { const k = dataLok(d), l = gfDane.filter(x => x.post_id === p.id && dataLok(new Date(x.from)) === k); return `<td class="${k === dz ? "dzis" : ""}">${l.map(gfWpis).join("")}${druk ? "" : `<button type="button" class="plus" data-p="${esc(p.id)}" data-dz="${k}" aria-label="Dodaj służbę ${esc(p.name)} ${k}">+</button>`}</td>`; }).join("")}</tr>`).join("")).join("") || `<tr><td colspan="8" class="muted" style="padding:20px">Najpierw dodaj obiekt i posterunek w zakładce „Posterunki i załoga”.</td></tr>`}</tbody></table>`;
+}
+function drawGrafik() {
+  $("gfTytul").textContent = gfOd.toLocaleDateString("pl-PL", { day: "numeric", month: "short" }) + " – " + dzien(6).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" });
+  $("gfDni").classList.toggle("hidden", !waski()); $("gfDni").innerHTML = DNI.map((n, i) => `<button type="button" class="day ${i === gfDzien ? "on" : ""}" data-i="${i}">${n} ${dzien(i).getDate()}</button>`).join("");
+  $("gfTab").innerHTML = gfTabela(waski() ? [dzien(gfDzien)] : [0, 1, 2, 3, 4, 5, 6].map(dzien));
+}
+$("gfDni").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { gfDzien = +b.dataset.i; drawGrafik(); } };
+let gfW = innerWidth; addEventListener("resize", () => { if ((gfW < 820) !== waski() && crewTab === "grafik" && crew) drawGrafik(); gfW = innerWidth; });
+$("gfWstecz").onclick = () => { gfOd = dzien(-7); loadGrafik(); }; $("gfDalej").onclick = () => { gfOd = dzien(7); loadGrafik(); }; $("gfDzis").onclick = () => { gfOd = poniedzialek(new Date()); loadGrafik(); };
+$("gfDodaj").onclick = () => crew && shiftForm({ dzien: dataLok(waski() ? dzien(gfDzien) : gfOd > new Date() ? gfOd : new Date()) });
+$("gfTab").onclick = e => { const s = e.target.closest("[data-s]"), p = e.target.closest("[data-dz]"); if (s) { const x = gfDane.find(y => y.id === s.dataset.s); shiftForm(x); } else if (p) shiftForm({ post_id: p.dataset.p, dzien: p.dataset.dz }); };
+$("gfKopiuj").onclick = async () => { if (!confirm("Skopiować ten tydzień na następny? Służby, które by się nakładały, zostaną pominięte.")) return; const { data, error } = await db.rpc("sk_shift_copy_week", { p_monday: dataLok(gfOd) }); if (error) return toast(error.message); toast(`Skopiowano: ${data.dodano}${data.pominieto ? ", pominięto: " + data.pominieto : ""}.`); gfOd = dzien(7); loadGrafik(); };
+$("gfDruk").onclick = () => { const w = window.open("", "_blank"); if (!w) return toast("Okno wydruku zostało zablokowane."); w.document.write(`<html><head><meta charset="utf-8"><title>Grafik służb ${esc($("gfTytul").textContent)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:12px "Segoe UI",sans-serif}h2{margin:0 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}.ob{background:#eee;font-weight:700}button{display:block;border:0;background:none;padding:0 0 5px;font:inherit;text-align:left}</style></head><body><h2>Grafik służb · ${esc($("gfTytul").textContent)}</h2>${gfTabela([0, 1, 2, 3, 4, 5, 6].map(dzien), true)}<script>print()<\/script></body></html>`); w.document.close(); };
+let gdDane = [];
+async function loadGodziny() {
+  if (!$("gdMies").value) $("gdMies").value = dataLok(new Date()).slice(0, 7); const [y, m] = $("gdMies").value.split("-").map(Number), od = `${y}-${String(m).padStart(2, "0")}-01`, dd = `${y}-${String(m).padStart(2, "0")}-${new Date(y, m, 0).getDate()}`;
+  gdDane = (await q("godziny", db.rpc("sk_godziny", { p_from: od, p_to: dd }))) || []; const h = n => Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), osoby = [...new Set(gdDane.map(r => r.user_id))];
+  $("gdBody").innerHTML = osoby.map(u => { const r = gdDane.filter(x => x.user_id === u), s = k => r.reduce((a, x) => a + Number(x[k]), 0); return r.map((x, i) => `<tr><td>${i ? "" : `<b>${esc(x.osoba)}</b>`}</td><td>${esc(x.posterunek)}</td><td>${h(x.plan_h)}</td><td>${h(x.praca_h)}</td><td>${x.sluzby}</td><td>${+x.nieobecnosci ? `<span class="pill p-bad">${x.nieobecnosci}</span>` : 0}</td></tr>`).join("") + (r.length > 1 ? `<tr><td></td><td><b>Razem</b></td><td><b>${h(s("plan_h"))}</b></td><td><b>${h(s("praca_h"))}</b></td><td><b>${s("sluzby")}</b></td><td><b>${s("nieobecnosci")}</b></td></tr>` : ""); }).join("") || '<tr><td colspan="6" class="muted">W tym miesiącu nie ma jeszcze służb.</td></tr>';
+}
+$("gdMies").onchange = loadGodziny;
+$("gdCsv").onclick = () => { const c = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v) && isNaN(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }, n = v => String(v).replace(".", ","); const t = "\ufeff" + [["Osoba", "Posterunek", "Plan (h)", "Przepracowane (h)", "Służby", "Nieobecności"], ...gdDane.map(r => [r.osoba, r.posterunek, n(r.plan_h), n(r.praca_h), r.sluzby, r.nieobecnosci])].map(r => r.map(c).join(";")).join("\r\n"); const plik = `godziny_${$("gdMies").value}.csv`; if (TEL) return TEL.zapisz(plik, t); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); a.download = plik; a.click(); };
+function openTab(t) { crewTab = t; document.querySelectorAll("#crewTabs button").forEach(b => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-selected", b.dataset.tab === t); }); ["posty", "grafik", "godziny"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t)); if (t === "grafik" && crew) loadGrafik(); if (t === "godziny") loadGodziny(); }
+$("crewTabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) openTab(b.dataset.tab); }; openTab("posty");
 
 // ---------- Brama: kontrola tablic, wjazd/wyjazd ----------
 let checkedPlate = null;
@@ -635,7 +756,7 @@ function awizHtml(a) {
     ${f.approvals?.length ? `<h4>Approval · Zatwierdzili</h4><table>${f.approvals.map(x => `<tr><td>${esc(x)}</td></tr>`).join("")}</table>` : ""}</div>`;
 }
 function awizView(a) {
-  $("awizView").innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><button class="btn sm" data-av="print">Drukuj / PDF</button><button class="btn sm sec" data-av="edit">Uzupełnij / edytuj</button><span class="spacer"></span><button class="btn sm sec" data-av="close">Zamknij</button></div>${awizHtml(a)}</div>`;
+  $("awizView").innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><button class="btn sm" data-av="print" data-druk>Drukuj / PDF</button><button class="btn sm sec" data-av="edit">Uzupełnij / edytuj</button><span class="spacer"></span><button class="btn sm sec" data-av="close">Zamknij</button></div>${awizHtml(a)}</div>`;
   $("awizView").classList.remove("hidden"); $("awizView").scrollIntoView();
   $("awizView").onclick = e => { const x = e.target.closest("button[data-av]")?.dataset.av; if (!x) return;
     if (x === "print") { const w = window.open("", "_blank"); if (!w) return toast("Zezwól na wyskakujące okna, aby wydrukować.");
@@ -673,8 +794,8 @@ async function loadCargo() {
   let qb = db.from("sk_cargo_checks").select("*").order("entry_at", { ascending: false }).limit(100);
   if (f === "otwarta") qb = qb.eq("status", "otwarta"); if (f === "uwaga") qb = qb.in("verdict", ["roznica", "podejrzane"]);
   cargoRows = await q("cargo_" + f, qb);
-  $("cargoBody").innerHTML = cargoRows.map(c => `<tr><td><b>${esc(c.plate)}</b></td><td>${fmt(c.entry_at)}</td><td>${fmt(c.exit_at)}</td>
-    <td>${c.verdict ? `<span class="pill ${CG[c.verdict][0]}">${CG[c.verdict][1]}</span>` : '<span class="pill p-info">na terenie</span>'}</td><td><button class="btn sm sec" data-cg="${esc(c.id)}">Zdjęcia</button></td></tr>`).join("") || `<tr><td class="muted" colspan="5">Brak kontroli.</td></tr>`;
+  $("cargoBody").innerHTML = cargoRows.map(c => `<tr><td><b>${esc(c.plate)}</b></td><td>${(c.entry_items || []).map(esc).join(", ") || "—"}</td><td>${fmt(c.entry_at)}</td><td>${fmt(c.exit_at)}</td>
+    <td>${c.verdict ? `<span class="pill ${CG[c.verdict][0]}">${CG[c.verdict][1]}</span>` : '<span class="pill p-info">na terenie</span>'}</td><td><button class="btn sm sec" data-cg="${esc(c.id)}">Zdjęcia</button></td></tr>`).join("") || `<tr><td class="muted" colspan="6">Brak kontroli.</td></tr>`;
 }
 $("cargoFilter").onchange = loadCargo;
 async function cargoImg(path) { if (!path) return null; const { data } = await db.storage.from("sk-files").createSignedUrl(path, 600); return data?.signedUrl || null; }
@@ -686,7 +807,9 @@ $("cargoBody").onclick = async e => { const b = e.target.closest("button[data-cg
   const li = (t, l) => l?.length ? `<br><b>${t}:</b> ${l.map(esc).join(", ")}` : "";
   $("cargoView").innerHTML = `<div class="row"><h3 style="margin:0">${esc(c.plate)}</h3>${c.verdict ? `<span class="pill ${CG[c.verdict][0]}">${CG[c.verdict][1]}</span>` : ""}<span class="spacer"></span><button class="btn sm sec" id="btnCargoClose">Zamknij</button></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:10px">${im(a, "WJAZD", c.entry_at, zones)}${im(z, "WYJAZD", c.exit_at)}</div>
-    ${c.analysis ? `<p class="muted">Porównanie w telefonie: ${c.analysis.ok === false ? "ujęcia za bardzo się różnią – oceń sam" : (c.analysis.zones?.length || 0) + " zaznaczonych miejsc (na zdjęciu z wjazdu)"}.</p>` : ""}
+    ${c.entry_items?.length || c.exit_items ? `<div class="grid" style="margin-top:12px"><div><b>Na wjeździe</b><br>${(c.entry_items || []).map(esc).join(", ") || '<span class="muted">nie zapisano</span>'}</div>${c.exit_items ? `<div><b>Brakuje na wyjeździe</b><br>${(c.exit_items.brak || []).map(esc).join(", ") || "nic"}</div><div><b>Doszło</b><br>${(c.exit_items.doszlo || []).length ? `<span class="pill p-bad">${c.exit_items.doszlo.map(esc).join(", ")}</span>` : "nic"}</div>` : ""}</div>` : ""}
+    ${c.analysis?.sugestia?.powody?.length ? `<div class="note"><b>Podpowiedź telefonu${c.analysis.sugestia.poziom === 2 ? ": przejrzeć dokładniej" : ""}.</b> ${c.analysis.sugestia.powody.map(esc).join("; ")}.${c.analysis.sugestia.poziom === 2 ? (c.analysis.obejrzane ? " Pracownik potwierdził dokładny przegląd." : " Pracownik nie potwierdził dokładnego przeglądu.") : ""}</div>` : ""}
+    ${c.analysis && c.analysis.zones ? `<p class="muted">Porównanie w telefonie: ${c.analysis.ok === false ? "ujęcia za bardzo się różnią – oceń sam" : (c.analysis.zones?.length || 0) + " zaznaczonych miejsc (na zdjęciu z wjazdu)"}.</p>` : ""}
     ${c.ai ? `<div class="note"><b>Opis AI (pomocniczy):</b> ${esc(c.ai.opis)}${li("Brakuje", c.ai.brakuje)}${li("Doszło", c.ai.doszlo)}${li("Przesunięte", c.ai.przesuniete)}${li("Podejrzane", c.ai.podejrzane)}</div>` : ""}
     ${c.entry_note ? `<p><b>Uwagi z wjazdu:</b> ${esc(c.entry_note)}</p>` : ""}${c.exit_note ? `<p><b>Uwagi z wyjazdu:</b> ${esc(c.exit_note)}</p>` : ""}`;
   $("cargoView").classList.remove("hidden"); $("btnCargoClose").onclick = () => $("cargoView").classList.add("hidden"); $("cargoView").scrollIntoView(); };
@@ -888,8 +1011,10 @@ $("btnRep").onclick = loadRep;
 $("btnRepCsv").onclick = () => {
   const R = REP[$("rpMod").value], cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
   const csv = "\ufeff" + [R.cols.map(c => cell(c[0])).join(";"), ...repRows.map(r => R.cols.map(c => cell(c[1](r))).join(";"))].join("\r\n");
+  const plik = `RENGER_${$("rpMod").value}_${$("rpFrom").value}_${$("rpTo").value}.csv`;
+  if (TEL) return TEL.zapisz(plik, csv);
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  a.download = `RENGER_${$("rpMod").value}_${$("rpFrom").value}_${$("rpTo").value}.csv`; a.click();
+  a.download = plik; a.click();
 };
 $("btnRepPdf").onclick = () => {
   const R = REP[$("rpMod").value], title = $("rpMod").selectedOptions[0].text;

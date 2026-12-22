@@ -1,0 +1,30 @@
+name: renger_manager
+description: RENGER Manager (SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE · By CCTVG) – posterunki, grafik, awizacje, kontrola paki, polecenia na telefonie.
+publish_to: 'none'
+version: 1.6.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.10.0
+  webview_flutter_android: ^4.0.0
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.4
+  share_plus: '>=10.0.0 <13.0.0'
+  crypto: ^3.0.3
+  file_selector: ^1.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/www/operacje/
+    - assets/www/admin-studio/
+    - assets/www/vendor/

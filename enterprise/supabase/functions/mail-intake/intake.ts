@@ -17,7 +17,9 @@ export async function sha(s: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
 }
 
-export type MailCfg = { host: string; port: number; tls: boolean; mailbox: string; user: string; authserv_id: string };
+export type MailCfg = { host: string; port: number; tls: boolean; mailbox: string; user: string; authserv_id: string;
+  /** Serwer Windows: hasło tej skrzynki i lista nadawców (inne wiadomości zostają nietknięte – nieprzeczytane). */
+  pass?: string; senders?: string[]; since?: Date };
 export async function loadConfig(admin: SupabaseClient): Promise<MailCfg> {
   const { data } = await admin.from("sk_settings").select("value").eq("key", "mail.imap").maybeSingle();
   const v = (data?.value ?? {}) as Record<string, unknown>;
@@ -29,7 +31,7 @@ export async function loadConfig(admin: SupabaseClient): Promise<MailCfg> {
 }
 export function imapClient(cfg: MailCfg) {
   return new ImapFlow({ host: cfg.host, port: cfg.port, secure: cfg.tls, logger: false,
-    auth: { user: cfg.user, pass: Deno.env.get("RENGER_IMAP_PASSWORD")! }, socketTimeout: 30000 });
+    auth: { user: cfg.user, pass: cfg.pass ?? Deno.env.get("RENGER_IMAP_PASSWORD")! }, socketTimeout: 30000 });
 }
 
 export async function runIntake(admin: SupabaseClient, cfg: MailCfg) {
@@ -39,7 +41,10 @@ export async function runIntake(admin: SupabaseClient, cfg: MailCfg) {
   await client.connect();
   const lock = await client.getMailboxLock(cfg.mailbox);
   try {
-    const uids = ((await client.search({ seen: false }, { uid: true })) || []).slice(0, MAX_PER_RUN);
+    const found = new Set<number>();
+    const since = cfg.since ? { since: cfg.since } : {};
+    for (const q of cfg.senders ? cfg.senders.map((from) => ({ seen: false, from, ...since })) : [{ seen: false, ...since }]) for (const u of (await client.search(q, { uid: true })) || []) found.add(u);
+    const uids = [...found].sort((a, b) => a - b).slice(0, MAX_PER_RUN);
     for (const uid of uids) {
       try {
         const msg = await client.fetchOne(String(uid), { source: true }, { uid: true });
