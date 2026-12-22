@@ -560,6 +560,7 @@ let db = null, me = null, profile = null, notifChannel = null;
 // Program RENGER Server Configuration (#konta, #server): logowanie tylko przez Supabase (e-mail, hasło, 2FA).
 // Sesja nie jest zapisywana na dysku; po 15 min bez aktywności program wylogowuje.
 const APP_SRV = window.RENGER_APP_SRV ?? (location.protocol === "file:" && ["#server", "#konta"].includes(location.hash)), IDLE_MIN = 15;
+if (APP_SRV) document.querySelectorAll("#viewLogin h1, #viewMfa .p, #viewDenied .p").forEach(h => { h.textContent = "Konfiguracja serwera"; });
 let idleTimer = null;
 function armIdle() {
   if (!APP_SRV || idleTimer) return;
@@ -771,7 +772,7 @@ let startKey = null, people = [], ktRole = "super_admin";
 const APPS_PL = { manager: "Manager", ochrona: "Ochrona", telefon: "Telefon", konfiguracja: "Konfiguracja serwera" };
 const DEF_APPS = { super_admin: ["manager", "ochrona", "telefon", "konfiguracja"], komendant: ["manager", "telefon"], ochrona: ["ochrona", "telefon"], patrol: ["telefon"] };
 const appsOf = u => u.role === "super_admin" ? DEF_APPS.super_admin : (u.apps || []).filter(x => x !== "konfiguracja").length ? u.apps.filter(x => x !== "konfiguracja") : DEF_APPS[u.role] || [];
-async function edge(fn, body) { const { data, error } = await db.functions.invoke(fn, { body }); const msg = await edgeError(error, data); if (msg) throw new Error(msg); return data; }
+async function edge(fn, body) { const { data, error } = await db.functions.invoke(fn, { body }); const msg = await edgeError(error, data); if (msg) throw new Error(/failed to send|fetch/i.test(msg) ? "Brak połączenia z internetem. Sprawdź sieć i uruchom program ponownie." : msg); return data; }
 const rpcx = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; };
 const Konta = {
   async load() {
