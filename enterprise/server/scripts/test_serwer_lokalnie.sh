@@ -12,8 +12,8 @@ psql -q -d "$DB" -f "$ENT/supabase/tests/00_supabase_auth_shim.sql"
 cp "$ENT"/supabase/migrations/*.sql "$W/" ; mkdir -p "$W/m" && mv "$W"/*.sql "$W/m/"
 
 echo "== migracje.sh"
-PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out1" && grep -q "nałożono 6" "$W/out1" && ok "pierwsze uruchomienie: 6 migracji" || { cat "$W/out1"; ko "pierwsze uruchomienie"; }
-PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out2" && grep -q "nałożono 0, pominięto (już nałożone) 6" "$W/out2" && ok "ponowne uruchomienie: nic do zrobienia" || ko "ponowne uruchomienie"
+PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out1" && grep -q "nałożono 10" "$W/out1" && ok "pierwsze uruchomienie: 10 migracji" || { cat "$W/out1"; ko "pierwsze uruchomienie"; }
+PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out2" && grep -q "nałożono 0, pominięto (już nałożone) 10" "$W/out2" && ok "ponowne uruchomienie: nic do zrobienia" || ko "ponowne uruchomienie"
 echo "-- zmiana" >> "$W/m/20261220_0003_storage_cron.sql"
 set +e; PGDATABASE=$DB bash "$HERE/migracje.sh" "$W/m" > "$W/out3" 2>&1; rc=$?; set -e
 [ $rc = 3 ] && ok "zmieniona, już nałożona migracja zatrzymuje proces (kod 3)" || ko "brak wykrycia zmiany ($rc)"

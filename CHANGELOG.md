@@ -1,5 +1,14 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## RC 1.4 – 2026-12-22 (gałąź sk-nexilis-rc14)
+- Logowanie tylko przez Supabase CCTVG (adres wbudowany w programy). Supabase trzyma konta: e-mail, imię, rola, 2FA. Dane idą na serwer firmowy.
+- Ochrona i telefon: bez hasła – e-mail i jednorazowy kod. Manager: hasło albo kod. Server Configuration: e-mail, hasło, 2FA (usunięte hasło aplikacji).
+- Server Configuration → „E-maile i serwer”: dodawanie adresów, kod logowania, blokada, adres serwera firmowego.
+- Most logowania (`most-logowania`) na serwerze firmowym; blokada konta odcina dostęp.
+- Telefon 4.2: kontrola paki (wjazd/wyjazd, nakładka zdjęcia, zaznaczone różnice, decyzja, powiadomienie). Opcjonalny opis AI (`kontrola-paki-ai`).
+- Awizacje w układzie „Visitor Access Request Form”; odczyt z treści e-maila i z PDF; wydruk.
+- Do repozytorium dołączono migracje 0007–0008, które były tylko w bazie. Okna z pytaniem działają w programach Windows (Electron nie obsługuje `prompt`).
+
 ## RC 1.3 Enterprise Multi-Server Edition – 2026-12-20 (gałąź sk-nexilis-rc13)
 ### BAZA
 - Profil infrastruktury: Supabase Cloud / Self-Hosted / wewnętrzny serwer / hybrydowy; osobno baza, Auth, HTTPS, klucz publiczny

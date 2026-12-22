@@ -7,7 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>RENGER Administrator Studio · SK NEXILIS POLAND</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js" onerror="void 0"></script>
+<script src="config.js"></script>
+<script src="serwer.js"></script>
 <script src="qrcode.js"></script>
 <style>
 :root{
@@ -115,18 +116,6 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
   <button id="btnLogout" class="btn sec sm hidden">Wyloguj</button>
 </header>
 
-<!-- Konfiguracja połączenia (pierwsze uruchomienie, gdy brak config.js) -->
-<section id="viewConfig" class="center hidden">
-  <div class="card auth">
-    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Pierwsze uruchomienie</h1><div class="p">RENGER ADMINISTRATOR STUDIO</div><div class="v">By CCTVG</div></div>
-    <p class="muted">Podaj adres projektu Supabase SK Nexilis i <b>klucz publiczny</b> (publishable / anon). Nigdy nie wpisuj tu klucza <code>service_role</code>.</p>
-    <label for="cfgUrl">Adres projektu (https://xxxx.supabase.co)</label><input id="cfgUrl" autocomplete="off">
-    <label for="cfgKey">Klucz publiczny</label><input id="cfgKey" autocomplete="off">
-    <div class="row" style="margin-top:14px"><button class="btn" id="btnCfgSave">Zapisz i połącz</button></div>
-    <div id="cfgMsg" class="msg"></div>
-  </div>
-</section>
-
 <!-- Logowanie -->
 <section id="viewLogin" class="center hidden">
   <form class="card auth" id="formLogin">
@@ -136,28 +125,7 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zaloguj</button><button class="btn sec" type="button" id="btnForgot">Nie pamiętam hasła</button></div>
     <div class="row" style="margin-top:10px"><button class="btn sec" type="button" id="btnCreatePass" style="width:100%">Utwórz hasło (pierwsze logowanie)</button></div>
     <div id="loginMsg" class="msg"></div>
-    <p id="firstSetupNote" class="note hidden">Pierwsza konfiguracja programu Server Configuration: zaloguj się <b>jeden raz</b> kontem Super Administratora. Na końcu ustawisz hasło aplikacji – potem program otwierasz już tylko nim.</p>
     <p class="muted" style="font-size:12px;margin-top:14px">Dostęp tylko dla Super Administratorów z włączonym logowaniem dwuskładnikowym (2FA). Konta zakładane wyłącznie przez zaproszenie.</p>
-  </form>
-</section>
-
-<!-- RENGER Server Configuration (program Windows): hasło aplikacji ustawiane przy pierwszej konfiguracji -->
-<section id="viewLock" class="center hidden">
-  <form class="card auth" id="formLock" novalidate>
-    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Server Configuration</h1><div class="p">RENGER SERVER CONFIGURATION</div><div class="v">By CCTVG</div></div>
-    <label for="lockPass">Hasło aplikacji</label><input id="lockPass" type="password" autocomplete="current-password" autofocus>
-    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Otwórz</button><button class="btn sec" type="button" id="btnLockForgot">Nie pamiętam hasła aplikacji</button></div>
-    <div id="lockMsg" class="msg"></div>
-  </form>
-</section>
-<section id="viewLockSetup" class="center hidden">
-  <form class="card auth" id="formLockSetup" novalidate>
-    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Ustaw hasło aplikacji</h1><div class="p">RENGER SERVER CONFIGURATION</div><div class="v">Pierwsza konfiguracja – ostatni krok</div></div>
-    <p class="muted" style="font-size:13px">Od teraz program na tym komputerze otworzysz tylko tym hasłem – bez logowania e-mailem. Połączenie z serwerem zostanie zapisane zaszyfrowane tym hasłem.</p>
-    <label for="lsPass1">Hasło aplikacji (min. 10 znaków)</label><input id="lsPass1" type="password" autocomplete="new-password">
-    <label for="lsPass2">Powtórz hasło</label><input id="lsPass2" type="password" autocomplete="new-password">
-    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zapisz hasło aplikacji</button></div>
-    <div id="lsMsg" class="msg"></div>
   </form>
 </section>
 
@@ -219,6 +187,7 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
 <section id="viewApp" class="layout hidden">
   <nav class="side" id="nav">
     <button data-sec="dash" class="active"><span class="ic">◆</span>Pulpit</button>
+    <button data-sec="konta"><span class="ic">🔑</span>E-maile i serwer</button>
     <button data-sec="users"><span class="ic">👥</span>Użytkownicy</button>
     <button data-sec="invites"><span class="ic">✉</span>Zaproszenia</button>
     <button data-sec="devices"><span class="ic">📱</span>Urządzenia</button>
@@ -244,6 +213,28 @@ code{background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px;word-br
         <div class="section-title"><h3>Powiadomienia</h3><span class="spacer"></span><button class="btn sec sm" id="btnReadAll">Oznacz jako przeczytane</button></div>
         <div id="notifList" class="muted">Brak powiadomień.</div>
       </div>
+    </div>
+
+    <div id="sec-konta" class="hidden">
+      <form class="card" id="formKonto" novalidate>
+        <div class="section-title"><h3>Dodaj e-mail</h3></div>
+        <p class="muted" style="font-size:13px">Tylko adresy dodane tutaj mogą się zalogować do Ochrony, Managera i telefonu. W Supabase zapisuje się e-mail, imię i rola – nic więcej.</p>
+        <div class="grid">
+          <div><label for="ktEmail">E-mail</label><input id="ktEmail" type="email" autocomplete="off"></div>
+          <div><label for="ktName">Imię i nazwisko</label><input id="ktName" maxlength="120" autocomplete="off"></div>
+          <div><label for="ktRole">Dostęp</label><select id="ktRole"><option value="ochrona">Ochrona</option><option value="patrol">Patrol (telefon)</option><option value="komendant">Manager (Komendant)</option></select></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn" type="submit">Dodaj e-mail</button><span id="ktMsg" class="msg"></span></div>
+      </form>
+      <div class="card" style="margin-top:12px"><div class="section-title"><h3>Kto ma dostęp</h3></div>
+        <div id="ktCode" class="note hidden"></div>
+        <div class="tablewrap"><table><thead><tr><th>Osoba</th><th>Dostęp</th><th>Stan</th><th></th></tr></thead><tbody id="ktBody"></tbody></table></div></div>
+      <form class="card" style="margin-top:12px" id="formDane" novalidate>
+        <div class="section-title"><h3>Serwer firmowy</h3><span class="pill" id="dnPill">—</span></div>
+        <p class="muted" style="font-size:13px">Tu trafiają awizacje, zdjęcia, patrole i raporty. Adres i klucz publiczny wypisuje instalator pakietu 03_SERVER.</p>
+        <div class="grid"><div><label for="dnUrl">Adres serwera (https://…)</label><input id="dnUrl" autocomplete="off"></div><div><label for="dnKey">Klucz publiczny serwera</label><input id="dnKey" autocomplete="off"></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn" type="submit">Sprawdź i zapisz</button><span id="dnMsg" class="msg"></span></div>
+      </form>
     </div>
 
     <div id="sec-users" class="hidden card">
@@ -534,106 +525,37 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ROLE_PL = {super_admin:"Super Administrator", komendant:"Komendant", ochrona:"Ochrona", patrol:"Patrol NFC", brak:"Brak roli"};
 const DEV_PL = {pending:"Oczekuje", active:"Aktywne", blocked:"Zablokowane", lost:"Zgubione", retired:"Wycofane"};
-const VIEWS = ["viewConfig","viewLock","viewLockSetup","viewLogin","viewSetPass","viewNewPass","viewMfa","viewDenied","viewApp"];
+const VIEWS = ["viewLogin","viewSetPass","viewNewPass","viewMfa","viewDenied","viewApp"];
 const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); $("btnLogout").classList.toggle("hidden", !["viewApp","viewDenied"].includes(id)); };
 const setMsg = (id, text, kind = "err") => { const el = $(id); el.textContent = text || ""; el.className = "msg " + (text ? kind : ""); };
 function toast(text) { const d = document.createElement("div"); d.textContent = text; $("toast").appendChild(d); setTimeout(() => d.remove(), 6000); }
 const fmt = t => t ? new Date(t).toLocaleString("pl-PL") : "—";
 
 // ---------- Połączenie z Supabase (tylko klucz publiczny) ----------
-function readConfig() {
-  const c = window.RENGER_CONFIG || {};
-  let url = c.supabaseUrl, key = c.supabasePublishableKey;
-  try { const s = JSON.parse(localStorage.getItem("renger_studio_cfg") || "null"); if (!url && s) { url = s.url; key = s.key; } } catch (_) {}
-  return url && key ? { url, key } : null;
-}
+const readConfig = () => { const c = window.RENGER_CONFIG || {}; return c.supabaseUrl && c.supabasePublishableKey ? { url: c.supabaseUrl, key: c.supabasePublishableKey } : null; };
+// db = Supabase CCTVG (tylko konta), sdb = serwer firmowy (urządzenia, poczta, pliki, kopie, dane)
+let sdb = null, sid = null, sdbErr = "";
 let db = null, me = null, profile = null, notifChannel = null;
 
-// ---------- Hasło aplikacji (program RENGER Server Configuration) ----------
-// Program Windows otwierany parametrem #server: pierwsze uruchomienie = jednorazowe logowanie Super Administratora + 2FA
-// i ustawienie hasła aplikacji. Sesja serwera (token odświeżania) jest zapisywana ZASZYFROWANA (AES-GCM, klucz z hasła
-// przez PBKDF2-SHA256), więc bez hasła aplikacji nie da się jej odczytać z dysku. Uprawnienia dalej sprawdza baza.
-const APP_LOCK = window.RENGER_APP_LOCK ?? (location.protocol === "file:" && location.hash === "#server");
-const LOCK_META = "renger_lock_meta", LOCK_PREFIX = "renger_lock_s_", IDLE_MIN = 15;
-const b64e = u => btoa(String.fromCharCode(...u)), b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const AppStore = {
-  key: null, mem: new Map(),
-  async getItem(k) {
-    if (!this.key) return this.mem.get(k) ?? null;
-    const raw = localStorage.getItem(LOCK_PREFIX + k); if (!raw) return null;
-    try { const { iv, ct } = JSON.parse(raw); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(iv) }, this.key, b64d(ct))); }
-    catch (_) { return null; }
-  },
-  async setItem(k, v) {
-    if (!this.key) { this.mem.set(k, v); return; }
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, this.key, new TextEncoder().encode(v)));
-    localStorage.setItem(LOCK_PREFIX + k, JSON.stringify({ iv: b64e(iv), ct: b64e(ct) }));
-  },
-  async removeItem(k) { this.mem.delete(k); localStorage.removeItem(LOCK_PREFIX + k); },
-  async unlockWith(key) { this.key = key; for (const [k, v] of this.mem) await this.setItem(k, v); this.mem.clear(); },
-};
-async function deriveKey(pass, salt) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-}
-const lockMeta = () => { try { return JSON.parse(localStorage.getItem(LOCK_META) || "null"); } catch (_) { return null; } };
-let lockFails = 0, lockUntil = 0;
-$("formLock").onsubmit = async e => {
-  e.preventDefault();
-  if (Date.now() < lockUntil) return setMsg("lockMsg", `Za dużo prób – odczekaj ${Math.ceil((lockUntil - Date.now()) / 1000)} s.`);
-  const m = lockMeta(), pass = $("lockPass").value; if (!pass) return setMsg("lockMsg", "Wpisz hasło aplikacji.");
-  setMsg("lockMsg", "Sprawdzam…", "ok");
-  const key = await deriveKey(pass, b64d(m.salt));
-  try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(m.iv) }, key, b64d(m.check)); }
-  catch (_) { lockFails++; if (lockFails >= 5) { lockUntil = Date.now() + 30000; lockFails = 0; } return setMsg("lockMsg", "Nieprawidłowe hasło aplikacji."); }
-  $("lockPass").value = ""; setMsg("lockMsg", ""); await AppStore.unlockWith(key); armIdleLock(); await route();
-};
-$("btnLockForgot").onclick = () => {
-  if (!confirm("Hasło aplikacji zostanie usunięte z tego komputera razem z zapisanym połączeniem.\nPotem trzeba jednorazowo zalogować się kontem Super Administratora (e-mail, hasło, 2FA) i ustawić nowe hasło aplikacji.\n\nKontynuować?")) return;
-  Object.keys(localStorage).filter(k => k === LOCK_META || k.startsWith(LOCK_PREFIX)).forEach(k => localStorage.removeItem(k));
-  location.reload();
-};
-$("formLockSetup").onsubmit = async e => {
-  e.preventDefault();
-  const a = $("lsPass1").value, b = $("lsPass2").value;
-  if (a.length < 10) return setMsg("lsMsg", "Hasło aplikacji: co najmniej 10 znaków.");
-  if (a !== b) return setMsg("lsMsg", "Hasła się różnią.");
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(a, salt);
-  const check = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode("RENGER")));
-  localStorage.setItem(LOCK_META, JSON.stringify({ v: 1, salt: b64e(salt), iv: b64e(iv), check: b64e(check), created: new Date().toISOString() }));
-  await AppStore.unlockWith(key); $("lsPass1").value = $("lsPass2").value = "";
-  toast("Hasło aplikacji ustawione. Następnym razem otworzysz program tylko tym hasłem."); armIdleLock(); await route();
-};
-// Automatyczna blokada po 15 min bez aktywności (klucz znika z pamięci)
+// Program RENGER Server Configuration (#konta, #server): logowanie tylko przez Supabase (e-mail, hasło, 2FA).
+// Sesja nie jest zapisywana na dysku; po 15 min bez aktywności program wylogowuje.
+const APP_SRV = window.RENGER_APP_SRV ?? (location.protocol === "file:" && ["#server", "#konta"].includes(location.hash)), IDLE_MIN = 15;
 let idleTimer = null;
-function armIdleLock() {
-  if (!APP_LOCK) return;
+function armIdle() {
+  if (!APP_SRV || idleTimer) return;
   const reset = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => location.reload(), IDLE_MIN * 60000); };
   ["mousemove", "keydown", "click", "touchstart"].forEach(ev => document.addEventListener(ev, reset, { passive: true })); reset();
 }
-
-
-$("btnCfgSave").onclick = () => {
-  const url = $("cfgUrl").value.trim().replace(/\/+$/, ""), key = $("cfgKey").value.trim();
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && !/^https:\/\/[^\s/]+$/.test(url)) return setMsg("cfgMsg", "Nieprawidłowy adres projektu.");
-  if (/service_role|^sb_secret_/i.test(key)) return setMsg("cfgMsg", "To jest klucz serwisowy – nie wolno go używać w przeglądarce.");
-  try { const p = JSON.parse(atob(key.split(".")[1] || "")); if (p.role === "service_role") return setMsg("cfgMsg", "To jest klucz serwisowy – nie wolno go używać w przeglądarce."); } catch (_) {}
-  localStorage.setItem("renger_studio_cfg", JSON.stringify({ url, key }));
-  boot();
-};
+async function connectServer(force = false) {
+  try { const r = await RengerSerwer.connect(db, { force, persist: false }); sdb = r.db; sid = r.uid; sdbErr = ""; }
+  catch (e) { sdb = null; sid = null; sdbErr = e.message; }
+  return sdb;
+}
 
 async function boot() {
   const cfg = readConfig();
-  if (!cfg) return show("viewConfig");
-  if (!window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia z internetem – nie można załadować modułu logowania."); }
-  db = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: !APP_LOCK,
-    ...(APP_LOCK ? { storage: AppStore, storageKey: "renger-srv-session" } : {}) } });
-  if (APP_LOCK) {
-    $("firstSetupNote").classList.toggle("hidden", !!lockMeta());
-    if (lockMeta()) return show("viewLock");   // hasło aplikacji ustawione – bez logowania e-mailem
-  }
+  if (!cfg || !window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia z internetem – nie można załadować modułu logowania."); }
+  db = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: !APP_SRV, autoRefreshToken: true, detectSessionInUrl: !APP_SRV, storageKey: "renger-konto" } });
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   if (["recovery","invite"].includes(hash.get("type"))) { await db.auth.getSession(); return show("viewNewPass"); }
   db.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") show("viewNewPass"); });
@@ -655,7 +577,7 @@ async function route() {
       : "To konto nie ma uprawnień Super Administratora lub jest zablokowane.";
     return show("viewDenied");
   }
-  if (APP_LOCK && !lockMeta()) return show("viewLockSetup");   // pierwsza konfiguracja: ustaw hasło aplikacji
+  armIdle(); await connectServer();
   const first = (p.full_name || "").trim().split(/\s+/)[0] || p.email.split("@")[0];
   $("welcomeName").textContent = `Witaj, ${first}!`;
   show("viewApp");
@@ -714,7 +636,7 @@ $("formNewPass").onsubmit = async e => {
   if (error) return setMsg("newPassMsg", error.message);
   history.replaceState(null, "", location.pathname); route();
 };
-async function logout() { try { notifChannel && db.removeChannel(notifChannel); await db.auth.signOut(); } catch (_) {} location.hash = ""; show("viewLogin"); }
+async function logout() { await RengerSerwer.drop(); sdb = null; try { notifChannel && db.removeChannel(notifChannel); await db.auth.signOut(); } catch (_) {} location.hash = ""; show("viewLogin"); }
 $("btnLogout").onclick = logout; $("btnDeniedLogout").onclick = logout; $("btnMfaCancel").onclick = logout;
 
 // ---------- 2FA (TOTP) ----------
@@ -759,18 +681,22 @@ async function freshMfa(code) {
   const { data } = await db.auth.mfa.listFactors();
   const f = data?.totp?.[0];
   if (!f) return new Error("Brak skonfigurowanego 2FA");
-  return verifyTotp(f.id, code);
+  const err = await verifyTotp(f.id, code);
+  if (!err && sdb) await connectServer(true);   // świeże 2FA przenosimy też na serwer firmowy
+  return err;
 }
 
 // ---------- Nawigacja ----------
-const SECTIONS = ["dash","users","invites","devices","mail","config","server","android","builder","backup","diag","audit","security"];
+const SERVER_SECS = ["devices","mail","config","server","android","builder","backup","diag"];
+const SECTIONS = ["dash","konta","users","invites","devices","mail","config","server","android","builder","backup","diag","audit","security"];
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => openSection(b.dataset.sec));
 function openSection(sec) {
   if (!SECTIONS.includes(sec)) sec = "dash";
+  if (SERVER_SECS.includes(sec) && !sdb) { toast(sdbErr || "Najpierw podłącz serwer firmowy."); sec = "konta"; }
   history.replaceState(null, "", "#" + sec);
   SECTIONS.forEach(s => $("sec-" + s).classList.toggle("hidden", s !== sec));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
-  ({ dash: loadDash, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, server: loadServer, android: loadApk, builder: loadBuilder, backup: loadBackups, diag: loadDiag, audit: loadAudit, security: loadFactors })[sec]();
+  ({ dash: loadDash, konta: loadKonta, users: loadUsers, invites: loadInvites, devices: loadDevices, mail: loadMail, config: loadConfig, server: loadServer, android: loadApk, builder: loadBuilder, backup: loadBackups, diag: loadDiag, audit: loadAudit, security: loadFactors })[sec]();
   $("syncState").textContent = "Odświeżono: " + new Date().toLocaleTimeString("pl-PL");
 }
 const fail = (where, error) => { toast(where + ": " + (error?.message || error)); console.error(where, error); };
@@ -815,6 +741,51 @@ $("formCrit").onsubmit = async e => {
   if (res?.error && /potwierdź ponownie kodem 2FA/i.test(res.error.message)) return setMsg("critMsg", "Wpisz aktualny kod 2FA z aplikacji i kliknij Wykonaj ponownie.");
   if (res?.error) return setMsg("critMsg", res.error.message);
   $("critModal").classList.add("hidden"); toast("Wykonano."); openSection(location.hash.replace("#", ""));
+};
+
+// ---------- E-maile i serwer ----------
+async function loadKonta() {
+  const [{ data, error }, { data: info }] = await Promise.all([db.from("sk_profiles").select("*").order("role").order("email"), db.rpc("sk_server_info")]);
+  if (error) return fail("Konta", error);
+  $("ktBody").innerHTML = data.filter(u => u.role !== "brak").map(u => `<tr><td><b>${esc(u.full_name || "—")}</b><br><span class="muted">${esc(u.email)}</span></td><td><span class="pill ${esc(u.role)}">${esc(ROLE_PL[u.role] || u.role)}</span></td>
+    <td><span class="pill ${u.is_active ? "active" : "blocked"}">${u.is_active ? "Aktywne" : "Zablokowane"}</span></td><td><div class="row">${u.role !== "super_admin" && u.is_active ? `<button class="btn sm" data-kod="${esc(u.id)}">Kod logowania</button>` : ""}
+    ${u.id !== me.id ? `<button class="btn sm ${u.is_active ? "bad" : "sec"}" data-kact="${esc(u.id)}" data-on="${u.is_active ? 0 : 1}" data-email="${esc(u.email)}">${u.is_active ? "Zablokuj" : "Odblokuj"}</button>` : ""}</div></td></tr>`).join("") || `<tr><td class="muted">Brak kont.</td></tr>`;
+  if (document.activeElement?.form !== $("formDane")) { $("dnUrl").value = info?.url || ""; $("dnKey").value = info?.publishable || ""; }
+  $("dnPill").className = "pill " + (sdb ? "active" : "blocked"); $("dnPill").textContent = sdb ? "połączony" : info?.url ? "brak połączenia" : "niepodłączony";
+  if (!sdb && info?.url) setMsg("dnMsg", sdbErr);
+}
+$("formKonto").onsubmit = async e => {
+  e.preventDefault(); setMsg("ktMsg", "Dodaję…", "ok");
+  const { data, error } = await db.functions.invoke("admin-konta", { body: { action: "add", email: $("ktEmail").value.trim().toLowerCase(), role: $("ktRole").value, full_name: $("ktName").value.trim() || null } });
+  const msg = await edgeError(error, data); if (msg) return setMsg("ktMsg", msg);
+  e.target.reset(); await loadKonta(); setMsg("ktMsg", "Dodano " + data.email, "ok"); showKod(data.user_id);
+};
+async function showKod(id) {
+  const { data, error } = await db.functions.invoke("admin-konta", { body: { action: "code", user_id: id } });
+  const msg = await edgeError(error, data); if (msg) return fail("Kod logowania", msg);
+  $("ktCode").classList.remove("hidden");
+  $("ktCode").innerHTML = `Kod logowania dla <b>${esc(data.email)}</b>:<div style="font:800 34px Consolas,monospace;letter-spacing:.15em;margin:6px 0">${esc(data.code)}</div>Działa jeden raz i tylko przez krótki czas. Przekaż go tej osobie bezpośrednio.`;
+  $("ktCode").scrollIntoView({ block: "center" });
+}
+$("ktBody").onclick = e => {
+  const k = e.target.closest("button[data-kod]"), a = e.target.closest("button[data-kact]");
+  if (k) return showKod(k.dataset.kod);
+  if (a) { const on = a.dataset.on === "1";
+    critical({ title: on ? "Odblokowanie konta" : "Blokada konta", text: on ? "Konto odzyska dostęp." : "Osoba zostanie wylogowana ze wszystkich programów.", email: a.dataset.email,
+      run: c => db.rpc("sk_admin_set_active", { p_user: a.dataset.kact, p_active: on, p_confirm: c }) }); }
+};
+$("formDane").onsubmit = async e => {
+  e.preventDefault();
+  const url = $("dnUrl").value.trim().replace(/\/+$/, ""), key = $("dnKey").value.trim();
+  if (!/^https:\/\/[^\s/]+$/.test(url)) return setMsg("dnMsg", "Adres musi zaczynać się od https:// i nie może zawierać ścieżki.");
+  if (url === readConfig().url) return setMsg("dnMsg", "To jest Supabase z kontami. Podaj adres serwera firmowego.");
+  let r = ""; try { r = JSON.parse(atob(key.split(".")[1] || "")).role; } catch (_) {}
+  if (!key || /^sb_secret_|service_role/i.test(key) || r === "service_role") return setMsg("dnMsg", "Podaj klucz PUBLICZNY (anon / publishable), nie serwisowy.");
+  setMsg("dnMsg", "Sprawdzam połączenie…", "ok");
+  const err = await RengerSerwer.test(url, key); if (err) return setMsg("dnMsg", err);
+  setMsg("dnMsg", "Serwer odpowiada. Potwierdź zapis kodem 2FA.", "ok");
+  srvConfirm({ title: "Serwer firmowy", text: "Od teraz wszystkie programy będą zapisywać dane na: " + url,
+    run: async () => { const x = await db.rpc("sk_admin_set_setting", { p_key: "server.dane", p_value: { url, publishable: key } }); if (!x.error) { document.activeElement?.blur(); await connectServer(true); setMsg("dnMsg", sdb ? "Zapisano i połączono." : sdbErr, sdb ? "ok" : "err"); await loadKonta(); } return x; } });
 };
 
 // ---------- Użytkownicy ----------
@@ -871,7 +842,7 @@ $("formInvite").onsubmit = async e => {
   let { data, error } = await send();
   let msg = error ? ((await error.context?.json?.().catch(() => null))?.error || error.message) : data?.error;
   if (msg && /potwierdź ponownie kodem 2FA/i.test(msg)) {
-    const code = prompt("Zaproszenie Super Administratora to operacja krytyczna. Wpisz aktualny kod 2FA:");
+    const code = await pytaj("Zaproszenie Super Administratora to operacja krytyczna. Wpisz aktualny kod 2FA:");
     if (code && !(await freshMfa(code.trim()))) { ({ data, error } = await send()); msg = error ? ((await error.context?.json?.().catch(() => null))?.error || error.message) : data?.error; }
   }
   if (msg) return setMsg("invMsg", msg);
@@ -880,7 +851,7 @@ $("formInvite").onsubmit = async e => {
 
 // ---------- Urządzenia ----------
 async function loadDevices() {
-  const { data, error } = await db.from("sk_devices").select("*, sk_profiles(full_name,email)").order("registered_at", { ascending: false });
+  const { data, error } = await sdb.from("sk_devices").select("*, sk_profiles(full_name,email)").order("registered_at", { ascending: false });
   if (error) return fail("Urządzenia", error);
   const btn = (d, st, label, cls = "sec") => d.status === st ? "" : `<button class="btn sm ${cls}" data-dev="${esc(d.id)}" data-st="${st}">${label}</button>`;
   $("devBody").innerHTML = data.map(d => `<tr><td><b>${esc(d.label)}</b><br><span class="muted">${esc(d.platform)} ${esc(d.app_version || "")}</span></td>
@@ -891,9 +862,9 @@ async function loadDevices() {
 $("devBody").onclick = async e => {
   const b = e.target.closest("button[data-dev]"); if (!b) return;
   if (["lost","blocked"].includes(b.dataset.st) && !confirm("Zablokować to urządzenie? Utraci dostęp przy najbliższym połączeniu.")) return;
-  let { error } = await db.rpc("sk_admin_set_device_status", { p_device: b.dataset.dev, p_status: b.dataset.st });
+  let { error } = await sdb.rpc("sk_admin_set_device_status", { p_device: b.dataset.dev, p_status: b.dataset.st });
   if (error && /potwierdź ponownie kodem 2FA/i.test(error.message)) {
-    const code = prompt("Wpisz aktualny kod 2FA:"); if (code && !(await freshMfa(code.trim()))) ({ error } = await db.rpc("sk_admin_set_device_status", { p_device: b.dataset.dev, p_status: b.dataset.st }));
+    const code = await pytaj("Wpisz aktualny kod 2FA:"); if (code && !(await freshMfa(code.trim()))) ({ error } = await sdb.rpc("sk_admin_set_device_status", { p_device: b.dataset.dev, p_status: b.dataset.st }));
   }
   error ? fail("Urządzenie", error) : loadDevices();
 };
@@ -901,7 +872,7 @@ $("devBody").onclick = async e => {
 // ---------- Poczta: domeny i nadawcy ----------
 async function loadMail() {
   const [{ data: dom, error: e1 }, { data: snd, error: e2 }] = await Promise.all([
-    db.from("sk_verified_domains").select("*").order("domain"), db.from("sk_approved_senders").select("*").order("address")]);
+    sdb.from("sk_verified_domains").select("*").order("domain"), sdb.from("sk_approved_senders").select("*").order("address")]);
   if (e1 || e2) return fail("Poczta", e1 || e2);
   loadInbox();
   $("domainBody").innerHTML = dom.map(d => `<tr><td><b>${esc(d.domain)}</b></td><td class="muted">${fmt(d.created_at)}</td><td><button class="btn sm sec" data-deldom="${esc(d.domain)}">Usuń</button></td></tr>`).join("") || `<tr><td class="muted">Brak domen – dodaj domenę służbową, aby wysyłać zaproszenia.</td></tr>`;
@@ -912,13 +883,13 @@ async function loadMail() {
 async function withFreshMfa(op) {
   let { error } = await op();
   if (error && /row-level security|42501/i.test(error.message + error.code)) {
-    const code = prompt("Ta zmiana wymaga aktualnego kodu 2FA:");
+    const code = await pytaj("Ta zmiana wymaga aktualnego kodu 2FA:");
     if (code && !(await freshMfa(code.trim()))) ({ error } = await op());
   }
   return error;
 }
 async function loadInbox() {
-  const { data, error } = await db.from("sk_email_inbox").select("received_at,sender,subject,spf,dkim,dmarc,auth_aligned,accepted,reject_reason,awizacja_id").order("received_at", { ascending: false }).limit(50);
+  const { data, error } = await sdb.from("sk_email_inbox").select("received_at,sender,subject,spf,dkim,dmarc,auth_aligned,accepted,reject_reason,awizacja_id").order("received_at", { ascending: false }).limit(50);
   if (error) return fail("Poczta", error);
   const pill = v => `<span class="pill ${v === "pass" ? "active" : v && v !== "none" ? "blocked" : ""}">${esc(v || "—")}</span>`;
   $("inboxBody").innerHTML = data.map(m => `<tr><td>${fmt(m.received_at)}</td><td>${esc(m.sender)}</td><td>${esc(m.subject || "")}</td>
@@ -928,7 +899,7 @@ async function loadInbox() {
 }
 async function mailAction(action) {
   setMsg("mailMsg", action === "run" ? "Odbieranie poczty…" : "Łączenie z serwerem poczty…", "ok");
-  const { data, error } = await db.functions.invoke("mail-intake", { body: { action } });
+  const { data, error } = await sdb.functions.invoke("mail-intake", { body: { action } });
   const msg = await edgeError(error, data); if (msg) return setMsg("mailMsg", msg);
   if (action === "test") setMsg("mailMsg", `Połączono: ${data.mailbox} – wiadomości ${data.messages}, nieprzeczytane ${data.unseen}.${data.warning ? " Uwaga: " + data.warning : ""}`, data.warning ? "err" : "ok");
   else setMsg("mailMsg", `Przetworzono ${data.processed}: przyjęte ${data.accepted} (do uzupełnienia ${data.needs_review}), odrzucone ${data.rejected}, powtórzone ${data.duplicates}.${data.errors?.length ? " Błędy: " + data.errors.join("; ") : ""}${data.warning ? " Uwaga: " + data.warning : ""}`, data.errors?.length ? "err" : "ok");
@@ -938,17 +909,17 @@ $("btnMailTest").onclick = () => mailAction("test");
 $("btnMailRun").onclick = () => mailAction("run");
 $("formDomain").onsubmit = async e => { e.preventDefault();
   const domain = $("domainInput").value.trim().toLowerCase().replace(/^@/, "");
-  const err = await withFreshMfa(() => db.from("sk_verified_domains").insert({ domain, verified_by: me.id }));
+  const err = await withFreshMfa(() => sdb.from("sk_verified_domains").insert({ domain, verified_by: sid }));
   err ? fail("Domena", err) : (e.target.reset(), loadMail()); };
 $("domainBody").onclick = async e => { const b = e.target.closest("button[data-deldom]"); if (!b || !confirm("Usunąć domenę " + b.dataset.deldom + "?")) return;
-  const { error } = await db.from("sk_verified_domains").delete().eq("domain", b.dataset.deldom); error ? fail("Domena", error) : loadMail(); };
+  const { error } = await sdb.from("sk_verified_domains").delete().eq("domain", b.dataset.deldom); error ? fail("Domena", error) : loadMail(); };
 $("formSender").onsubmit = async e => { e.preventDefault();
-  const { error } = await db.from("sk_approved_senders").insert({ address: $("senderAddr").value.trim().toLowerCase(), display_name: $("senderName").value.trim() || null, require_auth: $("senderAuth").checked, added_by: me.id });
+  const { error } = await sdb.from("sk_approved_senders").insert({ address: $("senderAddr").value.trim().toLowerCase(), display_name: $("senderName").value.trim() || null, require_auth: $("senderAuth").checked, added_by: sid });
   error ? fail("Nadawca", error) : (e.target.reset(), $("senderAuth").checked = true, loadMail()); };
 $("senderBody").onclick = async e => {
   const t = e.target.closest("button[data-tog]"), d = e.target.closest("button[data-delsnd]");
-  if (t) { const { error } = await db.from("sk_approved_senders").update({ is_active: t.dataset.on === "1" }).eq("id", t.dataset.tog); error ? fail("Nadawca", error) : loadMail(); }
-  if (d && confirm("Usunąć nadawcę? Jego awizacje będą odrzucane.")) { const { error } = await db.from("sk_approved_senders").delete().eq("id", d.dataset.delsnd); error ? fail("Nadawca", error) : loadMail(); }
+  if (t) { const { error } = await sdb.from("sk_approved_senders").update({ is_active: t.dataset.on === "1" }).eq("id", t.dataset.tog); error ? fail("Nadawca", error) : loadMail(); }
+  if (d && confirm("Usunąć nadawcę? Jego awizacje będą odrzucane.")) { const { error } = await sdb.from("sk_approved_senders").delete().eq("id", d.dataset.delsnd); error ? fail("Nadawca", error) : loadMail(); }
 };
 
 // ---------- Konfiguracja ----------
@@ -963,8 +934,8 @@ const CFG_TEMPLATES = {
 };
 let cfgRows = [];
 async function loadConfig() {
-  const [{ data, error }, { data: hist }] = await Promise.all([db.from("sk_settings").select("*").order("key"),
-    db.from("sk_settings_history").select("*").order("changed_at", { ascending: false }).limit(50)]);
+  const [{ data, error }, { data: hist }] = await Promise.all([sdb.from("sk_settings").select("*").order("key"),
+    sdb.from("sk_settings_history").select("*").order("changed_at", { ascending: false }).limit(50)]);
   if (error) return fail("Konfiguracja", error);
   cfgRows = data;
   const keys = [...new Set([...data.map(r => r.key), ...Object.keys(CFG_TEMPLATES)])].sort();
@@ -981,9 +952,9 @@ $("cfgKeySel").onchange = showCfg;
 $("btnCfgSet").onclick = async () => {
   const key = ($("cfgNewKey").value.trim() || $("cfgKeySel").value).toLowerCase();
   let value; try { value = JSON.parse($("cfgValue").value); } catch (_) { return setMsg("cfgSetMsg", "Nieprawidłowy JSON."); }
-  const run = () => db.rpc("sk_admin_set_setting", { p_key: key, p_value: value, p_scope: $("cfgScope").value });
+  const run = () => sdb.rpc("sk_admin_set_setting", { p_key: key, p_value: value, p_scope: $("cfgScope").value });
   let { error } = await run();
-  if (error && /potwierdź ponownie kodem 2FA/i.test(error.message)) { const code = prompt("Zmiana konfiguracji serwera/poczty wymaga aktualnego kodu 2FA:"); if (code && !(await freshMfa(code.trim()))) ({ error } = await run()); }
+  if (error && /potwierdź ponownie kodem 2FA/i.test(error.message)) { const code = await pytaj("Zmiana konfiguracji serwera/poczty wymaga aktualnego kodu 2FA:"); if (code && !(await freshMfa(code.trim()))) ({ error } = await run()); }
   if (error) return setMsg("cfgSetMsg", error.message);
   setMsg("cfgSetMsg", "Zapisano.", "ok"); $("cfgNewKey").value = ""; loadConfig();
 };
@@ -1084,9 +1055,9 @@ async function loadBuilder() {
   const b = BUILDER[builderKey];
   document.querySelectorAll("#builderTabs .tabbtn").forEach(x => x.classList.toggle("active", x.dataset.bk === builderKey));
   for (const c of b.cols.filter(c => c.type === "ref")) {
-    const { data } = await db.from(c.ref).select("id," + c.refLabel).order(c.refLabel); builderRefs[c.ref] = data || [];
+    const { data } = await sdb.from(c.ref).select("id," + c.refLabel).order(c.refLabel); builderRefs[c.ref] = data || [];
   }
-  const { data, error } = await db.from(b.table).select("*").order(b.order);
+  const { data, error } = await sdb.from(b.table).select("*").order(b.order);
   if (error) return fail(b.title, error);
   builderRows = data;
   $("builderTitle").textContent = b.title + (builderEdit ? " – edycja" : "");
@@ -1103,7 +1074,7 @@ $("btnBuilderSave").onclick = async () => {
   const b = BUILDER[builderKey]; const row = {};
   try { for (const c of b.cols) { row[c.key] = readField(c); if (c.req && (row[c.key] === null || row[c.key] === "")) return setMsg("builderMsg", "Uzupełnij: " + c.label); } }
   catch (_) { return setMsg("builderMsg", "Nieprawidłowy JSON w polu."); }
-  const q = builderEdit ? db.from(b.table).update(row).eq("id", builderEdit.id) : db.from(b.table).insert(row);
+  const q = builderEdit ? sdb.from(b.table).update(row).eq("id", builderEdit.id) : sdb.from(b.table).insert(row);
   const err = await withFreshMfa(() => q);
   if (err) return setMsg("builderMsg", err.message);
   setMsg("builderMsg", "Zapisano.", "ok"); builderEdit = null; loadBuilder();
@@ -1112,7 +1083,7 @@ $("builderBody").onclick = async e => {
   const b = BUILDER[builderKey], ed = e.target.closest("button[data-bedit]"), del = e.target.closest("button[data-bdel]");
   if (ed) { builderEdit = builderRows[+ed.dataset.bedit]; loadBuilder(); window.scrollTo(0, 0); }
   if (del && confirm("Usunąć tę pozycję? Jeśli jest używana w danych, lepiej ją wyłączyć (Aktywny: nie).")) {
-    const r = builderRows[+del.dataset.bdel]; let q = db.from(b.table).delete();
+    const r = builderRows[+del.dataset.bdel]; let q = sdb.from(b.table).delete();
     for (const k of (b.pk || ["id"])) q = q.eq(k, r[k]);
     const { error } = await q; error ? fail(b.title, /foreign key|violates/i.test(error.message) ? { message: "Pozycja jest używana – zamiast usuwać, wyłącz ją." } : error) : loadBuilder();
   }
@@ -1122,7 +1093,7 @@ $("builderBody").onclick = async e => {
 const fmtSize = n => n == null ? "—" : n > 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(1) + " kB";
 async function edgeError(error, data) { return error ? ((await error.context?.json?.().catch(() => null))?.error || error.message) : data?.error || null; }
 async function loadBackups() {
-  const { data, error } = await db.from("sk_backups").select("*").order("created_at", { ascending: false }).limit(60);
+  const { data, error } = await sdb.from("sk_backups").select("*").order("created_at", { ascending: false }).limit(60);
   if (error) return fail("Kopie", error);
   $("backupBody").innerHTML = data.map(b => `<tr><td>${fmt(b.created_at)}</td><td>${esc(b.kind)}</td><td>${fmtSize(b.size_bytes)}</td>
     <td><code title="${esc(b.sha256)}">${esc((b.sha256 || "").slice(0, 16))}…</code></td><td><button class="btn sm sec" data-dl="${esc(b.storage_path)}" data-gw="${b.via_gateway ? 1 : ""}">Pobierz</button>${b.via_gateway ? ' <span class="muted" style="font-size:12px">harmonogram</span>' : ""}</td></tr>`).join("")
@@ -1130,7 +1101,7 @@ async function loadBackups() {
 }
 $("btnBackupNow").onclick = async () => {
   $("btnBackupNow").disabled = true; setMsg("backupMsg", "Trwa wykonywanie kopii…", "ok");
-  const { data, error } = await db.functions.invoke("admin-backup", { body: { action: "backup" } });
+  const { data, error } = await sdb.functions.invoke("admin-backup", { body: { action: "backup" } });
   $("btnBackupNow").disabled = false;
   const msg = await edgeError(error, data);
   if (msg) return setMsg("backupMsg", msg);
@@ -1143,12 +1114,12 @@ $("backupBody").onclick = async e => {
     if (error) return fail("Pobieranie", await edgeError(error, null));
     const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = b.dataset.dl.split("/").pop(); a.click(); return;
   }
-  const { data, error } = await db.storage.from("sk-backups").createSignedUrl(b.dataset.dl, 120, { download: true });
+  const { data, error } = await sdb.storage.from("sk-backups").createSignedUrl(b.dataset.dl, 120, { download: true });
   error ? fail("Pobieranie", error) : (location.href = data.signedUrl);
 };
 function saveFile(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 $("btnCfgExport").onclick = async () => {
-  const { data, error } = await db.rpc("sk_admin_config_snapshot");
+  const { data, error } = await sdb.rpc("sk_admin_config_snapshot");
   if (error) return setMsg("cfgIoMsg", error.message);
   saveFile("RENGER_konfiguracja_" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(data, null, 2));
   setMsg("cfgIoMsg", "Pobrano kopię konfiguracji.", "ok");
@@ -1157,10 +1128,10 @@ $("cfgImport").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   let snap; try { snap = JSON.parse(await f.text()); } catch (_) { return setMsg("cfgIoMsg", "Plik nie jest prawidłowym JSON."); }
   if (snap.format !== "renger-config-1") return setMsg("cfgIoMsg", "To nie jest kopia konfiguracji RENGER.");
-  const word = prompt(`Przywrócić konfigurację z ${snap.created_at}? Obecne ustawienia zostaną nadpisane. Wpisz PRZYWRÓĆ:`);
+  const word = await pytaj(`Przywrócić konfigurację z ${snap.created_at}? Obecne ustawienia zostaną nadpisane. Wpisz PRZYWRÓĆ:`);
   if (word !== "PRZYWRÓĆ") return setMsg("cfgIoMsg", "Anulowano.");
-  const code = prompt("Wpisz aktualny kod 2FA:"); if (!code || (await freshMfa(code.trim()))) return setMsg("cfgIoMsg", "Kod 2FA nieprawidłowy.");
-  const { data, error } = await db.rpc("sk_admin_restore_config", { p_snapshot: snap, p_confirm: word });
+  const code = await pytaj("Wpisz aktualny kod 2FA:"); if (!code || (await freshMfa(code.trim()))) return setMsg("cfgIoMsg", "Kod 2FA nieprawidłowy.");
+  const { data, error } = await sdb.rpc("sk_admin_restore_config", { p_snapshot: snap, p_confirm: word });
   setMsg("cfgIoMsg", error ? error.message : `Przywrócono (${data.settings} ustawień).`, error ? "err" : "ok");
 };
 
@@ -1169,7 +1140,7 @@ async function loadDiag() {
   const box = $("diagChecks"); box.innerHTML = "";
   const add = (label, value, state) => box.insertAdjacentHTML("beforeend", `<div class="card kpi ${state}"><b>${esc(value)}</b><span>${esc(label)}</span></div>`);
   const t0 = performance.now();
-  const { data: d, error } = await db.rpc("sk_admin_diagnostics");
+  const { data: d, error } = await sdb.rpc("sk_admin_diagnostics");
   if (error) return fail("Diagnostyka", error);
   add("baza danych – odpowiedź", Math.round(performance.now() - t0) + " ms", "ok");
   add("wersja schematu", (d.schema || []).length + " migracji", (d.schema || []).length >= 3 ? "ok" : "warn");
@@ -1177,7 +1148,7 @@ async function loadDiag() {
   const skew = Math.abs(Date.now() - new Date(d.server_time).getTime()) / 1000;
   add("różnica zegara z serwerem", Math.round(skew) + " s", skew > 120 ? "warn" : "ok");
   add("Realtime (powiadomienia)", notifChannel?.state === "joined" ? "połączony" : (notifChannel?.state || "brak"), notifChannel?.state === "joined" ? "ok" : "warn");
-  const { data: ping, error: pe } = await db.functions.invoke("admin-backup", { body: { action: "ping" } });
+  const { data: ping, error: pe } = await sdb.functions.invoke("admin-backup", { body: { action: "ping" } });
   add("funkcje serwera (Edge)", pe || !ping?.ok ? "niedostępne" : "działają", pe || !ping?.ok ? "bad" : "ok");
   add("ostatnia kopia zapasowa", d.last_backup ? fmt(d.last_backup) : "brak", !d.last_backup || Date.now() - new Date(d.last_backup) > 7 * 864e5 ? "warn" : "ok");
   add("aktywne urządzenia bez kontaktu > 24 h", d.devices_silent_24h, d.devices_silent_24h ? "warn" : "ok");
@@ -1195,7 +1166,7 @@ $("btnDiagRefresh").onclick = loadDiag;
 // ---------- Aplikacja Android: APK w prywatnym magazynie + czasowy link + kod QR ----------
 let apkLink = null;
 async function loadApk() {
-  const { data, error } = await db.storage.from("sk-files").list(`${me.id}/apk`, { limit: 50, sortBy: { column: "created_at", order: "desc" } });
+  const { data, error } = await sdb.storage.from("sk-files").list(`${sid}/apk`, { limit: 50, sortBy: { column: "created_at", order: "desc" } });
   if (error) return fail("APK", error);
   $("apkBody").innerHTML = (data || []).filter(f => f.name.endsWith(".apk")).map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${fmt(f.created_at)}</td>
     <td>${(f.metadata?.size / 1048576 || 0).toFixed(1)} MB</td><td><button class="btn sm" data-qr="${esc(f.name)}">Kod QR</button></td></tr>`).join("")
@@ -1210,7 +1181,7 @@ function drawQr(text) {
 }
 async function makeQr(name) {
   const days = +$("apkDays").value;
-  const { data, error } = await db.storage.from("sk-files").createSignedUrl(`${me.id}/apk/${name}`, days * 86400, { download: name });
+  const { data, error } = await sdb.storage.from("sk-files").createSignedUrl(`${sid}/apk/${name}`, days * 86400, { download: name });
   if (error) return fail("Link", error);
   apkLink = data.signedUrl; drawQr(apkLink);
   $("qrExpiry").textContent = new Date(Date.now() + days * 864e5).toLocaleString("pl-PL");
@@ -1222,12 +1193,12 @@ $("btnApkUpload").onclick = async () => {
   if (!/\.apk$/i.test(f.name)) return setMsg("apkMsg", "To nie jest plik APK.");
   const name = "RENGER_ANDROID_" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".apk";
   setMsg("apkMsg", "Wysyłanie…", "ok");
-  const { error } = await db.storage.from("sk-files").upload(`${me.id}/apk/${name}`, f, { contentType: "application/vnd.android.package-archive" });
+  const { error } = await sdb.storage.from("sk-files").upload(`${sid}/apk/${name}`, f, { contentType: "application/vnd.android.package-archive" });
   if (error) return setMsg("apkMsg", error.message);
   setMsg("apkMsg", "Wgrano " + name, "ok"); await loadApk(); makeQr(name);
 };
 $("btnQrPng").onclick = () => { const a = document.createElement("a"); a.href = $("qrCanvas").toDataURL("image/png"); a.download = "QR_ANDROID.png"; a.click(); };
-$("btnQrCopy").onclick = async () => { try { await navigator.clipboard.writeText(apkLink); toast("Skopiowano link."); } catch (_) { prompt("Link do pobrania:", apkLink); } };
+$("btnQrCopy").onclick = async () => { try { await navigator.clipboard.writeText(apkLink); toast("Skopiowano link."); } catch (_) { await pytaj("Link do pobrania:", apkLink); } };
 
 boot();
 
@@ -1251,7 +1222,7 @@ let srv = null, srvTab = "infra";
 
 function gwInvoke(op, params = {}, body) {
   const q = new URLSearchParams({ op, ...params }).toString();
-  return db.functions.invoke("storage-gateway?" + q, { body: body ?? {} });
+  return sdb.functions.invoke("storage-gateway?" + q, { body: body ?? {} });
 }
 // Każda zmiana serwera: świeży kod 2FA (+ opcjonalnie przepisanie słowa), potem wywołanie RPC
 let srvMfaRun = null;
@@ -1270,7 +1241,7 @@ $("formSrvMfa").onsubmit = async e => {
   const err = await freshMfa(code); if (err) return setMsg("srvMfaMsg", "Kod 2FA nieprawidłowy.");
   const res = await srvMfaRun.run($("srvMfaType").value.trim());
   if (res?.error) return setMsg("srvMfaMsg", res.error.message || String(res.error));
-  $("srvMfaModal").classList.add("hidden"); toast("Zapisano."); loadServer();
+  $("srvMfaModal").classList.add("hidden"); toast("Zapisano."); if (!$("sec-server").classList.contains("hidden")) loadServer();
 };
 
 document.querySelectorAll("#srvTabs .tabbtn").forEach(b => b.onclick = () => { srvTab = b.dataset.st; renderSrvTabs(); });
@@ -1291,7 +1262,7 @@ function spaceCell(h) {
 }
 
 async function loadServer() {
-  const { data, error } = await db.rpc("sk_admin_infra_status");
+  const { data, error } = await sdb.rpc("sk_admin_infra_status");
   if (error) return fail("Server Configuration", error);
   srv = data; const p = data.profile || {}, d = data.db || {};
   $("srvModePill").textContent = MODE_PL[p.mode] || p.mode;
@@ -1370,7 +1341,7 @@ function validateInfra(p) {
 $("st-infra").onsubmit = e => {
   e.preventDefault(); const p = infraPayload(); const v = validateInfra(p); if (v) return setMsg("srvInfraMsg", v);
   srvConfirm({ title: "Zmiana konfiguracji serwera", text: `Tryb: ${MODE_PL[p.mode]}. Aplikacje będą łączyć się z: ${p.api_url || "(bez zmian)"}.`,
-    run: () => db.rpc("sk_admin_set_infra", { p }) });
+    run: () => sdb.rpc("sk_admin_set_infra", { p }) });
 };
 $("btnSrvPing").onclick = async () => {
   const url = $("srvUrl").value.trim(); if (!/^https:\/\//i.test(url)) return setMsg("srvInfraMsg", "Podaj adres https://");
@@ -1402,7 +1373,7 @@ $("formStore").onsubmit = e => {
   if ($("stId").value) { p.id = $("stId").value; delete p.kind; }
   if (JSON.stringify(p.config).match(/AccountKey=|secret|password|haslo|hasło/i)) return setMsg("storeMsg", "W polach konfiguracji nie wpisuj kluczy ani haseł – tylko nazwę sekretu.");
   srvConfirm({ title: p.id ? "Zmiana magazynu" : "Nowy magazyn", text: `${KIND_PL[$("stKind").value]}: ${p.name}`,
-    run: async () => { const r = await db.rpc("sk_admin_upsert_storage_target", { p }); if (!r.error) resetStoreForm(); return r; } });
+    run: async () => { const r = await sdb.rpc("sk_admin_upsert_storage_target", { p }); if (!r.error) resetStoreForm(); return r; } });
 };
 $("srvStoresBody").onclick = async e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -1419,10 +1390,10 @@ $("srvStoresBody").onclick = async e => {
     $("stId").value = t.id; $("stName").value = t.name; $("stKind").value = t.kind; $("stKind").disabled = true; $("stSecret").value = t.secret_ref || "";
     $("storeFormTitle").textContent = "Edytuj magazyn: " + t.name; renderStoreFields(t.kind, t.config); $("stName").focus();
   } else if (b.dataset.sdef) {
-    srvConfirm({ title: "Magazyn domyślny", text: "Nowe kategorie danych będą zapisywane w tym magazynie.", run: () => db.rpc("sk_admin_set_default_target", { p_id: b.dataset.sdef }) });
+    srvConfirm({ title: "Magazyn domyślny", text: "Nowe kategorie danych będą zapisywane w tym magazynie.", run: () => sdb.rpc("sk_admin_set_default_target", { p_id: b.dataset.sdef }) });
   } else if (b.dataset.sdel) {
     srvConfirm({ title: "Usuń magazyn", text: "Magazynu w użyciu lub z plikami nie da się usunąć.", word: b.dataset.name,
-      run: w => db.rpc("sk_admin_delete_storage_target", { p_id: b.dataset.sdel, p_confirm: w }) });
+      run: w => sdb.rpc("sk_admin_delete_storage_target", { p_id: b.dataset.sdel, p_confirm: w }) });
   }
 };
 
@@ -1437,12 +1408,12 @@ $("srvRoutesBody").onclick = e => {
   const cur = srv.targets.find(t => t.id === tr.dataset.cur), cnt = cur ? cur.objects : 0;
   srvConfirm({ title: "Miejsce zapisu: " + tr.querySelector("b").textContent,
     text: moving && cnt ? `W obecnym magazynie są pliki tej kategorii. Zostanie uruchomiona migracja z weryfikacją SHA-256; do jej zakończenia pliki są czytane ze starego miejsca.` : (ret ? `Pliki starsze niż ${ret} dni będą automatycznie usuwane (RODO).` : "Bez automatycznego usuwania."),
-    run: async () => { const r = await db.rpc("sk_admin_set_route", { p_category: tr.dataset.cat, p_target: target, p_retention_days: ret, p_archive_target: archive, p_migrate: moving });
+    run: async () => { const r = await sdb.rpc("sk_admin_set_route", { p_category: tr.dataset.cat, p_target: target, p_retention_days: ret, p_archive_target: archive, p_migrate: moving });
       if (!r.error && r.data) { srvTab = "migr"; toast("Zaplanowano migrację danych."); } return r; } });
 };
 $("srvMigrBody").onclick = async e => {
   const b = e.target.closest("button[data-mcancel]"); if (!b) return;
-  const { error } = await db.rpc("sk_admin_cancel_migration", { p_id: b.dataset.mcancel }); error ? fail("Migracja", error) : loadServer();
+  const { error } = await sdb.rpc("sk_admin_cancel_migration", { p_id: b.dataset.mcancel }); error ? fail("Migracja", error) : loadServer();
 };
 
 // --- kopie ---
@@ -1450,14 +1421,14 @@ $("formBkpSched").onsubmit = async e => {
   e.preventDefault();
   const p = { enabled: $("bsEnabled").value === "true", frequency: $("bsFreq").value, at_hour: Number($("bsHour").value), weekday: Number($("bsDay").value), keep_last: Number($("bsKeep").value) };
   if (!(p.at_hour >= 0 && p.at_hour <= 23) || !(p.keep_last >= 1 && p.keep_last <= 365)) return setMsg("bsMsg", "Godzina 0–23, liczba kopii 1–365.");
-  const { error } = await db.rpc("sk_admin_set_backup_schedule", { p });
+  const { error } = await sdb.rpc("sk_admin_set_backup_schedule", { p });
   error ? setMsg("bsMsg", error.message) : (setMsg("bsMsg", "Harmonogram zapisany.", "ok"), loadServer());
 };
 $("lnkBackups").onclick = e => { e.preventDefault(); openSection("backup"); };
 
 // --- historia błędów ---
 async function loadSrvEvents() {
-  let q = db.from("sk_server_events").select("*").order("at", { ascending: false }).limit(200);
+  let q = sdb.from("sk_server_events").select("*").order("at", { ascending: false }).limit(200);
   if ($("evLevel").value) q = q.eq("level", $("evLevel").value);
   const { data, error } = await q; if (error) return fail("Historia błędów", error);
   const LV = { error: ["blocked", "Błąd"], warning: ["pending", "Ostrzeżenie"], info: ["active", "Info"] };
@@ -1468,7 +1439,7 @@ $("evLevel").onchange = loadSrvEvents;
 
 // --- eksport / import ---
 $("btnInfraExport").onclick = async () => {
-  const { data, error } = await db.rpc("sk_admin_export_infra"); if (error) return setMsg("ioMsg", error.message);
+  const { data, error } = await sdb.rpc("sk_admin_export_infra"); if (error) return setMsg("ioMsg", error.message);
   saveFile(`RENGER_konfiguracja_serwera_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
   setMsg("ioMsg", "Wyeksportowano (bez sekretów).", "ok");
 };
@@ -1478,7 +1449,7 @@ $("infraImportFile").onchange = async e => {
   if (p.format !== "renger-infra/1") return setMsg("ioMsg", "Nieznany format pliku (oczekiwano renger-infra/1).");
   if (/"(password|haslo|hasło|secret_access_key|account_key|sas_token|connection_string|service_role_key|jwt_secret)"\s*:/i.test(JSON.stringify(p))) return setMsg("ioMsg", "Plik zawiera sekrety – import odrzucony.");
   srvConfirm({ title: "Import konfiguracji serwera", text: `Magazyny: ${(p.targets || []).length}, miejsca zapisu: ${(p.routes || []).length}. Sekrety trzeba ustawić na serwerze pod tymi samymi nazwami.`, word: "IMPORTUJ",
-    run: async w => { const r = await db.rpc("sk_admin_import_infra", { p, p_confirm: w });
+    run: async w => { const r = await sdb.rpc("sk_admin_import_infra", { p, p_confirm: w });
       if (!r.error) setMsg("ioMsg", `Zaimportowano. Sprawdź sekrety na serwerze: ${(r.data?.missing_secrets || []).join(", ") || "brak"}.`, "ok"); return r; } });
 };
 
@@ -1518,9 +1489,9 @@ $("btnWizNext").onclick = () => {
   $("wizModal").classList.add("hidden");
   srvConfirm({ title: "Zapis konfiguracji z kreatora", text: `${MODE_PL[wiz.data.mode]} · ${wiz.data.api_url || ""}`, run: async () => {
     const d = wiz.data;
-    if (d.store && !srv.targets.find(t => t.id === d.store)?.is_default) { const r0 = await db.rpc("sk_admin_set_default_target", { p_id: d.store }); if (r0.error) return r0; }
-    const r1 = await db.rpc("sk_admin_set_infra", { p: { mode: d.mode, api_url: d.api_url, https_mode: d.https_mode, public_api_key: d.public_api_key } }); if (r1.error) return r1;
-    return db.rpc("sk_admin_set_backup_schedule", { p: d.bk === "off" ? { enabled: false } : { enabled: true, frequency: d.bk, at_hour: 2, keep_last: d.keep } });
+    if (d.store && !srv.targets.find(t => t.id === d.store)?.is_default) { const r0 = await sdb.rpc("sk_admin_set_default_target", { p_id: d.store }); if (r0.error) return r0; }
+    const r1 = await sdb.rpc("sk_admin_set_infra", { p: { mode: d.mode, api_url: d.api_url, https_mode: d.https_mode, public_api_key: d.public_api_key } }); if (r1.error) return r1;
+    return sdb.rpc("sk_admin_set_backup_schedule", { p: d.bk === "off" ? { enabled: false } : { enabled: true, frequency: d.bk, at_hour: 2, keep_last: d.keep } });
   } });
 };
 </script>

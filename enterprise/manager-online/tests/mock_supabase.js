@@ -53,7 +53,7 @@
     return {
     auth: {
       getSession: async () => { if (st && !S.loggedIn) { const v = await st.getItem(sk); if (v) { const o = JSON.parse(v); S.loggedIn = true; S.aal = o.aal; } } return { data: { session: session() } }; },
-      onAuthStateChange() {},
+      onAuthStateChange() {}, setSession: async () => ({ error: null }),
       signInWithPassword: async ({ password }) => { if (password !== "Haslo-Testowe-123") return { error: { message: "Invalid login credentials" } }; S.loggedIn = true; await persist(); return { error: null }; },
       signOut: async () => { S.loggedIn = false; await persist(); return { error: null }; },
       resetPasswordForEmail: async (email, opts) => { S.calls.push(["reset", email, opts || null]); return { error: null }; },
@@ -67,6 +67,8 @@
         unenroll: async () => ({ error: null }) } },
     from: builder,
     rpc: async (fn, args) => { S.calls.push(["rpc", fn, args]);
+      if (fn === "sk_server_info") return { data: S.noServer ? null : { url: "https://serwer.test", publishable: "anon" }, error: null };
+      if (fn === "sk_admin_set_setting" && args.p_key === "server.dane") { S.noServer = false; return { data: null, error: null }; }
       if (fn === "sk_security_status") return { data: { super_admins_active: 1, users_active: 2, users_waiting: 0, devices_active: 1, devices_pending: 1 }, error: null };
       if (fn === "sk_admin_set_role") { const u = users.find(x => x.id === args.p_user);
         if (args.p_confirm !== u.email) return { error: { message: "Potwierdzenie nie zgadza się z adresem e-mail użytkownika" } };
@@ -91,6 +93,8 @@
       list: async () => ({ data: [{ name: "RENGER_ANDROID_2026-12-20-08-00.apk", created_at: new Date().toISOString(), metadata: { size: 41943040 } }], error: null }),
       upload: async (p) => { S.calls.push(["upload", p]); return { error: null }; } }) },
     functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.body]);
+      if (n === "most-logowania") return { data: { access_token: "a", refresh_token: "b", user_id: "srv-adam" }, error: null };
+      if (n === "admin-konta") return { data: o.body.action === "add" ? { ok: true, email: o.body.email, user_id: "u-new" } : { ok: true, email: "jan.guard@gmail.com", code: "24681357" }, error: null };
       if (n === "mail-intake" && o.body.action === "test") return { data: { ok: true, mailbox: "INBOX", messages: 12, unseen: 2, warning: null }, error: null };
       if (n === "mail-intake" && o.body.action === "run") return { data: { ok: true, processed: 2, accepted: 1, needs_review: 0, rejected: 1, duplicates: 0, errors: [] }, error: null };
       if (n.startsWith("storage-gateway?op=test")) { const t = S.infra.targets.find(x => x.id === o.body.target_id);

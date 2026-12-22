@@ -7,7 +7,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:camera/camera.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -15,10 +17,25 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image_picker/image_picker.dart';
 import 'package:nfc_manager/nfc_manager.dart';
 import 'package:nfc_manager/nfc_manager_android.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const appVersion = '4.1.0';
+import 'porownanie.dart';
+
+part 'paka.dart';
+
+const appVersion = '4.2.0';
+// Logowanie: Supabase CCTVG (tylko e-mail i rola). Klucz publiczny. Dane trafiają na serwer firmowy.
+const kKontaUrl = 'https://asuczudczefjjrubjxzh.supabase.co';
+const kKontaKey = 'sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85';
+
+class SerwerBlad implements Exception {
+  SerwerBlad(this.tekst, {this.odmowa = false, this.brak = false});
+  final String tekst;
+  final bool odmowa, brak;
+}
+
 const kBg = Color(0xFF0D0F12);
 const kPanel = Color(0xFF161A20);
 const kAcc = Color(0xFFFF5A1F);
@@ -103,8 +120,79 @@ class Sync extends ChangeNotifier {
   Timer? _timer;
   SharedPreferences? _p;
 
-  SupabaseClient get db => Supabase.instance.client;
-  String? get uid => db.auth.currentUser?.id;
+  SupabaseClient get konto => Supabase.instance.client;
+  SupabaseClient? _srv;
+  String? _srvUrl, _srvKey, _srvUid;
+  bool get maSerwer => _srv != null;
+  SupabaseClient get db => _srv ?? (throw SerwerBlad('Serwer firmowy nie jest podłączony', brak: true));
+  String? get uid => _srvUid; // identyfikator na serwerze firmowym
+
+  void _otworz(String url, String key) {
+    if (_srv != null && _srvUrl == url && _srvKey == key) return;
+    _srv?.dispose();
+    _srvUrl = url;
+    _srvKey = key;
+    _srv = SupabaseClient(url, key, authOptions: const AuthClientOptions(autoRefreshToken: true, authFlowType: AuthFlowType.implicit));
+  }
+
+  /// Wymienia logowanie z Supabase CCTVG na sesję serwera firmowego (sprawdza też blokadę konta).
+  Future<void> polaczSerwer() async {
+    final info = await konto.rpc('sk_server_info');
+    if (info is! Map || info['url'] is! String || info['publishable'] is! String) {
+      throw SerwerBlad('Serwer firmowy nie jest jeszcze podłączony. Ustawia go administrator w Server Configuration.', brak: true);
+    }
+    _otworz(info['url'], info['publishable']);
+    try {
+      final r = await _srv!.functions.invoke('most-logowania', body: {'token': konto.auth.currentSession?.accessToken ?? ''});
+      final d = r.data as Map;
+      await _srv!.auth.setSession(d['refresh_token']);
+      _srvUid = d['user_id'];
+    } on FunctionException catch (e) {
+      final t = e.details is Map ? (e.details['error'] ?? '').toString() : '';
+      if (e.status == 401 || e.status == 403) {
+        await wylogujSerwer();
+        throw SerwerBlad(t.isEmpty ? 'Serwer firmowy odmówił dostępu' : t, odmowa: true);
+      }
+      throw SerwerBlad(t.isEmpty ? 'Serwer firmowy nie odpowiada (HTTP ${e.status})' : t);
+    }
+    await _p?.setString('srv_url', _srvUrl!);
+    await _p?.setString('srv_key', _srvKey!);
+    await _p?.setString('srv_uid', _srvUid!);
+  }
+
+  Future<void> wylogujSerwer() async {
+    try {
+      await _srv?.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {}
+    _srvUid = null;
+    await _p?.remove('srv_uid');
+  }
+
+  // ---------------- zdjęcia paki ----------------
+  Future<File> _plik(String path) async => File('${(await getApplicationDocumentsDirectory()).path}/cache_${path.replaceAll('/', '_')}');
+  Future<void> zapiszLokalnie(String zrodlo, String path) async => File(zrodlo).copy((await _plik(path)).path);
+  Future<String> plikLokalny(String path) async {
+    final f = await _plik(path);
+    if (!await f.exists()) await f.writeAsBytes(await db.storage.from('sk-files').download(path), flush: true);
+    return f.path;
+  }
+
+  /// Usuwa z telefonu zdjęcia paki starsze niż 7 dni (nie rusza czekających na wysłanie).
+  Future<void> sprzataj() async {
+    try {
+      final czeka = queue.map((q) => q['file']).toSet();
+      await for (final f in (await getApplicationDocumentsDirectory()).list()) {
+        final n = f.path.split('/').last;
+        if (f is File && (n.startsWith('cache_') || n.startsWith('paka_')) && !czeka.contains(f.path) && DateTime.now().difference(await f.lastModified()).inDays > 7) await f.delete();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> wyslijPlik(String localPath, String storagePath) async {
+    queue.add({'t': 'file', 'file': localPath, 'path': storagePath, 'direct': true});
+    await _save();
+    await flush();
+  }
 
   Future<void> init() async {
     _p = await SharedPreferences.getInstance();
@@ -112,6 +200,10 @@ class Sync extends ChangeNotifier {
       queue = (jsonDecode(_p!.getString(_qKey) ?? '[]') as List).cast<Map<String, dynamic>>();
       cache = Map<String, dynamic>.from(jsonDecode(_p!.getString(_cacheKey) ?? '{}') as Map);
     } catch (_) {}
+    final u = _p!.getString('srv_url'), k = _p!.getString('srv_key');
+    if (u != null && k != null) _otworz(u, k);
+    _srvUid = _p!.getString('srv_uid');
+    sprzataj();
     final ls = _p!.getString('renger_last_sync');
     if (ls != null) lastSync = DateTime.tryParse(ls);
     final c = await Connectivity().checkConnectivity();
@@ -156,11 +248,15 @@ class Sync extends ChangeNotifier {
   /// Ponowienie z kolejki offline jest bezpieczne (serwer rozpoznaje ten sam plik po SHA-256).
   /// Zgodność: gdy funkcja nie jest wdrożona (404 bez odpowiedzi gateway) – bezpośrednio Supabase Storage.
   Future<void> _sendFile(Map<String, dynamic> q, File f) async {
+    if (q['direct'] == true) {
+      await db.storage.from('sk-files').upload(q['path'], f, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+      return;
+    }
     final isVehicle = q['table'] == 'sk_vehicle_movements';
     final category = (q['category'] as String?) ?? (isVehicle ? 'anpr_photos' : 'incident_photos');
     // zdjęcie pojazdu jest w kolejce wyłącznie po potwierdzeniu pracownika (ekran „Wysłanie zdjęcia”)
     final consent = isVehicle && q['row']?['photo_consent'] == true ? '1' : '0';
-    final base = _p?.getString('renger_url') ?? '';
+    final base = _srvUrl ?? '';
     final uri = Uri.parse('$base/functions/v1/storage-gateway')
         .replace(queryParameters: {'op': 'put', 'category': category, 'key': q['path'] as String, 'consent': consent});
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
@@ -168,7 +264,7 @@ class Sync extends ChangeNotifier {
       final bytes = await f.readAsBytes();
       final req = await client.openUrl('PUT', uri);
       req.headers.set('authorization', 'Bearer ${db.auth.currentSession?.accessToken ?? ''}');
-      req.headers.set('apikey', _p?.getString('renger_key') ?? '');
+      req.headers.set('apikey', _srvKey ?? '');
       req.headers.contentType = ContentType('image', 'jpeg');
       req.contentLength = bytes.length;
       req.add(bytes);
@@ -190,9 +286,9 @@ class Sync extends ChangeNotifier {
   }
 
   /// Zdjęcie (tylko po decyzji pracownika) + wiersz zapisywany po wysłaniu pliku.
-  Future<void> upload(String localPath, String storagePath, String table, Map<String, dynamic> row) async {
+  Future<void> upload(String localPath, String storagePath, String table, Map<String, dynamic> row, {bool direct = false}) async {
     row['client_uuid'] ??= uuid4();
-    queue.add({'t': 'upload', 'file': localPath, 'path': storagePath, 'table': table, 'row': row});
+    queue.add({'t': 'upload', 'file': localPath, 'path': storagePath, 'table': table, 'row': row, 'direct': direct});
     await _save();
     await flush();
   }
@@ -204,6 +300,14 @@ class Sync extends ChangeNotifier {
     }
     _flushing = true;
     try {
+      if (_srv?.auth.currentSession == null) {
+        try {
+          await polaczSerwer(); // po starcie bez internetu sesji serwera jeszcze nie ma
+        } catch (e) {
+          lastError = e is SerwerBlad ? e.tekst : 'Brak połączenia z serwerem firmowym';
+          return;
+        }
+      }
       while (queue.isNotEmpty) {
         final q = queue.first;
         try {
@@ -211,6 +315,9 @@ class Sync extends ChangeNotifier {
             await db.from(q['table']).upsert(q['row'], onConflict: 'client_uuid', ignoreDuplicates: true);
           } else if (q['t'] == 'rpc') {
             await db.rpc(q['fn'], params: Map<String, dynamic>.from(q['args']));
+          } else if (q['t'] == 'file') {
+            final f = File(q['file']);
+            if (await f.exists()) await _sendFile(q, f);
           } else if (q['t'] == 'upload') {
             final f = File(q['file']);
             if (await f.exists()) await _sendFile(q, f);
@@ -282,18 +389,14 @@ class Sync extends ChangeNotifier {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final p = await SharedPreferences.getInstance();
-  final url = p.getString('renger_url'), key = p.getString('renger_key');
-  if (url != null && key != null) {
-    await Supabase.initialize(url: url, anonKey: key);
-    await Sync.i.init();
-    Sync.i.deviceStatus = p.getString('renger_device_status') ?? 'unknown';
-  }
-  runApp(RengerApp(configured: url != null && key != null));
+  await Supabase.initialize(url: kKontaUrl, anonKey: kKontaKey);
+  await Sync.i.init();
+  Sync.i.deviceStatus = p.getString('renger_device_status') ?? 'unknown';
+  runApp(const RengerApp());
 }
 
 class RengerApp extends StatelessWidget {
-  const RengerApp({super.key, required this.configured});
-  final bool configured;
+  const RengerApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'RENGER NFC Patrol',
@@ -308,7 +411,7 @@ class RengerApp extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
           inputDecorationTheme: const InputDecorationTheme(filled: true, fillColor: Color(0xFF0F1216), border: OutlineInputBorder()),
         ),
-        home: configured ? const AuthGate() : const ConfigPage(),
+        home: const AuthGate(),
       );
 }
 
@@ -346,46 +449,6 @@ Future<void> alarmDzwiek({bool mocny = false}) async {
   }
 }
 
-// ---------------- pierwsze uruchomienie ----------------
-class ConfigPage extends StatefulWidget {
-  const ConfigPage({super.key});
-  @override
-  State<ConfigPage> createState() => _ConfigPageState();
-}
-
-class _ConfigPageState extends State<ConfigPage> {
-  final url = TextEditingController(), key = TextEditingController();
-  String? blad;
-  Future<void> zapisz() async {
-    final u = url.text.trim().replaceAll(RegExp(r'/+$'), ''), k = key.text.trim();
-    if (!RegExp(r'^https://[^\s/]+$').hasMatch(u)) return setState(() => blad = 'Nieprawidłowy adres projektu');
-    if (k.startsWith('sb_secret_') || k.contains('service_role')) return setState(() => blad = 'To klucz serwisowy – nie wolno go używać w telefonie');
-    final p = await SharedPreferences.getInstance();
-    await p.setString('renger_url', u);
-    await p.setString('renger_key', k);
-    await Supabase.initialize(url: u, anonKey: k);
-    await Sync.i.init();
-    if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthGate()));
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-      body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(20), children: [
-        const SizedBox(height: 20),
-        const Brand(sub: 'Pierwsze uruchomienie'),
-        const SizedBox(height: 20),
-        const Text('Adres projektu i klucz publiczny poda Super Administrator (Administrator Studio).', style: TextStyle(color: kMuted)),
-        const SizedBox(height: 12),
-        TextField(controller: url, decoration: const InputDecoration(labelText: 'Adres projektu (https://…)')),
-        const SizedBox(height: 10),
-        TextField(controller: key, decoration: const InputDecoration(labelText: 'Klucz publiczny')),
-        if (blad != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(blad!, style: const TextStyle(color: kRed))),
-        const SizedBox(height: 16),
-        ElevatedButton(onPressed: zapisz, child: const Text('Zapisz i połącz')),
-      ])));
-}
-
 // ---------------- logowanie i stan urządzenia ----------------
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -394,16 +457,16 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  final email = TextEditingController(), haslo = TextEditingController(), etykieta = TextEditingController(text: 'Telefon służbowy');
-  String? blad;
-  bool praca = false;
+  final email = TextEditingController(), kod = TextEditingController(), etykieta = TextEditingController(text: 'Telefon służbowy');
+  String? blad, info, serwerBlad;
+  bool praca = false, odmowa = false;
   Map<String, dynamic>? profil;
 
   @override
   void initState() {
     super.initState();
     Sync.i.addListener(_odswiez);
-    if (Sync.i.uid != null) _start();
+    if (Sync.i.konto.auth.currentSession != null) _start();
   }
 
   @override
@@ -417,60 +480,113 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _start() async {
+    if (mounted) setState(() => praca = true);
     try {
-      final p = await Sync.i.db.from('sk_profiles').select().eq('id', Sync.i.uid!).maybeSingle();
-      if (p != null) {
-        profil = p;
-        await Sync.i.putCache('profil', p);
+      final p = await Sync.i.konto.rpc('sk_whoami');
+      if (p is Map) {
+        profil = Map<String, dynamic>.from(p);
+        await Sync.i.putCache('profil', profil);
       }
     } catch (_) {
       profil = Sync.i.cache['profil'] == null ? null : Map<String, dynamic>.from(Sync.i.cache['profil']);
     }
+    odmowa = false;
+    serwerBlad = null;
+    try {
+      await Sync.i.polaczSerwer();
+    } on SerwerBlad catch (e) {
+      odmowa = e.odmowa;
+      serwerBlad = e.tekst;
+    } catch (_) {
+      serwerBlad = 'Brak połączenia z serwerem firmowym';
+    }
     await Sync.i.heartbeat();
-    if (mounted) setState(() {});
+    if (Sync.i.uid != null && serwerBlad == null && Sync.i.deviceStatus == 'unknown') {
+      try {
+        await Sync.i.registerDevice(etykieta.text.trim().isEmpty ? 'Telefon' : etykieta.text.trim());
+      } catch (e) {
+        serwerBlad = 'Nie zarejestrowano telefonu: $e';
+      }
+    }
+    Sync.i.flush();
+    if (mounted) setState(() => praca = false);
+  }
+
+  String? _adres() {
+    final e = email.text.trim().toLowerCase();
+    if (RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(e)) return e;
+    setState(() => blad = 'Wpisz poprawny e-mail');
+    return null;
+  }
+
+  Future<void> wyslijKod() async {
+    final e = _adres();
+    if (e == null) return;
+    setState(() {
+      praca = true;
+      blad = info = null;
+    });
+    try {
+      await Sync.i.konto.auth.signInWithOtp(email: e, shouldCreateUser: false);
+      info = 'Jeśli ten e-mail ma konto, kod jest w drodze.';
+    } catch (_) {
+      blad = 'Nie wysłano e-maila. Poproś administratora o kod.';
+    }
+    if (mounted) setState(() => praca = false);
   }
 
   Future<void> zaloguj() async {
+    final e = _adres(), k = kod.text.replaceAll(RegExp(r'\s'), '');
+    if (e == null) return;
+    if (!RegExp(r'^\d{6,10}$').hasMatch(k)) return setState(() => blad = 'Wpisz kod (same cyfry)');
     setState(() {
       praca = true;
-      blad = null;
+      blad = info = null;
     });
     try {
-      await Sync.i.db.auth.signInWithPassword(email: email.text.trim().toLowerCase(), password: haslo.text);
-      haslo.clear();
+      await Sync.i.konto.auth.verifyOTP(email: e, token: k, type: OtpType.email);
+      kod.clear();
       await _start();
-      if (Sync.i.deviceStatus == 'unknown') await Sync.i.registerDevice(etykieta.text.trim().isEmpty ? 'Telefon' : etykieta.text.trim());
-    } on AuthException catch (e) {
-      blad = e.message.contains('Invalid login') ? 'Błędny e-mail lub hasło' : e.message;
-    } catch (e) {
-      blad = e.toString();
+    } on AuthException catch (_) {
+      blad = 'Kod nieprawidłowy lub wygasł. Poproś o nowy.';
+    } catch (_) {
+      blad = 'Brak połączenia. Sprawdź internet.';
     }
     if (mounted) setState(() => praca = false);
   }
 
   Future<void> wyloguj() async {
-    await Sync.i.db.auth.signOut();
+    if (Sync.i.queue.isNotEmpty && !await potwierdz(context, 'Niewysłane dane', 'W telefonie jest ${Sync.i.queue.length} niewysłanych wpisów. Wyślą się dopiero po ponownym zalogowaniu tej samej osoby. Wylogować?')) return;
+    await Sync.i.wylogujSerwer();
+    try {
+      await Sync.i.konto.auth.signOut();
+    } catch (_) {}
     if (mounted) setState(() => profil = null);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (Sync.i.uid == null) {
+    if (Sync.i.konto.auth.currentSession == null) {
       return Scaffold(
           body: SafeArea(
               child: ListView(padding: const EdgeInsets.all(20), children: [
         const SizedBox(height: 30),
         const Brand(),
         const SizedBox(height: 24),
-        TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Służbowy e-mail')),
+        TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-mail nadany przez administratora')),
         const SizedBox(height: 10),
-        TextField(controller: haslo, obscureText: true, decoration: const InputDecoration(labelText: 'Hasło')),
+        TextField(controller: kod, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 24, letterSpacing: 4), decoration: const InputDecoration(labelText: 'Jednorazowy kod')),
         const SizedBox(height: 10),
         TextField(controller: etykieta, decoration: const InputDecoration(labelText: 'Nazwa tego telefonu (przy pierwszym logowaniu)')),
         if (blad != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(blad!, style: const TextStyle(color: kRed))),
+        if (info != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(info!, style: const TextStyle(color: kOk))),
         const SizedBox(height: 16),
-        ElevatedButton(onPressed: praca ? null : zaloguj, child: Text(praca ? 'Logowanie…' : 'Zaloguj')),
+        ElevatedButton(onPressed: praca ? null : zaloguj, child: Text(praca ? 'Proszę czekać…' : 'Zaloguj')),
+        TextButton(onPressed: praca ? null : wyslijKod, child: const Text('Wyślij kod na e-mail')),
       ])));
+    }
+    if (odmowa || Sync.i.uid == null) {
+      return _Blokada(tekst: praca ? 'Łączenie z serwerem firmowym…' : serwerBlad ?? 'Brak połączenia z serwerem firmowym', onWyloguj: wyloguj, onOdswiez: praca ? null : _start);
     }
     final st = Sync.i.deviceStatus;
     if (st == 'lost' || st == 'blocked' || st == 'retired') {
@@ -656,6 +772,7 @@ class _HomePageState extends State<HomePage> {
           GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.25, children: [
             kafel(Icons.nfc, 'Patrol NFC', () => PatrolPage(sluzbaId: sluzbaId)),
             kafel(Icons.directions_car, 'Kontrola pojazdu (ANPR)', () => const AnprPage()),
+            kafel(Icons.local_shipping, 'Kontrola paki', () => const PakaPage()),
             kafel(Icons.report, 'Zgłoszenie / incydent', () => const IncydentPage()),
             kafel(Icons.assignment, 'Polecenia', () => const PoleceniaPage()),
             kafel(Icons.menu_book, 'Procedury', () => const ProceduryPage()),

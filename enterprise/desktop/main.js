@@ -10,7 +10,7 @@ const APPS = {
   manager: { entry: "operacje/index.html",     title: "RENGER MANAGER · SK NEXILIS POLAND" },
   studio:  { entry: "admin-studio/index.html", title: "RENGER ADMINISTRATOR STUDIO · SK NEXILIS POLAND" },
   // RC 1.3: osobny program do konfiguracji infrastruktury – otwiera Studio w zakładce SERVER CONFIGURATION
-  serwer:  { entry: "admin-studio/index.html", hash: "server", title: "RENGER SERVER CONFIGURATION · SK NEXILIS POLAND" }
+  serwer:  { entry: "admin-studio/index.html", hash: "konta", title: "RENGER SERVER CONFIGURATION · SK NEXILIS POLAND" }
 };
 APPS.konfigurator = APPS.serwer; // zgodność z instalacjami RC 1.2
 // RC 1.3: jeden instalator „RENGER” – wspólny silnik, program wybierany parametrem skrótu --app=manager|ochrona|studio|serwer
@@ -39,7 +39,7 @@ function createWindow() {
     return { action: url === "about:blank" || url === "" || url.startsWith("blob:file://") || url.startsWith("blob:null") ? "allow" : "deny" };
   });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file://")) { e.preventDefault(); if (url.startsWith("https://")) shell.openExternal(url); } });
-  win.loadFile(path.join(__dirname, "app", cfg.entry), cfg.hash ? { hash: cfg.hash } : undefined);
+  win.loadFile(path.join(__dirname, "app", cfg.entry), cfg.hash ? { hash: cfg.hash } : { query: { app: appKey } });
 }
 
 app.whenReady().then(() => {

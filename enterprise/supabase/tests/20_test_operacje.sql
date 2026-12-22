@@ -188,7 +188,7 @@ select t.login('kom@sk.test','aal2',30); set role authenticated;
 select t.fail($$ select public.sk_admin_diagnostics() $$, '79 Komendant bez diagnostyki systemu');
 reset role;
 select t.login('adam@sk.test','aal2',30); set role authenticated;
-select t.eq($$ select jsonb_array_length(public.sk_admin_diagnostics()->'schema')::text $$, '6', '80 diagnostyka: wersja schematu');
+select t.eq($$ select jsonb_array_length(public.sk_admin_diagnostics()->'schema')::text $$, '10', '80 diagnostyka: wersja schematu');
 select t.eq($$ select (public.sk_admin_diagnostics()->>'overdue_commands') $$, '1', '81 diagnostyka: przeterminowane polecenia');
 create temp table snap as select public.sk_admin_config_snapshot() as s;
 reset role;

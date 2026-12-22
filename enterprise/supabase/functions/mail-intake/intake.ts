@@ -3,6 +3,13 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { ImapFlow } from "npm:imapflow@1";
 import { simpleParser } from "npm:mailparser@3";
 import { extractAddress, parseAuthResults, parseAwizacja } from "./logic.ts";
+import { parseForm } from "./formularz.ts";
+
+/** Tekst PDF (formularz firmowy bywa załącznikiem). Błędny PDF nie zatrzymuje odbioru poczty. */
+async function pdfText(data: Uint8Array): Promise<string> {
+  try { const { extractText } = await import("npm:unpdf@1"); return (await extractText(new Uint8Array(data), { mergePages: true })).text.slice(0, 100000); }
+  catch (e) { console.error("PDF", (e as Error).message); return ""; }
+}
 
 const MAX_PER_RUN = 25, MAX_PDF = 10 * 1024 * 1024;
 export async function sha(s: string) {
@@ -46,7 +53,12 @@ export async function runIntake(admin: SupabaseClient, cfg: MailCfg) {
         const rawAr = (mail.headerLines ?? []).filter((h) => h.key === "authentication-results").map((h) => h.line.replace(/^authentication-results:\s*/i, ""));
         const auth = parseAuthResults(rawAr.length ? rawAr : arList, cfg.authserv_id, fromDomain);
         const messageId = mail.messageId || `<uid-${uid}-${await sha(String(msg.source.length) + sender)}@renger>`;
-        const parsed = parseAwizacja(mail.subject ?? "", mail.text ?? "", mail.date ?? new Date());
+        let form = parseForm(mail.text ?? "");
+        for (const a of mail.attachments ?? []) {
+          if (form) break;
+          if (a.contentType === "application/pdf" && a.size <= MAX_PDF) form = parseForm(await pdfText(a.content));
+        }
+        const parsed = form ?? parseAwizacja(mail.subject ?? "", mail.text ?? "", mail.date ?? new Date());
 
         // Załączniki PDF → prywatny magazyn (tylko PDF, max 10 MB)
         const attachments: { path: string; name: string; size: number }[] = [];

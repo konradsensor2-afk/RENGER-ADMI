@@ -5,8 +5,9 @@
   const T = {
     sk_profiles: [{ id: "u-me", email: "jan.ochrona@sknexilis.test", full_name: "Jan Testowy", role: S.role, is_active: true },
                   { id: "u-pat", email: "pat@sknexilis.test", full_name: "Piotr Patrol", role: "patrol", is_active: true }],
-    sk_awizacje: [{ id: "a1", kind: "dostawa", company: "Firma Testowa", persons: [{ name: "Adam Kierowca", pass: "P-12" }], plates: ["AB123CD"], source: "email", needs_review: true, status: "oczekujaca", valid_from: iso(now - 36e5), valid_to: iso(now + 36e5), row_version: 1 }],
+    sk_awizacje: [{ id: "a1", kind: "dostawa", company: "Firma Testowa", persons: [{ name: "Adam Kierowca", pass: "P-12" }], plates: ["AB123CD"], form: { doc_no: "TEST-1", mobile: "+48 000", purpose: "Dostawa <b>testowa</b>", vehicle: "SCANIA", comment: "Tylko z opiekunem", it_equipment: "No" }, source: "email", needs_review: true, status: "oczekujaca", valid_from: iso(now - 36e5), valid_to: iso(now + 36e5), row_version: 1 }],
     sk_vehicles_on_site: [{ plate: "KR11111", entered_at: iso(now - 6e5), is_announced: false }],
+    sk_cargo_checks: [{ id: "g1", plate: "TST0001", status: "zamknieta", entry_at: iso(now - 72e5), exit_at: iso(now), entry_photo: "u/a.jpg", exit_photo: "u/b.jpg", verdict: "podejrzane", exit_note: "przykryta plandeka", analysis: { ok: true, zones: [{ x: .4, y: .5, w: .2, h: .25 }] }, ai: { opis: "Brakuje <beczki>.", brakuje: ["czerwona beczka"] } }],
     sk_vehicle_movements: [], sk_fire_alarms: [], sk_sos: [], sk_patrols: [], sk_incidents: [], sk_duty_book: [], sk_keys: [{ id: "k1", code: "K-01", name: "Rozdzielnia" }],
     sk_key_loans: [], sk_commands: [{ id: "c1", title: "Kontrola ogrodzenia", priority: "wysoki", recipient_role: "ochrona", status: "wyslane", row_version: 1, created_by: "u-kom" }],
     sk_command_templates: [{ id: "t1", title: "Sprawdź oświetlenie", priority: "normalny", default_due_hours: 2 }],
@@ -25,17 +26,22 @@
   const session = () => S.loggedIn ? { user: { id: "u-me", email: T.sk_profiles[0].email } } : null;
   window.supabase = { createClient() { return {
     auth: { getSession: async () => ({ data: { session: session() } }),
+      setSession: async () => ({ error: null }), signInWithOtp: async a => { S.calls.push(["otp-send", a.email, a.options]); return { error: null }; },
+      verifyOtp: async ({ email, token, type }) => { S.calls.push(["otp", email, type]); if (token !== "123456") return { error: { message: "Token has expired or is invalid" } }; S.loggedIn = true; return { error: null }; },
       signInWithPassword: async ({ password }) => { if (password !== "Haslo-Testowe-123") return { error: { message: "Invalid login credentials" } }; S.loggedIn = true; return { error: null }; },
       signOut: async () => ({ error: null }),
       mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: S.aal, nextLevel: S.next } }) } },
     from: builder,
     rpc: async (fn, a) => { S.calls.push(["rpc", fn, a]);
+      if (fn === "sk_whoami") return { data: { id: "k-me", email: T.sk_profiles[0].email, full_name: T.sk_profiles[0].full_name, role: S.role, is_active: !S.blocked }, error: null };
+      if (fn === "sk_server_info") return { data: S.noServer ? null : { url: "https://serwer.test", publishable: "anon" }, error: null };
       if (fn === "sk_check_plate") return { data: a.p_plate === "AB123CD" ? [{ awizacja_id: "a1", kind: "dostawa", company: "Firma Testowa", valid_to: iso(now + 36e5) }] : [], error: null };
       return { data: null, error: null }; },
     storage: { from: () => ({ createSignedUrl: async (p) => { S.calls.push(["signed", p]); return { data: { signedUrl: "#" }, error: null }; },
       upload: async (p) => { S.calls.push(["upload", p]); return { error: null }; } }) },
     // storage-gateway: S.noGateway = funkcja niewdrożona (404 bez odpowiedzi gateway) → zgodność wstecz
     functions: { invoke: async (n, o) => { S.calls.push(["fn", n, o.method || "POST"]);
+      if (n === "most-logowania") return S.bridgeDenied ? { data: null, error: { message: "x", context: { status: 403, json: async () => ({ error: "Konto nieaktywne lub bez roli" }) } } } : { data: { access_token: "a", refresh_token: "b", user_id: "u-me" }, error: null };
       if (S.noGateway) return { data: null, error: { message: "not found", context: { status: 404, json: async () => ({}) } } };
       return { data: n.includes("op=get") ? new Blob(["%PDF-1.4"], { type: "application/pdf" }) : { ok: true }, error: null }; } },
     channel() { const c = { state: "joined", on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} }; } };

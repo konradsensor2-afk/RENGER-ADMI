@@ -6,7 +6,7 @@ fs.rmSync(out, { recursive: true, force: true });
 for (const d of ["operacje", "admin-studio"]) {
   fs.mkdirSync(path.join(out, d), { recursive: true });
   for (const f of fs.readdirSync(path.join(web, d))) {
-    if (f === "config.js") continue; // konfiguracji klienta nie pakujemy do instalatora
+    // RC 1.4: config.js zawiera tylko adres i klucz PUBLICZNY logowania – pakujemy, aby nikt nie musiał ich wpisywać
     fs.copyFileSync(path.join(web, d, f), path.join(out, d, f));
   }
 }

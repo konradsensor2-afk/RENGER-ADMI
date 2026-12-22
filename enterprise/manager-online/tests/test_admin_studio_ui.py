@@ -20,13 +20,7 @@ def open_page(browser, init, viewport, with_config=True):
     return pg
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
-    # 1. Pierwsze uruchomienie bez konfiguracji – klucz serwisowy odrzucony
-    pg = open_page(br, {}, {"width": 1280, "height": 800}, with_config=False)
-    check("01 ekran pierwszego uruchomienia", pg.is_visible("#viewConfig"))
-    pg.fill("#cfgUrl", "https://test.supabase.co"); pg.fill("#cfgKey", "sb_secret_abc"); pg.click("#btnCfgSave")
-    check("02 klucz service_role/secret odrzucony", "serwisowy" in pg.inner_text("#cfgMsg"))
-    pg.close()
+    exe = __import__("shutil").which("google-chrome"); br = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
     # 2. Logowanie Adama + 2FA
     pg = open_page(br, {}, {"width": 1280, "height": 800})
     check("03 ekran logowania z marką", pg.is_visible("#viewLogin") and "SK NEXILIS POLAND" in pg.inner_text("#viewLogin") and "By CCTVG" in pg.inner_text("#viewLogin"))

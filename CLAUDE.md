@@ -4,12 +4,12 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 
 ## Zanim cokolwiek zmienisz
 1. Przeczytaj `WZNOWIENIE.md` (ostatnie zadanie i następny krok), potem `POSTEP_PRAC.md` i `TODO.md`.
-2. Pracuj na gałęzi **`sk-nexilis-rc13`** (RC 1.3 Enterprise Multi-Server Edition; odbita od `sk-nexilis-enterprise` f84961d) prywatnego repozytorium `konradsensor2-afk/RENGER-ADMI`. Scalenie do `sk-nexilis-enterprise` – po akceptacji właściciela.
+2. Pracuj na gałęzi **`sk-nexilis-rc14`** (RC 1.4; wcześniej `sk-nexilis-rc13` – RC 1.3 Enterprise Multi-Server Edition; odbita od `sk-nexilis-enterprise` f84961d) prywatnego repozytorium `konradsensor2-afk/RENGER-ADMI`. Scalenie do `sk-nexilis-enterprise` – po akceptacji właściciela.
    Nie wypychaj prac Enterprise do publicznego `renger-2.0.` ani do `main` bez zgody właściciela.
 3. **Nie zaczynaj od nowa.** Kontynuuj od pierwszego niezakończonego zadania w `TODO.md`.
 
 ## Zasady nienaruszalne (ze specyfikacji)
-- Nie usuwaj repozytoriów i nie modyfikuj sklepu CCTVG ani współdzielonego projektu Supabase `asuczudczefjjrubjxzh`.
+- Nie usuwaj repozytoriów i nie modyfikuj sklepu CCTVG. Od RC 1.4 (decyzja właściciela 2026-12-22) projekt Supabase `asuczudczefjjrubjxzh` przechowuje WYŁĄCZNIE konta RENGER (tabele `sk_*` kont, funkcja `admin-konta`); dane operacyjne tylko na serwerze firmowym.
 - Zero sekretów w repozytorium i w klientach: żadnego `service_role`, haseł poczty, kluczy API. Sekrety tylko w sekretach Edge Functions / Vault / GitHub Secrets.
 - Brak ukrytego dostępu CCTVG, zdalnej blokady, obowiązkowego abonamentu i telemetrii.
 - Role: `super_admin`, `komendant`, `ochrona`, `patrol`. **Nie dodawaj roli dowódcy zmiany.** Rola nigdy z imienia/nazwiska – tylko zaproszenie lub decyzja Super Admina.

@@ -3,7 +3,7 @@ name: RENGER NFC Patrol Enterprise – APK (Android)
 on:
   workflow_dispatch:
   push:
-    branches: [sk-nexilis-enterprise, sk-nexilis-rc13]
+    branches: [sk-nexilis-enterprise, sk-nexilis-rc13, sk-nexilis-rc14]
     paths:
       - "enterprise/android/**"
       - ".github/workflows/android-enterprise.yml"
@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           flutter create --platforms=android --org pl.sknexilis --project-name renger_nfc_patrol .
-          rm -rf test   # szablonowy test z flutter create (odwołuje się do nieistniejącego MyApp)
+          rm -f test/widget_test.dart   # szablonowy test z flutter create (odwołuje się do nieistniejącego MyApp)
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
@@ -85,6 +85,9 @@ jobs:
       - name: Analiza kodu
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      - name: Testy porównywania zdjęć
+        run: flutter test
+
       - name: Zbuduj APK (obejście błędu Android Lint)
         shell: bash
         run: |
@@ -105,14 +108,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # Kopia APK w osobnej gałęzi (apk-rc13) – do pobrania przez git przy składaniu paczki USB
-      - name: Zapisz APK w gałęzi apk-rc13
-        if: github.ref == 'refs/heads/sk-nexilis-rc13'
+      # Kopia APK w osobnej gałęzi (apk-rc14) – do pobrania przez git przy składaniu paczki USB
+      - name: Zapisz APK w gałęzi apk-rc14
+        if: github.ref == 'refs/heads/sk-nexilis-rc14'
         shell: bash
         working-directory: ${{ github.workspace }}
         run: |
           mkdir -p /tmp/apkout && cp enterprise/android/RENGER_ANDROID_ARM64.apk enterprise/android/RENGER_ANDROID_ARM64.apk.sha256 /tmp/apkout/
-          cd /tmp/apkout && git init -q -b apk-rc13 && git add . \
+          cd /tmp/apkout && git init -q -b apk-rc14 && git add . \
             && git -c user.name="RENGER CI" -c user.email="ci@renger.invalid" commit -qm "APK ARM64 z ${GITHUB_SHA}" \
-            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-rc13
+            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-rc14
 

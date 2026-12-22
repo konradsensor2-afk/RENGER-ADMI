@@ -11,11 +11,11 @@ def check(name, cond):
     results.append((name, bool(cond))); print(("OK   " if cond else "BŁĄD ") + name)
 def calls(pg): return pg.evaluate("window.__mock.calls")
 
-def open_page(br, init, vp={"width": 1280, "height": 800}):
+def open_page(br, init, vp={"width": 1280, "height": 800}, app=""):
     ctx = br.new_context(viewport=vp); pg = ctx.new_page()
     pg.route("**/supabase-js@2", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
     pg.route("**/config.js", lambda r: r.fulfill(body="window.RENGER_CONFIG={supabaseUrl:'https://test.supabase.co',supabasePublishableKey:'sb_publishable_test'};", content_type="application/javascript"))
-    pg.add_init_script("window.__mockInit=" + json.dumps(init)); pg.goto(PAGE); pg.wait_for_timeout(400)
+    pg.add_init_script("window.__mockInit=" + json.dumps(init)); pg.goto(PAGE + ("?app=" + app if app else "")); pg.wait_for_timeout(400)
     return ctx, pg
 
 with sync_playwright() as p:
@@ -86,17 +86,6 @@ with sync_playwright() as p:
     check("20 SOS wysłany", any(c[1] == "sk_sos" for c in calls(pg)))
     pg.screenshot(path=str(OUT / "14_patrol_telefon.png"))
     ctx.close()
-    # Pierwsze uruchomienie programu bez konfiguracji – klucz serwisowy odrzucony
-    ctx = br.new_context(); pg = ctx.new_page()
-    pg.route("**/supabase-js@2", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
-    pg.route("**/config.js", lambda r: r.fulfill(body="", content_type="application/javascript"))
-    pg.goto(PAGE); pg.wait_for_timeout(300)
-    check("22 pierwsze uruchomienie: ekran konfiguracji", pg.is_visible("#viewConfig"))
-    pg.fill("#cfgUrl", "https://test.supabase.co"); pg.fill("#cfgKey", "sb_secret_xyz"); pg.click("#btnCfgSave")
-    check("23 klucz serwisowy odrzucony", "serwisowy" in pg.inner_text("#cfgMsg"))
-    pg.fill("#cfgKey", "sb_publishable_ok"); pg.click("#btnCfgSave"); pg.wait_for_timeout(300)
-    check("24 po zapisaniu konfiguracji – logowanie", pg.is_visible("#viewLogin"))
-    ctx.close()
     # RC 1.3: pliki przez storage-gateway + zgodność wstecz (funkcja niewdrożona → Supabase Storage)
     ctx, pg = open_page(br, {"loggedIn": True, "role": "komendant"})
     pg.evaluate("window.open = (u) => { window.__opened = u; return null; }")
@@ -111,7 +100,33 @@ with sync_playwright() as p:
     # Super Admin bez 2FA
     ctx, pg = open_page(br, {"loggedIn": True, "role": "super_admin", "aal": "aal1", "next": "aal1"})
     check("21 Super Admin bez 2FA zablokowany", pg.is_visible("#viewDenied") and "2FA" in pg.inner_text("#deniedText"))
-    ctx.close(); br.close()
+    ctx.close()
+    # RC 1.4
+    ctx, pg = open_page(br, {}, app="ochrona")
+    check("40 Ochrona: brak pola hasła, jest kod", pg.query_selector("#loginPass") is None and pg.is_visible("#loginCode") and "RENGER Ochrona" in pg.inner_text("#viewLogin"))
+    check("41 brak ekranu wpisywania adresu Supabase", pg.query_selector("#cfgUrl") is None)
+    pg.fill("#loginEmail", "jan.ochrona@sknexilis.test"); pg.click("#btnSendCode"); pg.wait_for_timeout(150)
+    check("42 wysłanie kodu nie zakłada nowych kont", [c for c in calls(pg) if c[0] == "otp-send"][0][2] == {"shouldCreateUser": False})
+    pg.fill("#loginCode", "999999"); pg.press("#loginCode", "Enter"); pg.wait_for_timeout(200)
+    check("43 zły kod odrzucony", "Kod nieprawidłowy" in pg.inner_text("#loginMsg"))
+    pg.fill("#loginCode", "123 456"); pg.click("#formLogin button[type=submit]"); pg.wait_for_timeout(500)
+    check("44 logowanie kodem i sesja serwera firmowego", pg.is_visible("#viewApp") and any(c[0] == "fn" and c[1] == "most-logowania" for c in calls(pg)))
+    pg.click("#nav button[data-sec=awiz]"); pg.wait_for_timeout(250); pg.click("button[data-aview]"); pg.wait_for_timeout(150)
+    v = pg.inner_text("#awizView")
+    check("45 awizacja w układzie firmowym", all(x in v for x in ["Visitor Access Request Form", "Adam Kierowca", "Firma Testowa", "AB123CD", "SCANIA", "P-12", "TEST-1", "Tylko z opiekunem", "Access Period", "For Security Officer Use Only"]))
+    check("46 treść z e-maila nie wykonuje się jako HTML", "<b>testowa</b>" in v)
+    pg.set_viewport_size({"width": 1280, "height": 1250}); pg.locator("#awizView").screenshot(path=str(OUT / "30_awizacja_formularz.png"))
+    pg.click("button[data-av=edit]"); check("47 edycja wypełnia pola formularza", pg.input_value("#awMobile") == "+48 000" and pg.input_value("#awDoc") == "TEST-1")
+    pg.click("#nav button[data-sec=cargo]"); pg.wait_for_timeout(250); pg.click("button[data-cg]"); pg.wait_for_timeout(250)
+    v = pg.inner_text("#cargoView")
+    check("48 kontrola paki: wynik, uwagi, opis AI bez HTML", all(x in v for x in ["TST0001", "PODEJRZANE", "przykryta plandeka", "Brakuje <beczki>.", "czerwona beczka"]))
+    check("49 zaznaczona strefa zmiany", pg.locator("#cargoView i").count() == 1)
+    pg.screenshot(path=str(OUT / "31_kontrola_paki.png")); ctx.close()
+    ctx, pg = open_page(br, {"loggedIn": True, "noServer": True}); check("50 bez serwera firmowego nic nie jest zapisywane", pg.is_visible("#viewSerwer") and "nie jest jeszcze podłączony" in pg.inner_text("#serwerText")); ctx.close()
+    ctx, pg = open_page(br, {"loggedIn": True, "bridgeDenied": True}); check("51 blokada konta odcina serwer", pg.is_visible("#viewDenied")); ctx.close()
+    ctx, pg = open_page(br, {"loggedIn": True, "blocked": True}); check("52 zablokowane konto bez dostępu", pg.is_visible("#viewDenied")); ctx.close()
+    ctx, pg = open_page(br, {"role": "komendant"}, app="manager"); check("53 Manager: hasło albo kod", pg.is_visible("#loginPass") and pg.is_visible("#btnMode")); ctx.close()
+    br.close()
 bad = [n for n, ok in results if not ok]
 print(f"\nZaliczone: {len(results)-len(bad)}/{len(results)}")
 sys.exit(1 if bad else 0)

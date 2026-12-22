@@ -4,7 +4,7 @@
 #
 #   sudo ./instaluj.sh --domena renger.sknexilis.local --tls internal [--magazyn /srv/renger] [--email it@sknexilis.pl] [--katalog /opt/renger-server]
 #
-# Nic nie jest wysyłane do CCTVG. Hasła i klucze generowane są lokalnie (openssl) i zostają na tym serwerze.
+# Do Supabase CCTVG trafia tylko logowanie (e-mail i rola); awizacje, zdjęcia i patrole zostają na tym serwerze. Hasła i klucze generowane są lokalnie (openssl) i zostają na tym serwerze.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"           # katalog 03_SERVER z pendrive'a
 DOMENA=""; TLS="internal"; MAGAZYN=""; EMAIL="admin@localhost"; DEST="/opt/renger-server"
@@ -57,6 +57,11 @@ cat > "$DEST/renger-secrets.env" <<EOF
 # Nazwa w Administrator Studio (secret_ref) = środkowa część: RENGER_SECRET_<NAZWA>_...
 RENGER_MAINTENANCE_KEY=$MAINT_KEY
 RENGER_SECRET_LOCAL_AGENT_KEY=$AGENT_KEY
+# Logowanie: Supabase CCTVG (adres i klucz PUBLICZNY) – tylko e-mail, rola i blokada konta
+RENGER_KONTA_URL=https://asuczudczefjjrubjxzh.supabase.co
+RENGER_KONTA_KEY=sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85
+# Opis różnic na pace przez AI (opcjonalnie; po wpisaniu klucza zdjęcia paki są wysyłane do usługi AI):
+# ANTHROPIC_API_KEY=...
 # NAS przez osobny agent:            RENGER_SECRET_NAS_AGENT_KEY=...
 # Amazon S3 / Cloudflare R2:         RENGER_SECRET_S3_ARCHIWUM_ACCESS_KEY_ID=...  RENGER_SECRET_S3_ARCHIWUM_SECRET_ACCESS_KEY=...
 # Azure Blob (klucz konta, base64):  RENGER_SECRET_AZURE_DOCS_ACCOUNT_KEY=...
@@ -79,7 +84,7 @@ fi
 log "4/8 Uruchamiam bazę danych"
 ( cd "$DEST" && docker compose up -d --wait db )
 
-log "5/8 Nakładam migracje RENGER (0001…0006)"
+log "5/8 Nakładam migracje RENGER (0001…0010)"
 ( cd "$DEST" && docker compose run --rm renger-migrator )
 
 log "6/8 Rejestruję magazyn lokalny serwera (RENGER Storage Agent)"
@@ -101,7 +106,8 @@ cat <<EOF
  Panel Supabase Studio dla informatyka: https://$DOMENA  (login: informatyk, hasło w $DEST/.env → DASHBOARD_PASSWORD)
 
  DALEJ (05_DOKUMENTACJA/INSTALACJA_SERWERA.md):
-  1. Pierwszy Super Administrator:  scripts/pierwszy_admin.sh adam.nowak@sknexilis.pl
+  1. Przekaż adres https://$DOMENA i powyższy klucz publiczny administratorowi CCTVG:
+     RENGER SERVER CONFIGURATION → E-maile i serwer → Serwer firmowy. Konta zakłada się tylko tam.
   2. Poczta (zaproszenia, reset hasła): SMTP_* w $DEST/.env, potem: sh run.sh restart auth
   3. Kopie zapasowe: scripts/zainstaluj_harmonogram_kopii.sh
   4. Certyfikat wewnętrzny (tls internal): zaimportuj root CA – scripts/eksport_ca.sh

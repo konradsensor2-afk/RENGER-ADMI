@@ -76,6 +76,8 @@ select t.login('adam.test@sknexilis.test', 'aal2', 30);
 set role authenticated;
 select t.ok($$ select public.sk_admin_set_device_status((select id from public.sk_devices where label='Telefon 1'),'active') $$, '32 aktywacja telefonu 1');
 select t.ok($$ select public.sk_admin_set_device_status((select id from public.sk_devices where label='Telefon 2'),'active') $$, '33 aktywacja telefonu 2');
+-- RC 1.4: domyślny limit to 25 telefonów; tu sprawdzamy, że polityka limitu działa
+reset role; update public.sk_settings set value = value || '{"max_android_phones":2}' where key='devices.policy'; set role authenticated;
 select t.fail($$ select public.sk_admin_set_device_status((select id from public.sk_devices where label='Telefon 3'),'active') $$, '34 trzeci aktywny telefon odrzucony (limit 2)');
 select t.ok($$ select public.sk_admin_set_device_status((select id from public.sk_devices where label='Telefon 2'),'lost') $$, '35 zgubiony telefon zablokowany');
 reset role;

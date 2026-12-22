@@ -7,7 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>RENGER Operacje · SK NEXILIS POLAND</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../admin-studio/config.js" onerror="void 0"></script>
+<script src="../admin-studio/config.js"></script>
+<script src="../admin-studio/serwer.js"></script>
 <style>
 :root{--bg:#0d0f12;--panel:#161a20;--line:#2a313b;--text:#e9edf2;--muted:#8d98a6;--acc:#ff5a1f;--acc2:#e3262b;--ok:#2fbf71;--warn:#f2b233;--bad:#ff4d4f}
 *{box-sizing:border-box}
@@ -73,29 +74,24 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </header>
 
 <section id="viewLogin" class="center hidden">
-  <form class="card auth" id="formLogin">
-    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>RENGER Operacje</h1><div class="v">Manager Online · Ochrona · By CCTVG</div></div>
-    <label for="loginEmail">Służbowy e-mail</label><input id="loginEmail" type="email" autocomplete="username" required>
-    <label for="loginPass">Hasło</label><input id="loginPass" type="password" autocomplete="current-password" required>
-    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zaloguj</button></div>
+  <form class="card auth" id="formLogin" novalidate>
+    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1 id="loginTitle">RENGER Operacje</h1><div class="v" id="loginSub">Manager Online · Ochrona · By CCTVG</div></div>
+    <label for="loginEmail">E-mail nadany przez administratora</label><input id="loginEmail" type="email" autocomplete="username">
+    <div id="boxPass"><label for="loginPass">Hasło</label><input id="loginPass" type="password" autocomplete="current-password"></div>
+    <div id="boxCode" class="hidden"><label for="loginCode">Jednorazowy kod</label><input id="loginCode" class="plate" inputmode="numeric" maxlength="10" autocomplete="one-time-code">
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Kod poda administrator albo przyjdzie na e-mail. Potem ten komputer pamięta logowanie.</p></div>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Zaloguj</button><button class="btn sec" type="button" id="btnSendCode">Wyślij kod na e-mail</button><button class="btn sec sm" type="button" id="btnMode"></button></div>
     <div id="loginMsg" class="msg"></div>
   </form>
 </section>
+<section id="viewSerwer" class="center hidden"><div class="card auth"><div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Serwer firmowy</h1></div><p id="serwerText"></p>
+  <div class="row"><button class="btn" id="btnSerwerRetry">Połącz ponownie</button><button class="btn sec" id="btnSerwerLogout">Wyloguj</button></div></div></section>
 <section id="viewMfa" class="center hidden">
   <form class="card auth" id="formMfa">
     <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Kod 2FA</h1></div>
     <label for="mfaCode">Kod 6-cyfrowy z aplikacji</label><input id="mfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
     <div class="row" style="margin-top:14px"><button class="btn" type="submit">Potwierdź</button></div><div id="mfaMsg" class="msg"></div>
   </form>
-</section>
-<section id="viewConfig" class="center hidden">
-  <div class="card auth">
-    <div class="hero"><div class="c">SK NEXILIS POLAND</div><h1>Pierwsze uruchomienie</h1><div class="v">RENGER Operacje · By CCTVG</div></div>
-    <p class="muted">Adres projektu SK Nexilis i <b>klucz publiczny</b> poda Super Administrator (Administrator Studio → Konfiguracja). Nigdy nie wpisuj klucza serwisowego.</p>
-    <label for="cfgUrl">Adres projektu</label><input id="cfgUrl" autocomplete="off">
-    <label for="cfgKey">Klucz publiczny</label><input id="cfgKey" autocomplete="off">
-    <div class="row" style="margin-top:14px"><button class="btn" id="btnCfgSave">Zapisz i połącz</button></div><div id="cfgMsg" class="msg"></div>
-  </div>
 </section>
 <section id="viewDenied" class="center hidden"><div class="card auth"><div class="hero"><h1>Brak dostępu</h1></div><p id="deniedText"></p></div></section>
 
@@ -122,7 +118,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
       <div class="card"><h3 style="margin-top:0">Ruch dzisiaj</h3><div class="tablewrap"><table><thead><tr><th>Godz.</th><th>Tablica</th><th>Kierunek</th><th>Awizacja</th><th>Decyzja</th></tr></thead><tbody id="movesBody"></tbody></table></div></div>
     </div>
 
+    <div id="sec-cargo" class="hidden">
+      <div class="note">Zdjęcia robi pracownik telefonem (RENGER NFC Patrol → Kontrola paki). Program zaznacza miejsca, które wyglądają inaczej niż na wjeździe. Wynik zawsze zatwierdza człowiek.</div>
+      <div class="card"><div class="row"><h3 style="margin:0">Kontrola paki</h3><span class="spacer"></span><select id="cargoFilter" style="max-width:220px"><option value="otwarta">czekają na wyjazd</option><option value="uwaga">różnice i podejrzane</option><option value="all">wszystkie (100)</option></select></div>
+        <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pojazd</th><th>Wjazd</th><th>Wyjazd</th><th>Wynik</th><th></th></tr></thead><tbody id="cargoBody"></tbody></table></div></div>
+      <div class="card hidden" id="cargoView"></div>
+    </div>
+
     <div id="sec-awiz" class="hidden">
+      <div id="awizView" class="hidden"></div>
       <div class="card"><div class="row"><h3 style="margin:0">Awizacje</h3><span class="spacer"></span>
         <select id="awizFilter" style="max-width:200px"><option value="dzis">ważne dzisiaj</option><option value="oczek">oczekujące</option><option value="teren">na terenie</option><option value="review">do uzupełnienia</option><option value="all">wszystkie (100)</option></select>
         <input id="awizSearch" placeholder="szukaj (firma, osoba, tablica)" style="max-width:240px"></div>
@@ -136,7 +140,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
           <div><label for="awTo">Ważna do</label><input id="awTo" type="datetime-local" required></div>
         </div>
         <label for="awPersons">Osoby (jedna w wierszu: imię i nazwisko; nr przepustki)</label><textarea id="awPersons"></textarea>
-        <label for="awNotes">Uwagi</label><input id="awNotes">
+        <div class="grid">
+          <div><label for="awMobile">Telefon</label><input id="awMobile" maxlength="40"></div>
+          <div><label for="awMail">E-mail gościa</label><input id="awMail" maxlength="120"></div>
+          <div><label for="awVehicle">Pojazd (marka, typ)</label><input id="awVehicle" maxlength="200"></div>
+          <div><label for="awArea">Strefa wstępu</label><input id="awArea" maxlength="200"></div>
+          <div><label for="awIt">Sprzęt IT wnoszony</label><select id="awIt"><option value="No">nie</option><option value="Yes">tak</option></select></div>
+          <div><label for="awItList">Lista sprzętu IT</label><input id="awItList" maxlength="300"></div>
+          <div><label for="awDoc">Nr dokumentu</label><input id="awDoc" maxlength="80"></div>
+        </div>
+        <label for="awPurpose">Cel wizyty</label><textarea id="awPurpose" maxlength="1500"></textarea>
+        <label for="awNotes">Uwagi dla ochrony</label><input id="awNotes">
         <div class="row" style="margin-top:10px"><button class="btn" type="submit">Zapisz awizację</button><button class="btn sec hidden" type="button" id="btnAwizCancel">Anuluj edycję</button><span id="awizMsg" class="msg"></span></div></form>
     </div>
 
@@ -241,7 +255,7 @@ async function fileUpload(category, path, file) {
   return new Error(e.text);
 }
 function toast(t) { const d = document.createElement("div"); d.textContent = t; $("toast").appendChild(d); setTimeout(() => d.remove(), 7000); }
-const VIEWS = ["viewLogin","viewMfa","viewConfig","viewDenied","viewApp"];
+const VIEWS = ["viewLogin","viewMfa","viewSerwer","viewDenied","viewApp"];
 const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); $("btnLogout").classList.toggle("hidden", id !== "viewApp" && id !== "viewDenied"); };
 const ROLE_PL = { super_admin: "Super Administrator", komendant: "Komendant", ochrona: "Ochrona", patrol: "Patrol" };
 
@@ -256,9 +270,10 @@ function beep(kind = "info") {
 }
 
 // ---------- Połączenie ----------
-function readConfig() { const c = window.RENGER_CONFIG || {}; let url = c.supabaseUrl, key = c.supabasePublishableKey;
-  try { const s = JSON.parse(localStorage.getItem("renger_studio_cfg") || "null"); if (!url && s) { url = s.url; key = s.key; } } catch (_) {}
-  return url && key ? { url, key } : null; }
+// konto = Supabase CCTVG (logowanie), db = serwer firmowy (wszystkie dane)
+const APP = new URLSearchParams(location.search).get("app") || "", OCHRONA = APP === "ochrona";
+const readConfig = () => { const c = window.RENGER_CONFIG || {}; return c.supabaseUrl && c.supabasePublishableKey ? { url: c.supabaseUrl, key: c.supabasePublishableKey } : null; };
+let konto = null;
 let db = null, me = null, profile = null, role = null, rt = null, lastSync = null, pollTimer = null;
 
 // ---------- Kolejka offline (zapisy z client_uuid – bez duplikatów po ponownym wysłaniu) ----------
@@ -304,51 +319,86 @@ async function q(key, promise) {
   cacheSet(key, data); lastSync = new Date(); updateConn(); return data;
 }
 
-$("btnCfgSave").onclick = () => {
-  const url = $("cfgUrl").value.trim().replace(/\/+$/, ""), key = $("cfgKey").value.trim();
-  if (!/^https:\/\/[^\s/]+$/.test(url)) return setMsg("cfgMsg", "Nieprawidłowy adres projektu.");
-  let role = ""; try { role = JSON.parse(atob(key.split(".")[1] || "")).role; } catch (_) {}
-  if (/service_role|^sb_secret_/i.test(key) || role === "service_role") return setMsg("cfgMsg", "To klucz serwisowy – nie wolno go używać w programie.");
-  localStorage.setItem("renger_studio_cfg", JSON.stringify({ url, key })); boot();
-};
 // ---------- Start ----------
+let codeMode = OCHRONA;
+function loginMode(code) {
+  codeMode = OCHRONA || code;
+  $("boxPass").classList.toggle("hidden", codeMode); $("boxCode").classList.toggle("hidden", !codeMode); $("btnSendCode").classList.toggle("hidden", !codeMode);
+  $("btnMode").classList.toggle("hidden", OCHRONA); $("btnMode").textContent = codeMode ? "Zaloguj hasłem" : "Zaloguj kodem"; setMsg("loginMsg", "");
+}
+if (OCHRONA) { $("boxPass").remove(); $("loginTitle").textContent = "RENGER Ochrona"; $("loginSub").textContent = "Stanowisko ochrony · By CCTVG"; $("boxCode").classList.remove("hidden"); $("btnMode").remove(); }
+else { if (APP === "manager") $("loginTitle").textContent = "RENGER Manager"; loginMode(false); $("btnMode").onclick = () => loginMode(!codeMode); }
 async function boot() {
-  const cfg = readConfig(); if (!cfg) return show("viewConfig");
-  if (!window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia – nie można załadować logowania."); }
-  db = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  const cfg = readConfig();
+  if (!cfg || !window.supabase) { show("viewLogin"); return setMsg("loginMsg", "Brak połączenia – nie można załadować logowania."); }
+  konto = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "renger-konto" } });
   await route();
 }
 async function route() {
-  const { data: { session } } = await db.auth.getSession();
+  const { data: { session } } = await konto.auth.getSession();
   if (!session) return show("viewLogin");
-  me = session.user;
-  const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return show("viewMfa");
-  const { data: p } = await db.from("sk_profiles").select("*").eq("id", me.id).maybeSingle();
-  profile = p; role = p?.is_active ? p.role : null;
-  if (!role || role === "brak") { $("deniedText").textContent = "Konto nieaktywne lub bez roli. Skontaktuj się z Super Administratorem."; return show("viewDenied"); }
-  if (role === "super_admin" && aal.currentLevel !== "aal2") { $("deniedText").textContent = "Super Administrator musi mieć włączone 2FA – skonfiguruj je w Administrator Studio."; return show("viewDenied"); }
+  const { data: aal } = await konto.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") return show("viewMfa");
+  let p = null;
+  if (navigator.onLine) {
+    const { data, error } = await konto.rpc("sk_whoami");
+    if (error) { p = cacheGet("konto"); if (!p) { $("deniedText").textContent = error.message; return show("viewDenied"); } }
+    else { p = data; cacheSet("konto", p); }
+  } else p = cacheGet("konto");
+  role = p?.is_active ? p.role : null;
+  if (!role || role === "brak") { $("deniedText").textContent = "Konto nieaktywne lub bez roli. Skontaktuj się z administratorem."; await RengerSerwer.drop(); return show("viewDenied"); }
+  if (role === "super_admin" && aal?.currentLevel !== "aal2") { $("deniedText").textContent = "Super Administrator musi mieć włączone 2FA – skonfiguruj je w Server Configuration."; return show("viewDenied"); }
+  try { const s = await RengerSerwer.connect(konto); db = s.db; me = { id: s.uid, email: p.email }; profile = { ...p, id: s.uid }; }
+  catch (e) { $(e.code === "odmowa" ? "deniedText" : "serwerText").textContent = e.message; return show(e.code === "odmowa" ? "viewDenied" : "viewSerwer"); }
   $("hello").textContent = "Witaj, " + ((p.full_name || "").split(/\s+/)[0] || p.email.split("@")[0]) + "!";
   $("roleLabel").textContent = "· " + (role === "ochrona" ? "OCHRONA" : role === "patrol" ? "PATROL" : "MANAGER ONLINE") + " · " + ROLE_PL[role];
   buildNav(); show("viewApp"); updateConn(); subscribe(); flushOutbox();
   openSec(location.hash.slice(1) || "dash");
-  clearInterval(pollTimer); pollTimer = setInterval(() => { if (!rt || rt.state !== "joined") refresh(); }, 15000); // awaryjnie co 15 s
+  clearInterval(pollTimer); pollTimer = setInterval(keepAlive, 15000); // awaryjnie co 15 s
 }
+// Odświeżanie i okresowe sprawdzenie, czy konto nie zostało zablokowane w Supabase CCTVG
+async function keepAlive() {
+  if (navigator.onLine) try { await RengerSerwer.connect(konto); }
+    catch (e) { if (e.code === "odmowa") { clearInterval(pollTimer); $("deniedText").textContent = e.message; return show("viewDenied"); } }
+  if (!rt || rt.state !== "joined") refresh();
+}
+const loginEmail = () => { const v = $("loginEmail").value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setMsg("loginMsg", "Wpisz poprawny e-mail."); return null; } return v; };
+$("btnSendCode").onclick = async () => {
+  const email = loginEmail(); if (!email) return;
+  $("btnSendCode").disabled = true;
+  const { error } = await konto.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  $("btnSendCode").disabled = false;
+  if (error && /rate|seconds|limit/i.test(error.message)) return setMsg("loginMsg", "Kod był wysłany przed chwilą – odczekaj minutę albo poproś administratora o kod.");
+  if (error && !/signups? not allowed|not found/i.test(error.message)) return setMsg("loginMsg", "Nie wysłano e-maila. Poproś administratora o kod. (" + error.message + ")");
+  setMsg("loginMsg", "Jeśli ten e-mail ma konto, kod jest w drodze. Sprawdź też SPAM.", "ok");
+};
 $("formLogin").onsubmit = async e => { e.preventDefault();
-  const { error } = await db.auth.signInWithPassword({ email: $("loginEmail").value.trim().toLowerCase(), password: $("loginPass").value });
-  if (error) return setMsg("loginMsg", /invalid login/i.test(error.message) ? "Błędny e-mail lub hasło." : error.message);
-  $("loginPass").value = ""; route(); };
+  const email = loginEmail(); if (!email) return;
+  let error;
+  if (codeMode) {
+    const token = $("loginCode").value.replace(/\s/g, ""); if (!/^\d{6,10}$/.test(token)) return setMsg("loginMsg", "Wpisz kod (same cyfry).");
+    setMsg("loginMsg", "Logowanie…", "ok"); ({ error } = await konto.auth.verifyOtp({ email, token, type: "email" }));
+    if (error) return setMsg("loginMsg", /expired|invalid/i.test(error.message) ? "Kod nieprawidłowy lub wygasł. Poproś o nowy." : error.message);
+    $("loginCode").value = "";
+  } else {
+    ({ error } = await konto.auth.signInWithPassword({ email, password: $("loginPass").value }));
+    if (error) return setMsg("loginMsg", /invalid login/i.test(error.message) ? "Błędny e-mail lub hasło." : error.message);
+    $("loginPass").value = "";
+  }
+  setMsg("loginMsg", ""); route(); };
 $("formMfa").onsubmit = async e => { e.preventDefault();
-  const { data: f } = await db.auth.mfa.listFactors(); const id = f?.totp?.[0]?.id;
-  const { data: ch } = await db.auth.mfa.challenge({ factorId: id });
-  const { error } = await db.auth.mfa.verify({ factorId: id, challengeId: ch?.id, code: $("mfaCode").value.trim() });
+  const { data: f } = await konto.auth.mfa.listFactors(); const id = f?.totp?.[0]?.id;
+  const { data: ch } = await konto.auth.mfa.challenge({ factorId: id });
+  const { error } = await konto.auth.mfa.verify({ factorId: id, challengeId: ch?.id, code: $("mfaCode").value.trim() });
   if (error) return setMsg("mfaMsg", "Kod nieprawidłowy."); route(); };
-$("btnLogout").onclick = async () => { try { rt && db.removeChannel(rt); await db.auth.signOut(); } catch (_) {} location.hash = ""; show("viewLogin"); };
+async function logout() { clearInterval(pollTimer); try { rt && db.removeChannel(rt); } catch (_) {} rt = null; await RengerSerwer.drop(); try { await konto.auth.signOut(); } catch (_) {} cacheSet("konto", null); location.hash = ""; show("viewLogin"); }
+$("btnLogout").onclick = logout; $("btnSerwerLogout").onclick = logout; $("btnSerwerRetry").onclick = route;
 
 // ---------- Nawigacja wg roli (uprawnienia i tak egzekwuje baza) ----------
 const SECS = [
   { id: "dash", ic: "◆", label: "Pulpit", roles: ["super_admin","komendant","ochrona","patrol"] },
   { id: "gate", ic: "🚗", label: "Brama", roles: ["super_admin","komendant","ochrona"] },
+  { id: "cargo", ic: "📦", label: "Kontrola paki", roles: ["super_admin","komendant","ochrona"] },
   { id: "awiz", ic: "📋", label: "Awizacje", roles: ["super_admin","komendant","ochrona"] },
   { id: "fire", ic: "🔥", label: "Alarmy poż.", roles: ["super_admin","komendant","ochrona"] },
   { id: "book", ic: "📖", label: "Książka służby", roles: ["super_admin","komendant","ochrona"] },
@@ -372,7 +422,7 @@ function openSec(id) {
   document.querySelectorAll("#nav button[data-sec]").forEach(b => b.classList.toggle("active", b.dataset.sec === id));
   refresh();
 }
-function refresh() { ({ rep: () => { if (!$("rpFrom").value) { $("rpTo").value = new Date().toISOString().slice(0, 10); $("rpFrom").value = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10); } }, dash: loadDash, gate: loadGate, awiz: loadAwiz, fire: loadFire, book: loadBook, patrols: loadPatrols, cmd: loadCmd, proc: loadProc, msg: loadMsg })[current]?.(); }
+function refresh() { ({ rep: () => { if (!$("rpFrom").value) { $("rpTo").value = new Date().toISOString().slice(0, 10); $("rpFrom").value = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10); } }, dash: loadDash, gate: loadGate, awiz: loadAwiz, cargo: loadCargo, fire: loadFire, book: loadBook, patrols: loadPatrols, cmd: loadCmd, proc: loadProc, msg: loadMsg })[current]?.(); }
 
 // ---------- Realtime: awizacje, alarmy, SOS, polecenia (sygnał dźwiękowy) ----------
 function subscribe() {
@@ -383,6 +433,9 @@ function subscribe() {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_sos" }, p => { if (p.new.user_id !== me.id) { beep("alarm"); toast("🆘 SOS!"); badge("msg"); } refresh(); })
     .on("postgres_changes", { event: "*", schema: "public", table: "sk_commands" }, () => { badge("cmd"); if (current === "cmd" || current === "dash") refresh(); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_messages" }, () => { if (current === "msg") loadMsg(); else badge("msg"); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "sk_cargo_checks" }, p => {
+      if (p.new?.verdict && p.new.verdict !== "zgodny") { beep(p.new.verdict === "podejrzane" ? "alarm" : "bad"); toast((p.new.verdict === "podejrzane" ? "⚠ PODEJRZANA PAKA: " : "📦 Różnica na pace: ") + p.new.plate); badge("cargo"); }
+      if (current === "cargo") loadCargo(); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "sk_vehicle_movements" }, () => { if (current === "gate") loadGate(); })
     .subscribe();
 }
@@ -463,11 +516,11 @@ async function loadAwiz() {
 }
 function renderAwiz() {
   const s = $("awizSearch").value.trim().toLowerCase();
-  const rows = awizRows.filter(a => !s || JSON.stringify([a.company, a.persons, a.plates, a.notes]).toLowerCase().includes(s));
+  const rows = awizRows.filter(a => !s || JSON.stringify([a.company, a.persons, a.plates, a.notes, a.form]).toLowerCase().includes(s));
   $("awizBody").innerHTML = rows.map(a => `<tr style="${a.needs_review ? "background:#f2b23311" : ""}"><td>${fmt(a.valid_from)}<br><span class="muted">do ${fmt(a.valid_to)}</span></td><td>${esc(a.kind)}</td>
     <td><b>${esc(a.company || "")}</b><br>${(a.persons || []).map(p => esc(p.name || p) + (p.pass ? ` <span class="pill p-ok">${esc(p.pass)}</span>` : "")).join("<br>")}</td>
     <td>${(a.plates || []).map(p => `<b>${esc(p)}</b>`).join("<br>")}</td><td>${a.source === "email" ? "e-mail" + (a.sk_email_inbox ? `<br><span class="muted" style="font-size:12px">${esc(a.sk_email_inbox.sender)}</span>` + (a.sk_email_inbox.attachments || []).map(f => ` <button class="btn sm sec" data-att="${esc(f.path)}" title="${esc(f.name)}">📎 PDF</button>`).join("") : "") : "ręczna"}${a.needs_review ? '<br><span class="pill p-warn">uzupełnij</span>' : ""}</td>
-    <td><span class="pill ${AW_ST[a.status] || ""}">${esc(a.status)}</span></td><td><button class="btn sm sec" data-aedit="${esc(a.id)}">Edytuj</button></td></tr>`).join("") || `<tr><td class="muted" colspan="7">Brak awizacji.</td></tr>`;
+    <td><span class="pill ${AW_ST[a.status] || ""}">${esc(a.status)}</span></td><td><div class="row"><button class="btn sm" data-aview="${esc(a.id)}">Formularz</button><button class="btn sm sec" data-aedit="${esc(a.id)}">Edytuj</button></div></td></tr>`).join("") || `<tr><td class="muted" colspan="7">Brak awizacji.</td></tr>`;
 }
 $("awizFilter").onchange = loadAwiz; $("awizSearch").oninput = renderAwiz;
 function awizForm(a) {
@@ -476,10 +529,46 @@ function awizForm(a) {
   $("awKind").value = a?.kind || "osoba"; $("awCompany").value = a?.company || ""; $("awPlates").value = (a?.plates || []).join(", ");
   $("awFrom").value = localDT(a ? new Date(a.valid_from) : now); $("awTo").value = localDT(a ? new Date(a.valid_to) : new Date(now.getTime() + 864e5));
   $("awPersons").value = (a?.persons || []).map(p => (p.name || p) + (p.pass ? "; " + p.pass : "")).join("\n"); $("awNotes").value = a?.notes || "";
+  const f = a?.form || {};
+  $("awMobile").value = f.mobile || ""; $("awMail").value = f.email || ""; $("awVehicle").value = f.vehicle || ""; $("awArea").value = f.access_area || "";
+  $("awIt").value = /^(yes|tak)/i.test(f.it_equipment || "") ? "Yes" : "No"; $("awItList").value = f.it_list || ""; $("awDoc").value = f.doc_no || ""; $("awPurpose").value = f.purpose || "";
   $("btnAwizCancel").classList.toggle("hidden", !a);
+}
+// Awizacja w układzie firmowym (Visitor Access Request Form)
+const AW_CSS = `.vf{background:#fff;color:#111;padding:22px;border-radius:8px;font:13px/1.45 "Segoe UI",Arial,sans-serif;overflow-x:auto}.vf h2{margin:0 0 2px;font-size:20px}.vf .sub{color:#666;font-size:12px;margin-bottom:12px}
+.vf h4{margin:16px 0 6px;font-size:13px}.vf table{width:100%;border-collapse:collapse;font-size:13px}.vf td{border:1px solid #888;padding:7px 9px;vertical-align:top;color:#111}.vf td.k{background:#f1f1f1;font-weight:600;width:19%}.vf td.k small{display:block;color:#777;font-weight:400}
+.vf .n{width:30px;text-align:center}.vf .big{font-size:17px;font-weight:800}.vf .card-no{color:#0a7d33;font-weight:800;font-size:16px}.vf .plate-no{font:800 19px Consolas,monospace;letter-spacing:.05em}.vf .warn{border:2px solid #d2401a;padding:8px 10px;font-weight:700;margin-top:12px}`;
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: AW_CSS }));
+const dOnly = t => t ? new Date(t).toLocaleDateString("pl-PL") : "—";
+function awizHtml(a) {
+  const f = a.form || {}, k = (en, pl) => `<td class="k">${en}<small>${pl}</small></td>`, v = (x, c = "") => `<td class="${c}">${esc(x || "—").replace(/\n/g, "<br>")}</td>`;
+  const yn = x => /^(yes|tak)/i.test(x || "") ? "TAK" : /^(no|nie)/i.test(x || "") ? "NIE" : (x || "—"), persons = a.persons?.length ? a.persons : [{}];
+  const hm = t => new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }), full = hm(a.valid_from) === "00:00" && hm(a.valid_to) === "23:59";
+  return `<div class="vf"><h2>Visitor Access Request Form</h2><div class="sub">Awizacja · SK NEXILIS POLAND · status: <b>${esc(a.status)}</b>${a.needs_review ? " · <b>DO UZUPEŁNIENIA</b>" : ""}</div>
+    <table><tr>${k("Document No", "nr dokumentu")}${v(f.doc_no)}${k("Subject", "temat")}${v(f.subject || a.company)}</tr></table>
+    <h4>[ Visitor Information ] · Dane gościa</h4><table>
+    ${persons.map((p, i) => `<tr><td class="n" ${i ? "" : ""}>${i + 1}</td>${k("Visitor Name", "imię i nazwisko")}${v(p.name || p, "big")}${k("Affiliated Company", "firma")}${v(a.company)}</tr>`).join("")}
+    <tr><td class="n"></td>${k("Mobile Number", "telefon")}${v(f.mobile)}${k("Email Address", "e-mail")}${v(f.email)}</tr>
+    <tr><td class="n"></td>${k("Access Period", "okres wizyty")}<td colspan="3" class="big">${full ? dOnly(a.valid_from) + " – " + dOnly(a.valid_to) : fmt(a.valid_from) + " – " + fmt(a.valid_to)}</td></tr>
+    <tr><td class="n"></td>${k("IT Equipment Carried In", "sprzęt IT")}${v(yn(f.it_equipment))}${k("List of IT Equipment", "lista sprzętu")}${v(f.it_list)}</tr>
+    <tr><td class="n"></td>${k("Vehicle Access", "wjazd pojazdem")}${v(f.vehicle_access ? yn(f.vehicle_access) : a.plates?.length ? "TAK" : "NIE")}${k("Vehicle License Plate Number", "nr rejestracyjny / pojazd")}<td><span class="plate-no">${(a.plates || []).map(esc).join(", ") || "—"}</span>${f.vehicle ? "<br>" + esc(f.vehicle) : ""}</td></tr>
+    <tr><td class="n"></td>${k("Access area", "strefa")}<td colspan="3">${esc(f.access_area || "—")}</td></tr>
+    <tr><td class="n"></td>${k("Purpose", "cel wizyty")}<td colspan="3">${esc(f.purpose || "—").replace(/\n/g, "<br>")}</td></tr></table>
+    <h4>[ For Security Officer Use Only ] · Wypełnia ochrona</h4><table>${persons.map((p, i) => `<tr><td class="n">${i + 1}</td>${k("Visitor Name", "imię i nazwisko")}${v(p.name || p)}${k("Access Card No", "nr przepustki")}${v(p.pass, "card-no")}</tr>`).join("")}</table>
+    ${f.comment || a.notes ? `<div class="warn">${esc([f.comment, a.notes].filter(Boolean).join(" · "))}</div>` : ""}
+    ${f.approvals?.length ? `<h4>Approval · Zatwierdzili</h4><table>${f.approvals.map(x => `<tr><td>${esc(x)}</td></tr>`).join("")}</table>` : ""}</div>`;
+}
+function awizView(a) {
+  $("awizView").innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><button class="btn sm" data-av="print">Drukuj / PDF</button><button class="btn sm sec" data-av="edit">Uzupełnij / edytuj</button><span class="spacer"></span><button class="btn sm sec" data-av="close">Zamknij</button></div>${awizHtml(a)}</div>`;
+  $("awizView").classList.remove("hidden"); $("awizView").scrollIntoView();
+  $("awizView").onclick = e => { const x = e.target.closest("button[data-av]")?.dataset.av; if (!x) return;
+    if (x === "print") { const w = window.open("", "_blank"); if (!w) return toast("Zezwól na wyskakujące okna, aby wydrukować.");
+      w.document.write(`<html><head><meta charset="utf-8"><title>Awizacja</title><style>${AW_CSS}@media print{.vf td.k{-webkit-print-color-adjust:exact}}</style></head><body>${awizHtml(a)}<script>print()<\/script></body></html>`); return w.document.close(); }
+    $("awizView").classList.add("hidden"); if (x === "edit") { awizForm(a); $("formAwiz").scrollIntoView(); } };
 }
 $("awizBody").onclick = async e => { const f = e.target.closest("button[data-att]");
   if (f) return fileOpen("pdf_documents", f.dataset.att);
+  const vw = e.target.closest("button[data-aview]"); if (vw) return awizView(awizRows.find(a => a.id === vw.dataset.aview));
   const b = e.target.closest("button[data-aedit]"); if (b) { awizForm(awizRows.find(a => a.id === b.dataset.aedit)); $("formAwiz").scrollIntoView(); } };
 $("btnAwizCancel").onclick = () => awizForm(null);
 $("formAwiz").onsubmit = async e => { e.preventDefault();
@@ -487,6 +576,9 @@ $("formAwiz").onsubmit = async e => { e.preventDefault();
     plates: $("awPlates").value.split(/[,;\n]+/).map(normPlate).filter(Boolean),
     persons: $("awPersons").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [name, pass] = l.split(";").map(x => x.trim()); return pass ? { name, pass } : { name }; }),
     valid_from: new Date($("awFrom").value).toISOString(), valid_to: new Date($("awTo").value).toISOString(), notes: $("awNotes").value.trim() || null };
+  const val = id => $(id).value.trim() || undefined;
+  row.form = { ...(awizEdit?.form || {}), mobile: val("awMobile"), email: val("awMail"), vehicle: val("awVehicle"), access_area: val("awArea"), it_equipment: $("awIt").value, it_list: val("awItList"),
+    doc_no: val("awDoc"), purpose: val("awPurpose"), vehicle_access: row.plates.length ? "Yes" : awizEdit?.form?.vehicle_access };
   if (new Date(row.valid_to) < new Date(row.valid_from)) return setMsg("awizMsg", "Data końca przed datą początku.");
   if (!row.persons.length && !row.plates.length && !row.company) return setMsg("awizMsg", "Podaj firmę, osobę lub tablicę.");
   let r;
@@ -496,6 +588,32 @@ $("formAwiz").onsubmit = async e => { e.preventDefault();
   if (r.error) return setMsg("awizMsg", r.error.message);
   setMsg("awizMsg", r.queued ? "Zapisano offline – zostanie wysłana po połączeniu." : "Zapisano.", "ok"); awizForm(null); loadAwiz();
 };
+
+// ---------- Kontrola paki ----------
+const CG = { zgodny: ["p-ok", "zgodna"], roznica: ["p-warn", "różnica"], podejrzane: ["p-bad", "PODEJRZANE"] };
+let cargoRows = [];
+async function loadCargo() {
+  const f = $("cargoFilter").value;
+  let qb = db.from("sk_cargo_checks").select("*").order("entry_at", { ascending: false }).limit(100);
+  if (f === "otwarta") qb = qb.eq("status", "otwarta"); if (f === "uwaga") qb = qb.in("verdict", ["roznica", "podejrzane"]);
+  cargoRows = await q("cargo_" + f, qb);
+  $("cargoBody").innerHTML = cargoRows.map(c => `<tr><td><b>${esc(c.plate)}</b></td><td>${fmt(c.entry_at)}</td><td>${fmt(c.exit_at)}</td>
+    <td>${c.verdict ? `<span class="pill ${CG[c.verdict][0]}">${CG[c.verdict][1]}</span>` : '<span class="pill p-info">na terenie</span>'}</td><td><button class="btn sm sec" data-cg="${esc(c.id)}">Zdjęcia</button></td></tr>`).join("") || `<tr><td class="muted" colspan="5">Brak kontroli.</td></tr>`;
+}
+$("cargoFilter").onchange = loadCargo;
+async function cargoImg(path) { if (!path) return null; const { data } = await db.storage.from("sk-files").createSignedUrl(path, 600); return data?.signedUrl || null; }
+$("cargoBody").onclick = async e => { const b = e.target.closest("button[data-cg]"); if (!b) return;
+  const c = cargoRows.find(x => x.id === b.dataset.cg), [a, z] = await Promise.all([cargoImg(c.entry_photo), cargoImg(c.exit_photo)]);
+  const pct = n => (Math.min(1, Math.max(0, +n || 0)) * 100).toFixed(1) + "%";
+  const zones = (c.analysis?.zones || []).slice(0, 40).map(o => `<i style="position:absolute;left:${pct(o.x)};top:${pct(o.y)};width:${pct(o.w)};height:${pct(o.h)};border:3px solid #ff4d4f;border-radius:6px;box-shadow:0 0 0 1px #000a"></i>`).join("");
+  const im = (u, t, d, zz = "") => `<div><b>${t}</b> <span class="muted">${fmt(d)}</span><div style="position:relative;margin-top:6px">${u ? `<img src="${esc(u)}" alt="${t}" style="width:100%;display:block;border-radius:8px">${zz}` : '<p class="muted">Brak zdjęcia.</p>'}</div></div>`;
+  const li = (t, l) => l?.length ? `<br><b>${t}:</b> ${l.map(esc).join(", ")}` : "";
+  $("cargoView").innerHTML = `<div class="row"><h3 style="margin:0">${esc(c.plate)}</h3>${c.verdict ? `<span class="pill ${CG[c.verdict][0]}">${CG[c.verdict][1]}</span>` : ""}<span class="spacer"></span><button class="btn sm sec" id="btnCargoClose">Zamknij</button></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:10px">${im(a, "WJAZD", c.entry_at, zones)}${im(z, "WYJAZD", c.exit_at)}</div>
+    ${c.analysis ? `<p class="muted">Porównanie w telefonie: ${c.analysis.ok === false ? "ujęcia za bardzo się różnią – oceń sam" : (c.analysis.zones?.length || 0) + " zaznaczonych miejsc (na zdjęciu z wjazdu)"}.</p>` : ""}
+    ${c.ai ? `<div class="note"><b>Opis AI (pomocniczy):</b> ${esc(c.ai.opis)}${li("Brakuje", c.ai.brakuje)}${li("Doszło", c.ai.doszlo)}${li("Przesunięte", c.ai.przesuniete)}${li("Podejrzane", c.ai.podejrzane)}</div>` : ""}
+    ${c.entry_note ? `<p><b>Uwagi z wjazdu:</b> ${esc(c.entry_note)}</p>` : ""}${c.exit_note ? `<p><b>Uwagi z wyjazdu:</b> ${esc(c.exit_note)}</p>` : ""}`;
+  $("cargoView").classList.remove("hidden"); $("btnCargoClose").onclick = () => $("cargoView").classList.add("hidden"); $("cargoView").scrollIntoView(); };
 
 // ---------- Alarmy pożarowe ----------
 const FIRE_ST = { otwarty: "p-bad", w_trakcie: "p-warn", zakonczony: "p-ok" };
@@ -517,7 +635,7 @@ $("fireBody").onclick = async e => {
   const rows = JSON.parse($("fireBody").dataset.rows || "[]");
   const act = e.target.closest("button[data-fact]"), pdf = e.target.closest("button[data-fpdf]");
   if (act) { const a = rows.find(x => x.id === act.dataset.fact);
-    const actions = prompt("Podjęte działania:", a.actions_taken || ""); if (actions === null) return;
+    const actions = await pytaj("Podjęte działania:", a.actions_taken || ""); if (actions === null) return;
     const services = confirm("Czy powiadomiono służby (PSP)? OK = tak, Anuluj = nie");
     const close = confirm("Zakończyć alarm? OK = zakończ, Anuluj = pozostaw w trakcie");
     const upd = { actions_taken: actions, services_notified: services, services_notified_at: services ? (a.services_notified_at || new Date().toISOString()) : null,
@@ -602,7 +720,7 @@ $("formCmd").onsubmit = async e => { e.preventDefault();
   if (error) return setMsg("cmdMsg", error.message); setMsg("cmdMsg", "Polecenie wysłane.", "ok"); e.target.reset(); loadCmd(); };
 $("cmdBody").onclick = async e => {
   const b = e.target.closest("button[data-cst]"), h = e.target.closest("button[data-chist]");
-  if (b) { const note = b.dataset.to === "wykonane" ? prompt("Uwagi do wykonania (opcjonalnie):") : null;
+  if (b) { const note = b.dataset.to === "wykonane" ? await pytaj("Uwagi do wykonania (opcjonalnie):") : null;
     const { error } = await db.rpc("sk_command_set_status", { p_id: b.dataset.cst, p_status: b.dataset.to, p_note: note || null, p_expected_version: b.dataset.v ? +b.dataset.v : null });
     if (error) toast(/Konflikt/.test(error.message) ? "Polecenie zmieniono na innym urządzeniu – lista została odświeżona." : error.message); loadCmd(); }
   if (h) { const ev = await q("cmdev_" + h.dataset.chist, db.from("sk_command_events").select("*").eq("command_id", h.dataset.chist).order("at"));

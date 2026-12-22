@@ -12,7 +12,7 @@ cp "$SRV/caddy/Caddyfile.renger" "$OUT/renger/caddy/"
 cp "$SRV/storage-agent/"* "$OUT/renger/storage-agent/"
 mkdir -p "$OUT/renger/szablony_email" && cp "$SRV/szablony_email/"* "$OUT/renger/szablony_email/"
 cp "$ENT"/supabase/migrations/*.sql "$OUT/renger/migrations/"
-for f in storage-gateway admin-invite admin-mfa-reset admin-backup mail-intake; do
+for f in storage-gateway admin-invite admin-mfa-reset admin-backup mail-intake most-logowania kontrola-paki-ai; do
   mkdir -p "$OUT/renger/functions/$f"
   find "$ENT/supabase/functions/$f" -maxdepth 1 -type f \( -name '*.ts' -o -name 'deno.json' \) ! -name '*_test.ts' -exec cp {} "$OUT/renger/functions/$f/" \;
 done
