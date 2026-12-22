@@ -1,0 +1,61 @@
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+OK  serwer wstał w telefonie po 10 s: RENGER w telefonie 1.6.1
+BŁĄD page.waitForSelector: TypeError: Cannot read property 'call' of undefined
+    at computeElementStyleVisibilityVisible (<anonymous>:3234:42)
+    at isElementStyleVisibilityVisible (<anonymous>:3226:18)
+    at computeBox (<anonymous>:3270:8)
+    at isElementVisible (<anonymous>:3276:10)
+    at Object.matches (<anonymous>:6041:12)
+    at <anonymous>:5940:21
+    at SelectorEvaluatorImpl._cached (<anonymous>:5742:20)
+    at SelectorEvaluatorImpl._callMatches (<anonymous>:5939:17)
+    at SelectorEvaluatorImpl._matchesEngine (<anonymous>:5926:19)
+    at <anonymous>:5853:50
+Call log:
+  - waiting for locator('#formKonto:visible') to be visible
+
+    at /home/runner/work/RENGER-ADMI/RENGER-ADMI/enterprise/android-serwer/tests/emulator.mjs:12:35
+dziala: {"port":47817,"klucz":"…","nazwa":"RENGER w telefonie","start":"…"} 
+log:
+2026-12-22T13:11:41.672Z Serwer działa (siec)
+12-22 13:11:34.857  1131  1241 I gle.android.gm: Waiting for a blocking GC ClassLinker
+12-22 13:11:34.865  1131  1241 I gle.android.gm: WaitForGcToComplete blocked ClassLinker on Background for 7.837ms
+12-22 13:11:34.962   750   750 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|pl.sknexilis.rengerserwer|1|null|10145
+12-22 13:11:34.962   750   750 D InterruptionStateProvider: No heads up: unimportant notification: 0|pl.sknexilis.rengerserwer|1|null|10145
+12-22 13:11:34.968   750   856 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/pl.sknexilis.rengerserwer
+12-22 13:11:35.276  1131  2825 I GmsDebugLogger: [53] +maps_core:-1
+12-22 13:11:35.696   522  2018 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.sknexilis.rengerserwer flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-22 13:11:35.699   522   564 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.sknexilis.rengerserwer flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-22 13:11:35.699   522   564 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.sknexilis.rengerserwer flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-22 13:11:35.699   522   564 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.sknexilis.rengerserwer flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-22 13:11:35.699   522   564 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.sknexilis.rengerserwer flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-22 13:11:35.996  1131  2821 I PeopleInitIntentOp: Not initializing debuggability [CONTEXT service_id=5 ]
+12-22 13:11:36.870  3225  3225 D NetworkSecurityConfig: Using Network Security Config from resource network_security_config debugBuild: false
+12-22 13:11:36.870  3225  3225 D NetworkSecurityConfig: Using Network Security Config from resource network_security_config debugBuild: false
+12-22 13:11:37.002  3225  3285 I GAv4    : Google Analytics 212.4.12 is starting up. To enable debug logging on a device run:
+12-22 13:11:37.002  3225  3285 I GAv4    :   adb shell setprop log.tag.GAv4 DEBUG
+12-22 13:11:40.285  3673  3741 I BugleRcsEngine: [57] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:40.295  3673  3750 I BugleRcsEngine: [64] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:40.298  3673  3741 I BugleRcsEngine: [57] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:40.363  3673  3740 I BugleRcsEngine: [56] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:40.384  3673  3689 I BugleRcsEngine: [37] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:40.450  3673  3689 I BugleRcsEngine: [37] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:40.506  3673  3741 I BugleRcsEngine: [57] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:42.044  2534  2610 W is.rengerserwe: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
+12-22 13:11:42.254  3673  3840 I BugleRcsEngine: [74] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:42.257  3673  3842 I BugleRcsEngine: [76] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:42.268  3673  3840 I BugleRcsEngine: [74] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:42.315  3673  3751 I BugleRcsEngine: [65] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:42.343  3673  3687 I BugleRcsEngine: [36] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:42.356  3673  3687 I BugleRcsEngine: [36] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-22 13:11:42.389  2609  3819 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-22 13:11:42.389  2609  3819 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-22 13:11:42.429  3673  3840 I BugleRcsEngine: [74] alsz.d: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true

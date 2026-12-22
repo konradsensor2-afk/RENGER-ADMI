@@ -1,0 +1,32 @@
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+OK  serwer wstał w telefonie po 16 s: RENGER w telefonie 1.6.1
+OK  Konfiguracja otwarta bez hasła: Serwer firmowy: ten telefonFolder: /data/user/0/pl.sknexilis.rengerserwer/files/RENGER-dane · wolne 5,2 GB Kod serwera – musi być taki sam na każdym łączonym komputerze i
+     Dodano: lukasz.zak
+     Dodano: szef1
+     Dodano: patrol1
+OK  dodane trzy osoby
+OK  logowanie z sieci przez HTTPS, także login z polskich liter
+OK  zdjęcie 3 MB wysłane i odczytane bez zmian
+OK  awizacja zapisana
+OK  konfiguracja bez hasła niedostępna z sieci
+OK  kopia danych
+OK  działa po schowaniu aplikacji
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+cat: files/serwer-dziala.json: No such file or directory
+OK  po nagłym zamknięciu dane zostały
+OK  założony login i hasło, konfiguracja zamknięta
+pamięć serwera: 397 MB
+WSZYSTKO OK
