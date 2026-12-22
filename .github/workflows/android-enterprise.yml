@@ -87,8 +87,8 @@ jobs:
       - name: Analiza kodu
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Testy porównywania zdjęć
-        run: flutter test
+      - name: Testy, także na prawdziwym serwerze RENGER
+        run: ../serwer-windows/tests/start_dla_telefonu.sh && flutter test
 
       - name: Zbuduj APK (obejście błędu Android Lint)
         shell: bash
@@ -147,7 +147,8 @@ jobs:
           flutter pub get
           V=$(sed -n 's/^version: //p' pubspec.yaml); printf 'flutter.versionName=%s\nflutter.versionCode=%s\n' "${V%+*}" "${V#*+}" >> android/local.properties
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
+      - name: Testy, także na prawdziwym serwerze RENGER
+        run: ../serwer-windows/tests/start_dla_telefonu.sh && flutter test
       - name: Zbuduj APK
         shell: bash
         run: |
