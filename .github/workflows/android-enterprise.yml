@@ -96,7 +96,7 @@ jobs:
           cd android
           chmod +x ./gradlew
           # RC 1.5: jeden APK dla telefonów 32-bitowych (armeabi-v7a) i 64-bitowych (arm64-v8a)
-          ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=android-arm,android-arm64 -x :image_picker_android:lintVitalAnalyzeRelease -x :camera_android_camerax:lintVitalAnalyzeRelease
+          for i in 1 2 3 4; do ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=android-arm,android-arm64 -x :image_picker_android:lintVitalAnalyzeRelease -x :camera_android_camerax:lintVitalAnalyzeRelease && break; [ $i = 4 ] && exit 1; sleep $((i*30)); done
           cd ..
           test -f build/app/outputs/flutter-apk/app-release.apk
           for abi in armeabi-v7a arm64-v8a; do unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/$abi/libapp.so" || { echo "Brak $abi w APK"; exit 1; }; done
@@ -151,7 +151,9 @@ jobs:
       - name: Zbuduj APK
         shell: bash
         run: |
-          (cd android && chmod +x gradlew && ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=android-arm,android-arm64)
+          cd android && chmod +x gradlew
+          for i in 1 2 3 4; do ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=android-arm,android-arm64 && break; [ $i = 4 ] && exit 1; sleep $((i*30)); done
+          cd ..
           for abi in armeabi-v7a arm64-v8a; do unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/$abi/libapp.so" || { echo "Brak $abi w APK"; exit 1; }; done
           cp build/app/outputs/flutter-apk/app-release.apk RENGER_MANAGER.apk && sha256sum RENGER_MANAGER.apk > RENGER_MANAGER.apk.sha256
       - uses: actions/upload-artifact@v4
