@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RC 1.5: podpis TESTOWY instalatorów (brak komercyjnego certyfikatu podpisywania kodu).
+# RC 1.6: podpis TESTOWY instalatorów (brak komercyjnego certyfikatu podpisywania kodu).
 # Certyfikat samopodpisany „RENGER TEST CODE SIGNING – NIE JEST ZAUFANYM CERTYFIKATEM PRODUCENTA”, klucz prywatny
 # generowany jednorazowo w katalogu tymczasowym i usuwany po podpisaniu (nie trafia do paczki ani repozytorium).
 # Z certyfikatem komercyjnym: CERT_PFX=… CERT_PASS_FILE=… ./podpisz_testowo.sh (wtedy podpis produkcyjny, z znacznikiem czasu).
@@ -17,7 +17,7 @@ if [ "$MODE" = TEST ]; then
   openssl x509 -in "$TMP/c.pem" -outform DER -out "$OUT/RENGER_TEST_CODE_SIGNING.cer"
 fi
 {
-  echo "RENGER RC 1.5 – raport weryfikacji podpisów ($(date -Iseconds))"
+  echo "RENGER RC 1.6 – raport weryfikacji podpisów ($(date -Iseconds))"
   if [ "$MODE" = TEST ]; then
     echo "RODZAJ PODPISU: *** TESTOWY *** – certyfikat samopodpisany, NIE jest zaufanym certyfikatem producenta."
     echo "Certyfikat: $(openssl x509 -in "$TMP/c.pem" -noout -subject | sed 's/subject=//')"
@@ -29,9 +29,9 @@ fi
 fail=0
 while IFS= read -r -d '' f; do
   if [ "$MODE" = TEST ]; then
-    osslsigncode sign -certs "$TMP/c.pem" -key "$TMP/k.pem" -h sha256 -n "RENGER RC 1.5 (podpis TESTOWY)" -i "https://www.sknexilis.pl" -in "$f" -out "$f.signed" >/dev/null
+    osslsigncode sign -certs "$TMP/c.pem" -key "$TMP/k.pem" -h sha256 -n "RENGER RC 1.6 (podpis TESTOWY)" -i "https://www.sknexilis.pl" -in "$f" -out "$f.signed" >/dev/null
   else
-    osslsigncode sign -pkcs12 "$CERT_PFX" -readpass "$CERT_PASS_FILE" -h sha256 -n "RENGER RC 1.5" -ts http://timestamp.digicert.com -in "$f" -out "$f.signed" >/dev/null
+    osslsigncode sign -pkcs12 "$CERT_PFX" -readpass "$CERT_PASS_FILE" -h sha256 -n "RENGER RC 1.6" -ts http://timestamp.digicert.com -in "$f" -out "$f.signed" >/dev/null
   fi
   mv "$f.signed" "$f"
   if [ "$MODE" = TEST ]; then v=$(osslsigncode verify -CAfile "$TMP/c.pem" -in "$f" 2>&1); else v=$(osslsigncode verify -in "$f" 2>&1); fi

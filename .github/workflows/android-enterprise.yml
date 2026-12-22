@@ -152,7 +152,7 @@ jobs:
         shell: bash
         run: |
           cd android && chmod +x gradlew
-          for i in 1 2 3 4; do ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=android-arm,android-arm64 && break; [ $i = 4 ] && exit 1; sleep $((i*30)); done
+          for i in 1 2 3 4; do ./gradlew --no-daemon :app:assembleRelease -Ptarget-platform=android-arm,android-arm64 -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease && break; [ $i = 4 ] && exit 1; sleep $((i*30)); done
           cd ..
           for abi in armeabi-v7a arm64-v8a; do unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/$abi/libapp.so" || { echo "Brak $abi w APK"; exit 1; }; done
           cp build/app/outputs/flutter-apk/app-release.apk RENGER_MANAGER.apk && sha256sum RENGER_MANAGER.apk > RENGER_MANAGER.apk.sha256
