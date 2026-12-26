@@ -3,6 +3,7 @@
 ## RC 1.6.2 (2026-12-26)
 Silnik: `node --test` 19/19. Programy (Electron, Linux): `e2e_serwer.js` i `e2e_testowa.js` bez błędów.
 Wine 9, Windows 10 32-bit: czysta instalacja, konto startowe (lokalnie tak, z sieci odmowa bez 2FA), aktualizacja `/S /D=` przy otwartym Managerze, odinstalowanie z zachowaniem danych, wersja testowa obok.
+Wersja HTML: `enterprise/wersja-html/tests/e2e_html.cjs` (Chromium, plik z dysku, bez internetu) – bez błędów.
 Niesprawdzone: prawdziwy Windows, zgoda na zaporę, aktualizacja przez działającego Upgradera i sklep.
 
 ## RC 1.3 (2026-12-20)

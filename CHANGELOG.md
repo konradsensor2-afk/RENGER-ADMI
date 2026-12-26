@@ -4,6 +4,8 @@
 - Windows wyłącznie 32-bit: instalatory, kreator START, diagnostyka i instrukcje.
 - Jeden prosty instalator (`build-instalator.sh`): serwer, Manager, Ochrona, Konfiguracja; pytanie tylko „serwer czy stanowisko”. Dołączony CCTVG Upgrader (kod `cctvg-renger`), aktualizacja `/S` zachowuje rolę i dane.
 - Konto startowe superadmin w każdej nowej instalacji; konfiguracja jest od razu zamknięta. Hasło startowe z sieci działa dopiero po ustawieniu 2FA.
+- Wersja testowa w jednym pliku HTML (`enterprise/wersja-html`, `node build.mjs`): prawdziwy silnik i baza w przeglądarce, ekrany Managera, Ochrony i Konfiguracji, symulator telefonu NFC. Strona: konradszewcctvg.org/renger-test.html; instalator testowy na gałęzi `instalator-testowy`.
+- Wersja testowa: trasa „Obchód testowy” z czterema punktami NFC.
 - Wersja testowa: gotowe konta superadmin, komendant i ochrona z nadanymi rolami; Patrol NFC nadaje osoba testująca. Przycisk „Wpisz” na ekranie logowania.
 - Super Administrator w wersji testowej nadal ma 2FA; aktualny kod pokazuje program (sekret losowy dla każdej instalacji).
 

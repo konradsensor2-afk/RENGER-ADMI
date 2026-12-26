@@ -1,0 +1,30 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RENGER – wersja testowa</title>
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#0d0f12;color:#e9edf2;font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+header{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#171b21;border-bottom:1px solid #2a313a;overflow-x:auto}header b{white-space:nowrap;margin-right:10px;color:#ff8a5c}
+button{font:inherit;font-weight:600;color:#e9edf2;background:transparent;border:1px solid transparent;border-radius:9px;padding:9px 14px;min-height:42px;cursor:pointer;white-space:nowrap}button:hover{background:#232a33}button[aria-selected=true]{background:#ff5a1f;color:#160600}button:focus-visible{outline:2px solid #fff;outline-offset:1px}#nowa{margin-left:auto;border-color:#3a434e;font-weight:400}
+main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0d0f12}iframe[hidden]{display:none}
+#start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}#start h1{font-size:26px;margin:0 0 8px}#start p{color:#9aa5b1;margin:6px 0;max-width:52ch}</style></head><body>
+<header><b>WERSJA TESTOWA</b><div role="tablist" aria-label="Programy" style="display:flex;gap:4px" id="tab"></div><button id="nowa" type="button" disabled>Zacznij od nowa</button></header>
+<main><div id="start"><div><h1>RENGER</h1><p id="stan" role="status">Wczytuję…</p><p>Pierwsze uruchomienie trwa do minuty. Dane są zmyślone i zostają w tej przeglądarce.</p></div></div></main>
+/*DANE*/
+<script>/*SILNIK*/</script>
+<script>
+(async () => {
+  const $ = i => document.getElementById(i), stan = t => $("stan").textContent = t, D = JSON.parse($("d-okna").textContent);
+  const bajty = i => { const e = $(i), t = e.textContent; e.remove(); if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const b = atob(t), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return u; };
+  const rozpakuj = async u => new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), modul = async i => WebAssembly.compile(await rozpakuj(bajty(i)));
+  try {
+    if (typeof DecompressionStream === "undefined") throw new Error("Ta przeglądarka jest za stara. Otwórz plik w aktualnym Chrome albo Edge.");
+    const data = new Blob([await rozpakuj(bajty("d-data"))]), z = { wasm: modul("d-wasm"), initdb: modul("d-initdb"), data, baza: new Blob([bajty("d-baza")], { type: "application/x-gzip" }), pgcrypto: URL.createObjectURL(new Blob([bajty("d-pgcrypto")])) };
+    const serwer = await RengerSilnik.start(z, stan); window.RENGER_HTML = { silnik: RengerSilnik, serwer };
+  } catch (e) { console.error(e); return stan("Nie udało się uruchomić: " + (e?.message || e)); }
+  $("start").remove(); $("nowa").disabled = false; $("nowa").onclick = () => { if (confirm("Usunąć wszystkie zmiany i wrócić do stanu początkowego?")) RengerSilnik.odNowa(); };
+  const P = [["manager", "Manager"], ["ochrona", "Ochrona"], ["serwer", "Konfiguracja"], ["telefon", "Telefon NFC"]], okna = {};
+  const pokaz = k => { for (const b of $("tab").children) { const on = b.dataset.k === k; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
+    if (!okna[k]) { const f = okna[k] = document.createElement("iframe"); f.title = "RENGER " + P.find(p => p[0] === k)[1]; f.dataset.k = k; f.allow = "clipboard-write"; const S = "<" + "script>", E = "<" + "/script>"; f.srcdoc = D[k].replace("<!--OKNO-->", () => S + "window.RENGER_PROGRAM=" + JSON.stringify(k) + ";window.RENGER_ZAPYTANIE='?app=" + k + "';" + E + S + D.okno + E + S + D.supabase + E); document.querySelector("main").append(f); }
+    for (const [x, f] of Object.entries(okna)) f.hidden = x !== k; };
+  for (const [k, n] of P) { const b = Object.assign(document.createElement("button"), { type: "button", textContent: n, onclick: () => pokaz(k) }); b.setAttribute("role", "tab"); b.dataset.k = k; $("tab").append(b); }
+  $("tab").onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const l = [...$("tab").children], b = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; b.focus(); b.click(); };
+  pokaz("manager");
+})();
+</script></body></html>

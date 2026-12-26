@@ -1,0 +1,11 @@
+import { Buffer } from "./bufor.mjs";
+import { sha256 } from "@noble/hashes/sha2"; import { sha1 } from "@noble/hashes/legacy"; import { hmac } from "@noble/hashes/hmac"; import { scryptAsync } from "@noble/hashes/scrypt";
+const A = { sha256, sha1 }, b = x => typeof x === "string" ? new TextEncoder().encode(x) : x, wynik = h => ({ update(x) { h.update(b(x)); return this; }, digest(k) { const w = Buffer.from(h.digest()); return k ? w.toString(k) : w; } });
+export const createHash = n => wynik(A[n].create()), createHmac = (n, k) => wynik(hmac.create(A[n], b(k)));
+export const randomBytes = n => Buffer.from(crypto.getRandomValues(new Uint8Array(n)));
+export const randomInt = (a, z) => a + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * (z - a));
+export const randomUUID = () => { const x = crypto.getRandomValues(new Uint8Array(16)); x[6] = x[6] & 15 | 64; x[8] = x[8] & 63 | 128; return [...x].map((v, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + v.toString(16).padStart(2, "0")).join(""); };
+export const timingSafeEqual = (x, y) => { let r = x.length ^ y.length; for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i]; return r === 0; };
+export const scrypt = (h, s, n, o, cb) => scryptAsync(b(h), s, { N: o.N, r: o.r, p: o.p, dkLen: n }).then(x => cb(null, Buffer.from(x)), cb);
+const nie = () => { throw new Error("Zaszyfrowane kopie działają tylko w programie Windows."); };
+export const scryptSync = nie, createCipheriv = nie, createDecipheriv = nie, generateKeyPairSync = nie;

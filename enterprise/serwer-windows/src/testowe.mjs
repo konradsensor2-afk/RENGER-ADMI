@@ -22,5 +22,9 @@ export async function daneTestowe(s) {
   if (!(await s.baza.q("select 1 from public.sk_awizacje limit 1")).length) for (const [kind, company, plate, osoby, od, do_] of [
     ["dostawa", "Firma Próbna A (test)", "TEST123", ["Jan Testowy"], -1, 10], ["osoba", "Firma Próbna B (test)", "TEST456", ["Anna Testowa", "Marek Testowy"], -1, 30], ["dostawa", "Firma Próbna C (test)", "TEST789", ["Ewa Testowa"], 20, 32]])
     await jako("ochrona", "insert into public.sk_awizacje(kind,company,plates,persons,valid_from,valid_to,client_uuid) values ($1,$2,array[$3::text],$4,$5,$6,$7)", [kind, company, plate, JSON.stringify(osoby.map(name => ({ name }))), t(od), t(do_), randomUUID()]);
+  if (!(await s.baza.q("select 1 from public.sk_checkpoints limit 1")).length) {   // trasa dla Patrolu NFC
+    const tr = (await s.baza.q("insert into public.sk_routes(name,max_duration_min) values ('Obchód testowy',30) on conflict (name) do update set is_active=true returning id"))[0].id;
+    for (const [i, [tag, n]] of [["04A1B2C301", "Brama główna"], ["04A1B2C302", "Magazyn – wejście"], ["04A1B2C303", "Parking"], ["04A1B2C304", "Rozdzielnia"]].entries()) await s.baza.q("with p as (insert into public.sk_checkpoints(tag_uid,name) values ($1,$2) returning id) insert into public.sk_route_points(route_id,checkpoint_id,seq) select $3::uuid, id, $4::int from p", [tag, n, tr, i + 1]);
+  }
   s.ust.testowe ||= new Date().toISOString(); s.ust.testoweKonta = 2; s.zapiszUst(); s.log("Dodano dane testowe"); return true;
 }

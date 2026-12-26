@@ -1,0 +1,2 @@
+{ "name": "renger-wersja-html", "version": "1.6.2", "private": true, "type": "module", "description": "RENGER – wersja testowa w jednym pliku HTML: prawdziwy silnik i ekrany, baza w przeglądarce",
+  "scripts": { "build": "node build.mjs" }, "dependencies": { "@noble/hashes": "1.8.0", "buffer": "6.0.3", "path-browserify": "1.0.1" } }
