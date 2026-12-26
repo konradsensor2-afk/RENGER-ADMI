@@ -9,7 +9,7 @@ function Warn($t) { Write-Host "  [UWAGA] $t" -ForegroundColor Yellow; $lines.Ad
 Write-Host "RENGER SECURITY ENTERPRISE RC 1.3 – diagnostyka" -ForegroundColor Cyan
 
 $os = Get-CimInstance Win32_OperatingSystem
-Ok ("System: {0} {1} ({2})" -f $os.Caption, $os.Version, $(if ([Environment]::Is64BitOperatingSystem) { "64-bit → instalatory x64" } else { "32-bit → instalatory ia32" }))
+Ok ("System: {0} {1} ({2})" -f $os.Caption, $os.Version, $(if ([Environment]::Is64BitOperatingSystem) { "64-bit → instalatory 32-bitowe (ia32)" } else { "32-bit → instalatory ia32" }))
 $ram = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
 if ($ram -ge 4) { Ok "Pamięć RAM: $ram GB" } else { Warn "Pamięć RAM: $ram GB (zalecane ≥ 4 GB)" }
 $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"

@@ -594,7 +594,7 @@ const VIEWS = ["viewLogin","viewOdzyskaj","viewKod","viewSetPass","viewNewPass",
 const LOK = RengerLogin.wlasny, krotki = RengerLogin.krotki; document.body.classList.toggle("lok", LOK);   // własny serwer: loginy zamiast e-maili
 const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); $("btnLogout").classList.toggle("hidden", !["viewApp","viewDenied"].includes(id)); };
 const setMsg = (id, text, kind = "err") => { const el = $(id); el.textContent = text || ""; el.className = "msg " + (text ? kind : ""); };
-function toast(text) { const d = document.createElement("div"); d.textContent = text; $("toast").appendChild(d); setTimeout(() => d.remove(), 6000); }
+function toast(text) { text = String(text ?? "").replace(/@renger[.]local/g, ""); const d = document.createElement("div"); d.textContent = text; $("toast").appendChild(d); setTimeout(() => d.remove(), 6000); }
 const fmt = t => t ? new Date(t).toLocaleString("pl-PL") : "—";
 
 // ---------- Połączenie z Supabase (tylko klucz publiczny) ----------
@@ -1183,8 +1183,8 @@ async function loadAudit() {
 function renderAudit() {
   const f = $("auditFilter").value.trim().toLowerCase();
   const rows = auditRows.filter(a => !f || JSON.stringify(a).toLowerCase().includes(f));
-  $("auditBody").innerHTML = rows.map(a => `<tr><td style="white-space:nowrap">${fmt(a.at)}</td><td>${esc(a.actor_email || "system")}</td><td><b>${esc(a.action)}</b></td>
-    <td>${esc(a.target_type || "")} <span class="muted">${esc((a.details && (a.details.email || a.details.key)) || a.target_id || "")}</span></td></tr>`).join("") || `<tr><td class="muted">Brak wpisów.</td></tr>`;
+  $("auditBody").innerHTML = rows.map(a => `<tr><td style="white-space:nowrap">${fmt(a.at)}</td><td>${esc(krotki(a.actor_email || "system"))}</td><td><b>${esc(a.action)}</b></td>
+    <td>${esc(a.target_type || "")} <span class="muted">${esc(krotki((a.details && (a.details.email || a.details.key)) || a.target_id || ""))}</span></td></tr>`).join("") || `<tr><td class="muted">Brak wpisów.</td></tr>`;
 }
 $("auditFilter").oninput = renderAudit;
 

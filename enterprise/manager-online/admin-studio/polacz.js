@@ -12,9 +12,30 @@
   // Serwer na tym komputerze działa także bez żadnej sieci – nie przechodzimy wtedy w tryb offline
   if (S?.rodzaj === "lokalny") { Object.defineProperty(navigator, "onLine", { get: () => true, configurable: true }); addEventListener("offline", e => e.stopImmediatePropagation(), true); }
   if (!R) return;
-  // Wersja testowa: podpowiedź z kontami na ekranie logowania
-  if (R.test && R.program !== "serwer") { const dodaj = () => { const v = document.querySelector("#viewLogin form") || document.querySelector("#viewLogin"); if (!v) return; const b = document.createElement("div"); b.style.cssText = "border:2px dashed #ff5a1f;border-radius:12px;padding:12px 14px;margin:0 0 14px;line-height:1.5"; const l = R.program === "manager" ? "komendant" : "ochrona";
-    b.append(Object.assign(document.createElement("b"), { textContent: "WERSJA TESTOWA – dane są zmyślone" }), document.createElement("br"), "Login: " + l, document.createElement("br"), "Hasło: " + R.test.haslo); v.prepend(b); }; document.readyState === "loading" ? addEventListener("DOMContentLoaded", dodaj) : dodaj(); }
+  // Wersja testowa: gotowe konta na ekranie logowania (klik wpisuje dane) i aktualny kod 2FA Super Administratora
+  if (R.test) { const dodaj = () => {
+    const el = (t, x = {}, ...dz) => { const e = Object.assign(document.createElement(t), x); e.append(...dz); return e; }, RAMKA = "border:2px dashed #ff5a1f;border-radius:12px;padding:12px 14px;margin:0 0 14px;line-height:1.5";
+    const v = document.querySelector("#viewLogin form") || document.querySelector("#viewLogin"), konta = [["Super Admin", "superadmin", R.test.hasloAdmina], ...(R.program === "manager" ? [["Komendant", "komendant", R.test.haslo]] : R.program === "ochrona" ? [["Ochroniarz", "ochrona", R.test.haslo]] : [])];
+    if (v) { const b = el("div", { id: "testKonta" }, el("b", { textContent: "WERSJA TESTOWA – dane są zmyślone" })); b.style.cssText = RAMKA;
+      for (const [nazwa, login, haslo] of konta) { const k = el("button", { type: "button", className: "btn sec sm", textContent: "Wpisz" }); k.dataset.konto = login; k.setAttribute("aria-label", "Wpisz dane konta " + login);
+        k.onclick = () => { const h = document.querySelector("#loginPass"); if (h.closest(".hidden")) document.querySelector("#btnMode")?.click(); document.querySelector("#loginEmail").value = login; h.value = haslo; h.focus(); };
+        const w = el("div", {}, el("span", {}, nazwa + ": ", el("b", { textContent: login }), " / ", el("b", { textContent: haslo })), k); w.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px"; b.append(w); }
+      v.prepend(b); }
+    const m = document.querySelector("#viewMfa form") || document.querySelector("#viewMfa"); if (!m) return;
+    const r = el("div", { id: "testKod" }); r.style.cssText = RAMKA; r.hidden = true; m.prepend(r);
+    // W Konfiguracji kod bywa potrzebny także po zalogowaniu (ważne zmiany) – tam pokazujemy go w rogu okna
+    const rog = R.program === "serwer" ? el("div", { id: "testKodRog" }) : null; if (rog) { rog.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:60;background:#0d0f12;color:#e9edf2;border:2px dashed #ff5a1f;border-radius:12px;padding:8px 12px;font-size:14px"; rog.hidden = true; document.body.append(rog); }
+    const odswiez = async () => { let k = null; try { k = await R.kodTestowy(); } catch {} const mfa = !document.querySelector("#viewMfa")?.classList.contains("hidden"), t = k && `Kod 2FA konta superadmin: ${k.kod} (zmieni się za ${k.sekund} s)`;
+      r.hidden = !k; r.textContent = t ? "WERSJA TESTOWA. " + t : ""; if (rog) { rog.hidden = !k || mfa || document.querySelector("#viewApp")?.classList.contains("hidden"); rog.textContent = t || ""; } };
+    odswiez(); setInterval(odswiez, 1000);
+  }; document.readyState === "loading" ? addEventListener("DOMContentLoaded", dodaj) : dodaj(); }
+  // Nowa instalacja: konto startowe czeka na pierwsze logowanie w Konfiguracji (podpowiedź tylko na komputerze z serwerem)
+  if (R.startowe) { const dodaj = () => { const v = document.querySelector("#viewLogin form"); if (!v) return; const b = document.createElement("div"); b.id = "startKonto"; b.style.cssText = "border:2px solid #ff5a1f;border-radius:12px;padding:12px 14px;margin:0 0 14px;line-height:1.5";
+    const mocno = t => Object.assign(document.createElement("b"), { textContent: t }), k = Object.assign(document.createElement("button"), { type: "button", className: "btn sec sm", textContent: "Wpisz" });
+    if (R.program === "serwer") { k.style.marginTop = "8px"; k.onclick = () => { document.querySelector("#loginEmail").value = R.startowe.login; const h = document.querySelector("#loginPass"); h.value = R.startowe.haslo; h.focus(); };
+      b.append(mocno("Pierwsze logowanie"), document.createElement("br"), "Login: ", mocno(R.startowe.login), " · Hasło: ", mocno(R.startowe.haslo), document.createElement("br"), "Potem zeskanujesz kod 2FA telefonem. W zakładce „Moje 2FA” zapisz kod odzyskiwania i zmień hasło.", document.createElement("br"), k); }
+    else b.append("Pierwsze logowanie zrób w programie ", mocno("RENGER SERVER CONFIGURATION"), ". Tam ustawisz 2FA dla konta superadmin i dodasz ludzi.");
+    v.prepend(b); }; document.readyState === "loading" ? addEventListener("DOMContentLoaded", dodaj) : dodaj(); }
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let d = null;
   function rama(html) { if (!d) { d = document.createElement("section"); d.id = "viewPolacz"; d.style.cssText = "position:fixed;inset:0;z-index:40;overflow:auto;background:#0d0f12;display:grid;place-items:center;padding:24px 16px"; document.body.appendChild(d); }

@@ -1,5 +1,8 @@
 # WZNOWIENIE PRACY
 
+**Ostatnio zakończone (2026-12-26, RC 1.6.2, gałąź `korekta-32bit-konta-testowe`, odbita od `ochrona-android`):** tylko 32-bit, konto startowe, prosty instalator z Upgraderem – patrz CHANGELOG.md.
+**Następne zadanie:** próba na prawdziwym Windows; dodać program RENGER (`cctvg-renger`) w panelu Upgradera i w licencjach; konto startowe w serwerze na telefonie (`android-serwer`).
+
 **Ostatnio zakończone (2026-12-22, RC 1.6, gałąź `sk-nexilis-rc15`):** patrz CHANGELOG.md i TESTY.md.
 Migracje 0013 i 0014 są tylko dla serwera firmowego. Instalatory: `enterprise/desktop/build-osobne.sh 32|64`. Oba APK buduje GitHub Actions (gałąź `apk-rc16`, adresy w kodach QR).
 

@@ -30,8 +30,9 @@ const WSPOLNY = path.join(app.getPath("appData"), MARKA), pol = require("./polac
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const LOCAL_SUPABASE = pathToFileURL(path.join(__dirname, "app", "vendor", "supabase.js")).toString();
 
-if (!app.requestSingleInstanceLock(process.argv)) app.exit(0);
-else if (appKey === "silnik") require("./silnik-program.js")({ pol, ikona: IKONA, wersja: pkg.version, wspolny: WSPOLNY, test: TEST });
+const ZAMKNIJ = process.argv.includes("--zamknij");   // instalator prosi otwarty program o zamknięcie przed aktualizacją
+if (!app.requestSingleInstanceLock(process.argv) || ZAMKNIJ) app.exit(0);
+else if (appKey === "silnik") require("./silnik-program.js")({ pol, ikona: IKONA, wersja: pkg.version, wspolny: WSPOLNY, folderDanych: path.join(process.env.LOCALAPPDATA || app.getPath("appData"), FOLDER_DANYCH), test: TEST });
 else program();
 
 function program() {
@@ -49,7 +50,7 @@ async function ustal() {
     else if (lok?.folder) { const d = await pol.uruchomSerwer(EXE[0], [...EXE[1], "--app=silnik"]); polaczenie = { rodzaj: "lokalny", url: "http://127.0.0.1:" + d.port, klucz: d.klucz, nazwa: d.nazwa }; start = d.start; }
   } catch (e) { blad = e.message; }
 }
-const dane = () => ({ program: appKey, polaczenie: polaczenie && { rodzaj: polaczenie.rodzaj, url: polaczenie.url, klucz: polaczenie.klucz, nazwa: polaczenie.nazwa, kod: polaczenie.kod, adres: polaczenie.host }, blad, wersja: pkg.version, test: TEST ? { haslo: "Proba-2026-ok" } : null });
+const dane = () => ({ program: appKey, startowe: polaczenie?.rodzaj === "lokalny" && pol.czytaj(pol.plikDziala)?.startowe ? { login: "superadmin", haslo: "superadmin123" } : null, polaczenie: polaczenie && { rodzaj: polaczenie.rodzaj, url: polaczenie.url, klucz: polaczenie.klucz, nazwa: polaczenie.nazwa, kod: polaczenie.kod, adres: polaczenie.host }, blad, wersja: pkg.version, test: TEST ? { haslo: "Proba-2026-ok", hasloAdmina: "superadmin123" } : null });
 ipcMain.on("renger:dane", e => { e.returnValue = wlasny(e) ? dane() : null; });
 const na = (n, f, tylkoSerwer = false) => ipcMain.handle("renger:" + n, async (e, ...a) => { if (!wlasny(e) || (tylkoSerwer && appKey !== "serwer")) return { blad: "Niedozwolone" }; try { return { ok: await f(BrowserWindow.fromWebContents(e.sender), ...a) }; } catch (x) { return { blad: x.message }; } });
 let doPolaczenia = null;
@@ -57,6 +58,8 @@ na("szukaj", () => pol.szukaj());
 na("sprawdz", async (_, adres) => { const s = await pol.sprawdz(adres); doPolaczenia = s; return { nazwa: s.nazwa, kod: s.kod, adres: s.host }; });
 na("polacz", async (w, kod) => { if (!doPolaczenia || doPolaczenia.kod !== kod) throw new Error("Najpierw sprawdź serwer"); pol.pisz(pol.plik, { rodzaj: "siec", ...doPolaczenia }); await ustal(); wczytaj(w); });
 na("chmura", async w => { if (TEST) throw new Error("Wersja testowa działa tylko na danych testowych."); pol.pisz(pol.plik, { rodzaj: "chmura" }); await ustal(); wczytaj(w); });
+// Wersja testowa: aktualny kod 2FA konta superadmin (tylko serwer testowy na tym komputerze)
+na("kod-testowy", () => { const s = TEST && polaczenie?.rodzaj === "lokalny" ? pol.czytaj(pol.plikDziala)?.test2fa : null; return s ? { kod: require("./totp.js")(s), sekund: 30 - Math.floor(Date.now() / 1000) % 30 } : null; });
 na("ponow", async w => { await ustal(); wczytaj(w); });
 na("rozlacz", async w => { fs.rmSync(pol.plik, { force: true }); await ustal(); wczytaj(w); });
 na("folder", async w => { const r = await dialog.showOpenDialog(w, { title: "Wybierz folder", properties: ["openDirectory", "createDirectory"] }); return r.canceled ? null : r.filePaths[0]; }, true);
@@ -118,6 +121,6 @@ app.whenReady().then(() => {
   createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
-app.on("second-instance", () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+app.on("second-instance", (_, argv) => { if (argv.includes("--zamknij")) { setTimeout(() => app.exit(0), 3000); return app.quit(); } const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
 app.on("window-all-closed", () => app.quit());
 }

@@ -1,13 +1,12 @@
 ; SK NEXILIS POLAND · RENGER SECURITY ENTERPRISE RC 1.5 · By CCTVG
 ; START_RENGER.exe – kreator instalacji z pendrive'a (uruchamiany RĘCZNIE, bez autostartu; zabezpieczenia USB Windows nie są obchodzone).
-; Leży w katalogu głównym paczki; komponenty: 01_WINDOWS\x64|ia32 (RENGER_SETUP_<arch>.exe), 02_ANDROID, 03_SERVER, 04_SERVER_CONFIGURATION, 05_DOKUMENTACJA,
+; Leży w katalogu głównym paczki; komponenty: 01_WINDOWS\ia32 (RENGER_SETUP_ia32.exe), 02_ANDROID, 03_SERVER, 04_SERVER_CONFIGURATION, 05_DOKUMENTACJA,
 ; 06_FILMY_INSTRUKTAZOWE, 10_BACKUP. Nic nie jest pobierane z internetu. Parametry: /DOUTFILE /DICON /DVERSION
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
-!include "x64.nsh"
 Name "RENGER SECURITY ENTERPRISE RC 1.5"
 Caption "SK NEXILIS POLAND · RENGER – kreator instalacji"
 OutFile "${OUTFILE}"
@@ -34,11 +33,7 @@ Var Info
 
 Function .onInit
   StrCpy $Root "$EXEDIR"
-  ${If} ${RunningX64}
-    StrCpy $Arch "x64"
-  ${Else}
-    StrCpy $Arch "ia32"
-  ${EndIf}
+  StrCpy $Arch "ia32"   ; wszystkie programy są 32-bitowe, także na 64-bitowym Windows
 FunctionEnd
 
 ; Jeden instalator RENGER_SETUP_<arch>.exe – na liście zaznacz wskazany program (PROG)

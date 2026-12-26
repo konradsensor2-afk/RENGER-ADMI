@@ -8,7 +8,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { Baza } from "./baza.mjs";
 import { rest, opisBledu } from "./rest.mjs";
-import { DOMENA, Konta, krotki, loginOk, pelny } from "./konta.mjs";
+import { DOMENA, START_HASLO, START_LOGIN, Konta, krotki, loginOk, pelny } from "./konta.mjs";
 import { Pliki } from "./pliki.mjs";
 import { NaZywo } from "./nazywo.mjs";
 import { rozpakuj } from "./pusta.mjs";
@@ -50,7 +50,7 @@ export class Silnik {
     try { this.baza = await Baza.otworz({ ...opt, kopia }); }
     catch (e) {
       // Za mało pamięci to nie uszkodzona baza: niczego nie odkładamy i mówimy wprost
-      if (/allocation failed|out of memory|could not allocate|memory access out of bounds/i.test(e.message)) { this.log("Brak pamięci: " + (e.stack || e)); throw new Error("Na tym komputerze brakuje pamięci dla serwera. Dane są bezpieczne. Zamknij inne programy i spróbuj ponownie albo użyj komputera z 64-bitowym Windows."); }
+      if (/allocation failed|out of memory|could not allocate|memory access out of bounds/i.test(e.message)) { this.log("Brak pamięci: " + (e.stack || e)); throw new Error("Na tym komputerze brakuje pamięci dla serwera. Dane są bezpieczne. Zamknij inne programy i spróbuj ponownie."); }
       if (!mialem || kopia) throw e;
       // Uszkodzona baza (np. brak prądu): nic nie kasujemy, odkładamy ją i wracamy do najnowszej kopii
       const odl = dane + "-uszkodzona-" + Kopie.znak(); this.log("Baza nie otwiera się: " + e.message); fs.renameSync(dane, odl);
@@ -70,6 +70,17 @@ export class Silnik {
     if (!/^[0-9a-f]{64}$/.test(this.klucz || "")) { this.klucz = randomBytes(32).toString("hex"); fs.writeFileSync(this.plikKlucz, this.szyfr.zamknij(this.klucz), { mode: 0o600 }); }
     await this.baza.q("insert into public.sk_setup_keys(key_hash, expires_at) values ($1, '2100-01-01') on conflict do nothing", [sha(this.klucz)]);
   }
+  /** Każda nowa instalacja dostaje gotowe konto superadmin i od razu zamkniętą konfigurację. Istniejących Super Administratorów nie ruszamy. */
+  async kontoStartowe() {
+    if (!this.klucz || (await this.baza.q("select 1 from public.sk_profiles where role='super_admin' limit 1")).length) return false;
+    const h = sha(this.klucz), email = START_LOGIN + DOMENA;
+    if ((await this.baza.q("select 1 from public.sk_profiles where email=$1", [email])).length) return false;
+    await this.baza.q("select public.sk_setup_add($1,$2,'super_admin','Super Administrator','{}')", [h, email]); const id = await this.konta.utworz({ email, password: START_HASLO });
+    await this.baza.q("select public.sk_account_mark_managed($1)", [id]); await this.baza.q("update public.sk_profiles set is_active=true where id=$1 and not is_active", [id]);
+    await this.baza.q("select public.sk_setup_finish($1)", [h]); await this.kluczStartowy(); this.ust.kontoStartowe = id; this.zapiszUst(); this.log("Założono konto startowe " + START_LOGIN); return true;
+  }
+  /** Czy konto startowe czeka jeszcze na pierwsze logowanie (brak 2FA)? Wtedy programy na tym komputerze podpowiadają login i hasło. */
+  async startoweCzeka() { const id = this.ust.kontoStartowe; return !!id && (await this.baza.q("select 1 from auth.users u where u.id=$1 and not exists (select 1 from auth.mfa_factors f where f.user_id=u.id and f.status='verified')", [id])).length > 0; }
   // ---------- nasłuch ----------
   async sluchaj() {
     const obsl = lokalny => (q, r) => this.zadanie(q, r, lokalny).catch(e => { this.log("Błąd: " + (e.stack || e)); if (!r.headersSent) this.odp(q, r, 500, { message: "Błąd serwera RENGER", error: "Błąd serwera RENGER" }); });

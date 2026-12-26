@@ -1,20 +1,26 @@
 // WERSJA TESTOWA: zmyślone konta i dane do sprawdzenia Managera i Ochrony. Używane tylko w programie zbudowanym jako testowy.
-import { createClient } from "@supabase/supabase-js";
-export const HASLO = "Proba-2026-ok", KONTA = [["komendant", "komendant", "Kamil Komendant"], ["ochrona", "ochrona", "Olga Ochrona"], ["patrol", "patrol", "Piotr Patrol"]];
+// Role Super Administratora, Komendanta i Ochrony są nadane od razu. Patrol NFC nadaje osoba testująca (Konfiguracja serwera → Ludzie).
+// Wszystko zapisujemy wprost w bazie, z uprawnieniami danej osoby – bez połączeń sieciowych.
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { base32, DOMENA, START_HASLO, START_LOGIN } from "./konta.mjs";
+export const HASLO = "Proba-2026-ok", KONTA = [[START_LOGIN, "super_admin", "Super Admin"], ["komendant", "komendant", "Kamil Komendant"], ["ochrona", "ochrona", "Olga Ochrona"]];
 export async function daneTestowe(s) {
-  if (s.ust.testowe || !s.klucz) return false;
-  const kl = () => createClient(s.baza_url, s.sek.publiczny, { auth: { persistSession: false, autoRefreshToken: false } }), ok = (o, r) => { if (r.error) throw new Error("Dane testowe – " + o + ": " + r.error.message); return r.data; };
-  const mam = new Set((await s.baza.q("select email from public.sk_profiles")).map(x => x.email)), a = kl();
-  for (const [l, role, full_name] of KONTA) { const email = l + "@renger.local"; if (mam.has(email)) continue; ok("konto " + l, await a.functions.invoke("start-konfiguracji", { body: { key: s.klucz, action: "add", email, role, full_name, password: HASLO, apps: [] } })); }
-  const zal = async l => { const c = kl(); ok("logowanie " + l, await c.auth.signInWithPassword({ email: l + "@renger.local", password: HASLO })); return c; }, k = await zal("komendant"), o = await zal("ochrona");
-  const id = async l => (await s.baza.q("select id from public.sk_profiles where email=$1", [l + "@renger.local"]))[0].id, t = h => new Date(Date.now() + h * 36e5).toISOString();
-  if (!(await s.baza.q("select 1 from public.sk_sites limit 1")).length) {
-    const ob = ok("obiekt", await k.rpc("sk_site_save", { p_id: null, p_name: "Zakład testowy", p_address: "ul. Próbna 1", p_note: null }));
-    for (const n of ["Brama główna", "Magazyn"]) { const p = ok("posterunek", await k.rpc("sk_post_save", { p_id: null, p_site: ob, p_name: n })); for (const l of ["ochrona", "patrol"]) ok("załoga", await k.rpc("sk_post_member", { p_post: p, p_user: await id(l), p_on: true })); }
+  if (s.ust.testoweKonta || !s.klucz) return false;   // testoweKonta: także starsza wersja testowa dostaje brakujące konto superadmin
+  const h = createHash("sha256").update(s.klucz).digest("hex"), id = {};
+  for (const [l, rola, imie] of KONTA) {
+    const email = l + DOMENA, mam = (await s.baza.q("select id from public.sk_profiles where email=$1", [email]))[0]; if (mam) { id[l] = mam.id; continue; }
+    await s.baza.q("select public.sk_setup_add($1,$2,$3,$4,'{}')", [h, email, rola, imie]); id[l] = await s.konta.utworz({ email, password: l === START_LOGIN ? START_HASLO : HASLO });
+    await s.baza.q("select public.sk_account_mark_managed($1)", [id[l]]); await s.baza.q("update public.sk_profiles set is_active=true where id=$1 and not is_active", [id[l]]);
   }
-  if (!(await s.baza.q("select 1 from public.sk_awizacje limit 1")).length) ok("awizacje", await o.from("sk_awizacje").insert([
-    { kind: "dostawa", company: "Firma Próbna A (test)", plates: ["TEST123"], persons: [{ name: "Jan Testowy" }], valid_from: t(-1), valid_to: t(10) },
-    { kind: "osoba", company: "Firma Próbna B (test)", plates: ["TEST456"], persons: [{ name: "Anna Testowa" }, { name: "Marek Testowy" }], valid_from: t(-1), valid_to: t(30) },
-    { kind: "dostawa", company: "Firma Próbna C (test)", plates: ["TEST789"], persons: [{ name: "Ewa Testowa" }], valid_from: t(20), valid_to: t(32) }].map(x => ({ ...x, client_uuid: crypto.randomUUID() }))));
-  s.ust.testowe = new Date().toISOString(); s.zapiszUst(); s.log("Dodano dane testowe"); return true;
+  // 2FA Super Administratora zostaje obowiązkowe: sekret jest losowy dla każdej instalacji, a program testowy sam pokazuje aktualny kod
+  if (!s.sek.test2fa) { s.sek.test2fa = base32(randomBytes(20)); await s.baza.q("insert into auth.mfa_factors(user_id,friendly_name,secret,status) values ($1,'Wersja testowa',$2,'verified')", [id[START_LOGIN], s.sek.test2fa]); s.zapiszSek(); }
+  const jako = (l, sql, p) => s.baza.jako({ sub: id[l], email: l + DOMENA, role: "authenticated", aal: "aal1", iat: Math.floor(Date.now() / 1000) }, t => t.query(sql, p)), t = g => new Date(Date.now() + g * 36e5).toISOString();
+  if (!(await s.baza.q("select 1 from public.sk_sites limit 1")).length) {
+    const ob = (await jako("komendant", "select public.sk_site_save(null,'Zakład testowy','ul. Próbna 1',null) id")).rows[0].id;
+    for (const n of ["Brama główna", "Magazyn"]) { const p = (await jako("komendant", "select public.sk_post_save(null,$1,$2) id", [ob, n])).rows[0].id; await jako("komendant", "select public.sk_post_member($1,$2,true)", [p, id.ochrona]); }
+  }
+  if (!(await s.baza.q("select 1 from public.sk_awizacje limit 1")).length) for (const [kind, company, plate, osoby, od, do_] of [
+    ["dostawa", "Firma Próbna A (test)", "TEST123", ["Jan Testowy"], -1, 10], ["osoba", "Firma Próbna B (test)", "TEST456", ["Anna Testowa", "Marek Testowy"], -1, 30], ["dostawa", "Firma Próbna C (test)", "TEST789", ["Ewa Testowa"], 20, 32]])
+    await jako("ochrona", "insert into public.sk_awizacje(kind,company,plates,persons,valid_from,valid_to,client_uuid) values ($1,$2,array[$3::text],$4,$5,$6,$7)", [kind, company, plate, JSON.stringify(osoby.map(name => ({ name }))), t(od), t(do_), randomUUID()]);
+  s.ust.testowe ||= new Date().toISOString(); s.ust.testoweKonta = 2; s.zapiszUst(); s.log("Dodano dane testowe"); return true;
 }

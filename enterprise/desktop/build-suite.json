@@ -13,6 +13,7 @@
     "preload.js",
     "polaczenie.js",
     "silnik-program.js",
+    "totp.js",
     "package.json",
     "app/**/*",
     "silnik/**/*",

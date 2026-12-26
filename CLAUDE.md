@@ -20,7 +20,9 @@ Instrukcje dla każdej kolejnej sesji Claude pracującej nad tym projektem.
 - Zdjęcie nieawizowanego pojazdu wysyłane tylko po ręcznej decyzji pracownika.
 - Moduł pożarowy tylko rejestruje i powiadamia – nie steruje SSP (brak resetu/wyciszania).
 - Nie deklaruj wdrożenia, MP4 ani instalatora bez dowodu. Atrapy nie liczą się jako ukończone funkcje.
-- Windows: od RC 1.3 buildy **x64 i ia32** (specyfikacja RC 1.3 wymaga x64; ia32 zostaje dla starszych stanowisk).
+- Windows: budujemy **wyłącznie 32-bit (ia32)** (decyzja właściciela 2026-12-26). Nie dodawaj buildów x64.
+- Konto startowe `superadmin` zakłada każda nowa instalacja (decyzja właściciela 2026-12-26, `kontoStartowe` w `silnik.mjs`). 2FA jest obowiązkowe, a z sieci hasło startowe działa dopiero po ustawieniu 2FA – nie osłabiaj tego. Gotowe konta `komendant` i `ochrona` są tylko w wersji testowej (`rengerTest`).
+- Instalator dla klienta: `enterprise/desktop/build-instalator.sh` (serwer + Manager + Ochrona + CCTVG Upgrader, kod `cctvg-renger`). Program startowy musi leżeć poza folderem RENGER, bo Upgrader czeka na zamknięcie wszystkich programów z folderu, a serwer działa w tle. Konta Patrol NFC nie zakładamy z góry – nadaje je osoba testująca.
 - Pliki aplikacji zawsze przez `storage-gateway` (z zachowaniem zgodności wstecz z Supabase Storage); NAS/S3/R2/Azure nie zastępują bazy.
 
 ## Po każdym zadaniu

@@ -296,7 +296,7 @@ async function fileUpload(category, path, file) {
   if (e.status === 404 && !e.msg) { const r = await db.storage.from("sk-files").upload(path, file, { contentType: file.type || "application/pdf" }); return r.error; }
   return new Error(e.text);
 }
-function toast(t) { const d = document.createElement("div"); d.textContent = t; $("toast").appendChild(d); setTimeout(() => d.remove(), 7000); }
+function toast(t) { t = String(t ?? "").replace(/@renger[.]local/g, ""); const d = document.createElement("div"); d.textContent = t; $("toast").appendChild(d); setTimeout(() => d.remove(), 7000); }
 const VIEWS = ["viewLogin","viewMfa","viewSerwer","viewDenied","viewApp"];
 const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); $("btnLogout").classList.toggle("hidden", id !== "viewApp" && id !== "viewDenied"); };
 const ROLE_PL = { super_admin: "Super Administrator", komendant: "Komendant", ochrona: "Ochrona", patrol: "Patrol" };
@@ -453,7 +453,7 @@ $("formMfa").onsubmit = async e => { e.preventDefault();
   const { data: f } = await konto.auth.mfa.listFactors(); const id = f?.totp?.[0]?.id;
   const { data: ch } = await konto.auth.mfa.challenge({ factorId: id });
   const { error } = await konto.auth.mfa.verify({ factorId: id, challengeId: ch?.id, code: $("mfaCode").value.trim() });
-  if (error) return setMsg("mfaMsg", "Kod nieprawidłowy."); route(); };
+  if (error) return setMsg("mfaMsg", /użyty/.test(error.message) ? error.message : "Kod nieprawidłowy."); $("mfaCode").value = ""; route(); };
 async function logout() { powitany = null; clearInterval(pollTimer); try { rt && db.removeChannel(rt); } catch (_) {} rt = null; await RengerSerwer.drop(); try { await konto.auth.signOut(); } catch (_) {} cacheSet("konto", null); location.hash = ""; show("viewLogin"); }
 $("btnLogout").onclick = logout; $("btnSerwerLogout").onclick = logout; $("btnSerwerRetry").onclick = route;
 

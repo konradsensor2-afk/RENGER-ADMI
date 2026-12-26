@@ -3,6 +3,8 @@ import { createHash, createHmac, randomBytes, randomInt, scrypt as scryptCb, tim
 import { promisify } from "node:util";
 import qrcode from "qrcode-generator";
 const scrypt = promisify(scryptCb), b64 = x => Buffer.from(x).toString("base64url"), sha = t => createHash("sha256").update(t).digest("hex");
+// Konto startowe w każdej instalacji (decyzja właściciela 2026-12-26). Z innego komputera nie zadziała, dopóki nie ma ustawionego 2FA.
+export const START_LOGIN = "superadmin", START_HASLO = "superadmin123";
 export const DOMENA = "@renger.local", WAZNOSC = 3600, SESJA_DNI = 30;
 /** Login bez e-maila zapisujemy jako login@renger.local (tylko wewnętrznie). Adres e-mail zostaje adresem. */
 export function pelny(login) {
@@ -64,7 +66,9 @@ export class Konta {
     const email = pelny(b.email), h1 = this.hamulec("l:" + email), h2 = this.hamulec("i:" + ip, 40);
     const u = (await this.b.q("select u.id, u.encrypted_password h, p.is_active a from auth.users u left join public.sk_profiles p on p.id=u.id where u.email=$1", [email]))[0];
     if (!await hasloPasuje(b.password || "", u?.h)) { h1.zle(); h2.zle(); E(400, "invalid_credentials", "Invalid login credentials"); }
-    if (!u.a) E(400, "user_banned", "To konto jest zablokowane. Skontaktuj się z administratorem."); h1.dobrze();
+    if (!u.a) E(400, "user_banned", "To konto jest zablokowane. Skontaktuj się z administratorem.");
+    if (b.password === START_HASLO && !/^(::ffff:)?127\.0\.0\.1$|^::1$/.test(ip) && !(await this.b.q("select 1 from auth.mfa_factors where user_id=$1 and status='verified'", [u.id])).length) E(403, "first_login_local", "Pierwsze logowanie tym hasłem zrób na komputerze, na którym jest serwer.");
+    h1.dobrze();
     await this.b.q("update auth.users set last_sign_in_at=now() where id=$1", [u.id]);
     const x = await this.sesja(u.id, "password"); return this.odpowiedz(x, x.u);
   }

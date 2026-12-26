@@ -1,5 +1,12 @@
 # CHANGELOG – RENGER SECURITY ENTERPRISE
 
+## RC 1.6.2 – 2026-12-26 (gałąź korekta-32bit-konta-testowe)
+- Windows wyłącznie 32-bit: instalatory, kreator START, diagnostyka i instrukcje.
+- Jeden prosty instalator (`build-instalator.sh`): serwer, Manager, Ochrona, Konfiguracja; pytanie tylko „serwer czy stanowisko”. Dołączony CCTVG Upgrader (kod `cctvg-renger`), aktualizacja `/S` zachowuje rolę i dane.
+- Konto startowe superadmin w każdej nowej instalacji; konfiguracja jest od razu zamknięta. Hasło startowe z sieci działa dopiero po ustawieniu 2FA.
+- Wersja testowa: gotowe konta superadmin, komendant i ochrona z nadanymi rolami; Patrol NFC nadaje osoba testująca. Przycisk „Wpisz” na ekranie logowania.
+- Super Administrator w wersji testowej nadal ma 2FA; aktualny kod pokazuje program (sekret losowy dla każdej instalacji).
+
 ## RC 1.6.1 – 2026-12-22 (gałąź serwer-telefon)
 - Serwer w telefonie: aplikacja Android „RENGER Serwer” (`enterprise/android-serwer`), ten sam silnik i ekrany Konfiguracji co w Windows.
 - Windows: serwer rusza też przy 2 GB pamięci na program (gotowa, pusta baza w instalatorze); brak pamięci nie udaje uszkodzonej bazy.

@@ -109,6 +109,23 @@ test("kopia, ponowne uruchomienie, przywrócenie i uszkodzona baza", async () =>
 test("przerwany pierwszy start i brak pamięci nie udają uszkodzonej bazy", async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "renger-p-")); fs.mkdirSync(path.join(d, "baza", "pg_wal"), { recursive: true }); fs.writeFileSync(path.join(d, "baza", "postgresql.conf"), "x");
   const x = new Silnik({ dir: d, zasoby, szyfr, dziennik: () => {}, porty: { lokalny: 0, siec: 0, udp: 0 } }); x.wczytaj = f => { delete req.cache[f]; return req(f); }; await x.start(); assert.ok(x.klucz); assert.equal(x.ust.przywrocono, undefined); assert.ok(fs.readdirSync(d).some(n => n.startsWith("baza-niedokonczona-")));
-  assert.equal(await Testowe.daneTestowe(x), true); assert.equal(await Testowe.daneTestowe(x), false); assert.equal((await x.baza.q("select count(*)::int n from public.sk_awizacje"))[0].n, 3); assert.equal((await x.baza.q("select count(*)::int n from public.sk_post_members"))[0].n, 4);
+  assert.equal(await Testowe.daneTestowe(x), true); assert.equal(await Testowe.daneTestowe(x), false); assert.equal((await x.baza.q("select count(*)::int n from public.sk_awizacje"))[0].n, 3); assert.equal((await x.baza.q("select count(*)::int n from public.sk_post_members"))[0].n, 2);
+  assert.deepEqual((await x.baza.q("select email, role from public.sk_profiles where role <> 'brak' order by email")).map(o => o.email.split("@")[0] + ":" + o.role), ["komendant:komendant", "ochrona:ochrona", "superadmin:super_admin"], "Patrol NFC nadaje dopiero osoba testująca");
+  const kl = () => createClient(x.baza_url, x.sek.publiczny, { auth: { persistSession: false, autoRefreshToken: false } }), sa = kl(); assert.equal((await sa.auth.signInWithPassword({ email: "superadmin@renger.local", password: "superadmin123" })).error, null);
+  const stan = () => sa.functions.invoke("serwer-lokalny", { body: { action: "stan" } }); assert.ok((await stan()).error, "bez kodu 2FA brak uprawnień");
+  const f = (await sa.auth.mfa.listFactors()).data.totp[0], ch = await sa.auth.mfa.challenge({ factorId: f.id }), kod = req("../../desktop/totp.js")(x.sek.test2fa); assert.equal(kod, totp(x.sek.test2fa, Math.floor(Date.now() / 30000)));
+  assert.equal((await sa.auth.mfa.verify({ factorId: f.id, challengeId: ch.data.id, code: kod })).error, null); assert.equal((await stan()).error, null);
+  const dod = await sa.functions.invoke("admin-konta", { body: { action: "add", email: "patrol1@renger.local", role: "patrol", full_name: "Piotr Patrol", password: "Dobre-haslo-77", apps: [] } }); assert.equal(dod.error, null, "Super Admin nadaje Patrol NFC");
+  assert.equal((await kl().auth.signInWithPassword({ email: "patrol1@renger.local", password: "Dobre-haslo-77" })).error, null);
   await x.stop(); fs.rmSync(d, { recursive: true, force: true });
+});
+test("konto startowe: superadmin w każdej nowej instalacji, z sieci dopiero po ustawieniu 2FA", async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "renger-k-")), nowyS = () => { const x = new Silnik({ dir: d, zasoby, szyfr, dziennik: () => {}, porty: { lokalny: 0, siec: 0, udp: 0 } }); x.wczytaj = f => { delete req.cache[f]; return req(f); }; return x; };
+  let x = nowyS(); await x.start({ tryb: "siec" }); assert.equal(await x.kontoStartowe(), true); assert.equal(x.klucz, null, "konfiguracja zamknięta"); assert.equal(await x.kontoStartowe(), false); assert.equal(await x.startoweCzeka(), true);
+  const zal = ip => x.konta.zaloguj({ email: "superadmin", password: "superadmin123" }, ip); await assert.rejects(zal("192.168.1.20"), /na komputerze, na którym jest serwer/);
+  const c = createClient(x.baza_url, x.sek.publiczny, { auth: { persistSession: false, autoRefreshToken: false } }); assert.equal((await c.auth.signInWithPassword({ email: "superadmin@renger.local", password: "superadmin123" })).error, null);
+  const e = await c.auth.mfa.enroll({ factorType: "totp" }), ch = await c.auth.mfa.challenge({ factorId: e.data.id }); assert.equal((await c.auth.mfa.verify({ factorId: e.data.id, challengeId: ch.data.id, code: totp(e.data.totp.secret, Math.floor(Date.now() / 30000)) })).error, null);
+  assert.equal(await x.startoweCzeka(), false); assert.ok((await zal("192.168.1.20")).access_token);
+  assert.match((await c.functions.invoke("serwer-lokalny", { body: { action: "kod-odzyskiwania" } })).data.kod, /^([A-Z0-9]{4}-){4}/);
+  await x.stop(); x = nowyS(); await x.start(); assert.equal(await x.kontoStartowe(), false); assert.equal((await x.baza.q("select count(*)::int n from public.sk_profiles where role='super_admin'"))[0].n, 1); await x.stop(); fs.rmSync(d, { recursive: true, force: true });
 });

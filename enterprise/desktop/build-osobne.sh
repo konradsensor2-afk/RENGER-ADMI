@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # RC 1.5: trzy osobne instalatory (Windows 10/11) – po jednym na program, bez listy wyboru.
-# Użycie: ./build-osobne.sh 32 | 64   (32 działa też na 64-bitowym Windows)
-# Wynik: dist/out<32|64>/RENGER_{KONFIGURACJA_SERWERA,MANAGER,OCHRONA}_<32|64>bit.exe + SHA256SUMS.txt
-# SKIP_PACKAGING=1 używa istniejącego dist/suite-<arch>. Potem podpis: OUT=dist/out64 ./podpisz_testowo.sh
+# Użycie: ./build-osobne.sh   (tylko 32-bit – decyzja właściciela 2026-12-26; działa też na 64-bitowym Windows)
+# Wynik: dist/out32/RENGER_{KONFIGURACJA_SERWERA,MANAGER,OCHRONA,WERSJA_TESTOWA}_32bit.exe + SHA256SUMS.txt
+# SKIP_PACKAGING=1 używa istniejącego dist/suite-<arch>. Potem podpis: OUT=dist/out32 ./podpisz_testowo.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-case "${1:-}" in 32) ARCH=ia32; DIR=win-ia32-unpacked;; 64) ARCH=x64; DIR=win-unpacked;; *) echo "Podaj 32 albo 64" >&2; exit 2;; esac
-B="$1"
+[ "${1:-32}" = 32 ] || { echo "RENGER budujemy tylko w wersji 32-bitowej" >&2; exit 2; }
+ARCH=ia32; DIR=win-ia32-unpacked; B=32
 VERSION="$(node -p 'require("./package.json").version')"
 if [ "${SKIP_PACKAGING:-0}" != 1 ]; then
   node prepare.js

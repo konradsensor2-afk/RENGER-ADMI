@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# RC 1.5: buduje programy Windows w DWÓCH architekturach – x64 (specyfikacja RC 1.5) i ia32 (32-bit, starsze stanowiska) –
+# Buduje programy Windows WYŁĄCZNIE 32-bitowe (ia32, decyzja właściciela 2026-12-26; działają też na 64-bitowym Windows) –
 # na Linuksie lub Windows (Git Bash), bez Wine:
 #  1) electron-builder pakuje każdy program (target "dir"),
 #  2) makensis tworzy instalatory i START_RENGER.exe.
 # Wynik (dist/out):
-#   01_WINDOWS/x64|ia32/RENGER_SETUP_<arch>.exe – JEDEN instalator: Manager, Ochrona, Administrator Studio, Server Configuration
+#   01_WINDOWS/ia32/RENGER_SETUP_ia32.exe – JEDEN instalator: Manager, Ochrona, Administrator Studio, Server Configuration
 #     (wspólny silnik Electron, wybór programów na liście; skróty uruchamiają RENGER.exe --app=…)
 #   04_SERVER_CONFIGURATION/diagnostyka.ps1, sprawdz_sumy.ps1
 #   START_RENGER.exe, SHA256SUMS.txt, RAPORT_KOMPILACJI.txt
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="$(node -p 'require("./package.json").version')"
-ARCHS="${ARCHS:-x64 ia32}"
+ARCHS=ia32
 node prepare.js
 for arch in $ARCHS; do
   [ "${SKIP_PACKAGING:-0}" = 1 ] && break
@@ -24,7 +24,7 @@ MAKENSIS="${MAKENSIS:-${NSISDIR:+$NSISDIR/linux/makensis}}"
 [ -n "$MAKENSIS" ] || { echo "Brak makensis (NSIS 3) – zainstaluj: apt install nsis" >&2; exit 2; }
 if [ -n "$NSISDIR" ]; then export NSISDIR; else unset NSISDIR; fi
 OUT=dist/out; [ "${ONLY_START:-0}" = 1 ] || rm -rf "$OUT"; mkdir -p "$OUT"
-unpacked() { [ "$2" = x64 ] && echo "$PWD/dist/$1-$2/win-unpacked" || echo "$PWD/dist/$1-$2/win-ia32-unpacked"; }
+unpacked() { echo "$PWD/dist/$1-$2/win-ia32-unpacked"; }
 for arch in $ARCHS; do
   [ "${ONLY_START:-0}" = 1 ] && break
   mkdir -p "$OUT/01_WINDOWS/$arch"

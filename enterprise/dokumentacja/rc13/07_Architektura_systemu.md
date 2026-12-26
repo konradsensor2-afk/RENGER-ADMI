@@ -1,7 +1,7 @@
 # Architektura systemu RENGER RC 1.3
 
 ```
-  Telefony Android          Stanowiska Windows (x64 / ia32)           Przeglądarka
+  Telefony Android          Stanowiska Windows (32-bit)               Przeglądarka
   RENGER NFC Patrol 4.1     Manager · Ochrona · Administrator Studio   Manager Online
         │                   · Server Configuration                     · Administrator Studio
         └──────────────── HTTPS (TLS ≥ 1.2), klucz publiczny + token użytkownika ───────────────┐
